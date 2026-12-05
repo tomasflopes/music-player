@@ -15,12 +15,11 @@ import androidx.compose.runtime.IntState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -79,12 +78,19 @@ fun AppShell(
 private fun Tabs(onPickFolder: () -> Unit) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
-    // Raised each time the Search tab is tapped from somewhere else; the screen opens the keyboard once per value.
+    val routes = remember(backStackEntry) { navController.tabRoutesOnStack() + backStackEntry?.destination?.route }
+    // Raised when Search is opened or tapped again on its first screen; the screen opens the keyboard once per value.
     val searchFocusRequest = rememberSaveable { mutableIntStateOf(0) }
-    val onSelectTab = { destination: TopLevelDestination ->
-        val onSearch = backStackEntry?.destination?.route == TopLevelDestination.SEARCH.route
-        if (destination == TopLevelDestination.SEARCH && !onSearch) searchFocusRequest.intValue++
-        navController.navigateToTopLevel(destination)
+    val onSelectTab: (TopLevelDestination) -> Unit = { destination ->
+        when (TabTapRule.onTap(destination, routes)) {
+            TabTap.SWITCH -> {
+                if (destination == TopLevelDestination.SEARCH) searchFocusRequest.intValue++
+                navController.navigateToTopLevel(destination)
+            }
+            TabTap.POP_TO_ROOT -> navController.popBackStack(destination.route, inclusive = false)
+            TabTap.REFOCUS_SEARCH -> searchFocusRequest.intValue++
+            TabTap.NOTHING -> Unit
+        }
     }
 
     // Hoisted so the shell's undo snackbar steps aside while the sheet, which covers it, shows its own.
@@ -94,7 +100,7 @@ private fun Tabs(onPickFolder: () -> Unit) {
         bottomBar = {
             BottomChrome(
                 onSelectTab,
-                backStackEntry?.destination,
+                TabTapRule.ownerTab(routes),
                 nowPlayingOpen,
                 onNowPlayingChange = { nowPlayingOpen = it },
             )
@@ -234,11 +240,14 @@ private fun NavGraphBuilder.settingsDestination(
     }
 }
 
-/** The mini-player sits directly above the tab bar, on every tab; tapping it opens the Now Playing sheet. */
+/**
+ * The mini-player sits directly above the tab bar, on every tab; tapping it opens the Now Playing sheet. The tab
+ * that owns the screen showing stays selected on the pages opened from it (ADR 0114).
+ */
 @Composable
 private fun BottomChrome(
     onSelectTab: (TopLevelDestination) -> Unit,
-    current: NavDestination?,
+    current: TopLevelDestination?,
     nowPlayingOpen: Boolean,
     onNowPlayingChange: (Boolean) -> Unit,
 ) {
@@ -250,9 +259,12 @@ private fun BottomChrome(
         NavigationBar {
             TopLevelDestination.entries.forEach { destination ->
                 NavigationBarItem(
-                    selected = current?.hierarchy?.any { it.route == destination.route } == true,
+                    selected = destination == current,
                     onClick = { onSelectTab(destination) },
-                    icon = { Icon(destination.icon, contentDescription = null) },
+                    icon = {
+                        val icon = if (destination == current) destination.selectedIcon else destination.unselectedIcon
+                        Icon(icon, contentDescription = null)
+                    },
                     label = { Text(destination.label) },
                 )
             }
@@ -276,9 +288,3 @@ private fun NavHostController.navigateToTopLevel(destination: TopLevelDestinatio
         restoreState = true
     }
 }
-
-/** Whether the Library or Search tab is in the back stack (a tab other than Home was opened and not popped). */
-private fun NavHostController.otherTabOnStack(): Boolean =
-    TopLevelDestination.entries
-        .filter { it != TopLevelDestination.HOME }
-        .any { tab -> runCatching { getBackStackEntry(tab.route) }.isSuccess }

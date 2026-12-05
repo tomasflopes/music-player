@@ -136,8 +136,9 @@ class PlayQueue(
 
     /**
      * What a refill needs to know, or null when the queue is empty, repeat is not OFF (a looping queue is not
-     * extended), or no non-manual entry has a seed. The seed is the last non-manual entry's, so a manual song playing
-     * with no auto songs left still extends the queue.
+     * extended), or the queue has no seed. The seed is the last non-manual entry's, so a manual song playing with no
+     * auto songs left still extends the queue. With no stored seed, a Discover entry gives [RefillSeed.Discover] and a
+     * shuffled queue [RefillSeed.Shuffle] (ADR 0116).
      */
     fun refillSignal(): RefillSignal? {
         val seed = refillSeed() ?: return null
@@ -150,8 +151,16 @@ class PlayQueue(
         )
     }
 
-    private fun refillSeed(): RefillSeed? =
-        if (entries.isEmpty() || repeatMode != RepeatMode.OFF) null else entries.lastOrNull { !it.manual }?.refillSeed
+    private fun refillSeed(): RefillSeed? {
+        val last = entries.lastOrNull { !it.manual }
+        return when {
+            last == null || repeatMode != RepeatMode.OFF -> null
+            last.refillSeed != null -> last.refillSeed
+            last.source == PlaySource.DISCOVER -> RefillSeed.Discover
+            shuffled -> RefillSeed.Shuffle
+            else -> null
+        }
+    }
 
     /** The user pressed next. Under repeat ONE this still moves on, and wraps at the end (ADR 0010). */
     fun next(): QueueEntry? = step(forward = true, wraps = repeatMode != RepeatMode.OFF)

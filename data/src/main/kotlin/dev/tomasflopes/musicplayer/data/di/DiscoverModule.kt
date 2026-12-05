@@ -10,6 +10,7 @@ import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.taste.config.DiscoverConfig
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverPolicy
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverProvider
+import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverRule
 import dev.tomasflopes.musicplayer.core.taste.lists.SoundAwareDiscoverPolicy
 import dev.tomasflopes.musicplayer.core.taste.score.ScoreBoard
 import dev.tomasflopes.musicplayer.data.repo.RoomPlayHistory
@@ -22,10 +23,16 @@ import javax.inject.Singleton
 object DiscoverModule {
     @Provides fun playedSongSource(history: RoomPlayHistory): PlayedSongSource = history
 
+    @Provides fun discoverConfig() = DiscoverConfig()
+
+    /** The sound-aware rule (ADR 0071), shared by the Discover list and the Discover refill (ADR 0116). */
+    @Provides fun discoverRule(config: DiscoverConfig): DiscoverRule =
+        SoundAwareDiscoverPolicy(config, fallback = DiscoverPolicy(config))
+
     /**
      * One instance for the process, so the Home card and the list screen show the same songs: the seed is the
-     * start time, so the list differs from one app start to the next (ADR 0063). The rule is the sound-aware one
-     * (ADR 0071); `DiscoverPolicy` stays as the artist-only alternative and as its fallback.
+     * start time, so the list differs from one app start to the next (ADR 0063). `DiscoverPolicy` stays as the
+     * artist-only alternative and as the sound-aware rule's fallback.
      */
     @Provides @Singleton
     fun discoverProvider(
@@ -33,16 +40,7 @@ object DiscoverModule {
         played: PlayedSongSource,
         board: ScoreBoard,
         vectors: SoundVectorSource,
+        rule: DiscoverRule,
         clock: Clock,
-    ): DiscoverProvider {
-        val config = DiscoverConfig()
-        return DiscoverProvider(
-            songReader,
-            played,
-            board,
-            SoundAwareDiscoverPolicy(config, fallback = DiscoverPolicy(config)),
-            clock.millis(),
-            vectors,
-        )
-    }
+    ): DiscoverProvider = DiscoverProvider(songReader, played, board, rule, clock.millis(), vectors)
 }

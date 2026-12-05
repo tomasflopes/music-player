@@ -36,6 +36,10 @@ data class DiscoverConfig(
     val explorationShare: Double = 0.10,
     /** Exploration comes only from this many candidates nearest to an anchor; it must hold a whole list. */
     val explorationBand: Int = 150,
+    /** Songs appended when a Discover queue runs low (ADR 0116); a batch never holds more than [size]. */
+    val refillBatchSize: Int = 25,
+    /** A Discover queue refills when this many non-manual songs or fewer are left; below [refillBatchSize]. */
+    val refillLowWater: Int = 5,
 ) {
     init {
         require(size >= 1) { "size must be at least 1: $size" }
@@ -58,5 +62,9 @@ data class DiscoverConfig(
             "explorationShare must be in 0..1: $explorationShare"
         }
         require(explorationBand >= size) { "explorationBand must hold a list: $explorationBand < $size" }
+        require(refillBatchSize >= 1) { "refillBatchSize must be at least 1: $refillBatchSize" }
+        require(refillLowWater in 0 until refillBatchSize) {
+            "refillLowWater must be in 0 until $refillBatchSize: $refillLowWater"
+        }
     }
 }

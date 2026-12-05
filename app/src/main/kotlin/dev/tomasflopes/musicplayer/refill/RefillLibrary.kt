@@ -33,6 +33,15 @@ class RefillLibrary(
         val ids = signal.queued.mapTo(HashSet()) { it.songId }
         return library.filter { it.id in ids }
     }
+
+    /** The queued songs as library songs, in queue order (a song queued twice appears twice). */
+    fun queuedInOrder(
+        signal: RefillSignal,
+        library: List<Song>,
+    ): List<Song> {
+        val byId = library.associateBy { it.id }
+        return signal.queued.mapNotNull { byId[it.songId] }
+    }
 }
 
 /** True when the sound space has a point for [songId]. */

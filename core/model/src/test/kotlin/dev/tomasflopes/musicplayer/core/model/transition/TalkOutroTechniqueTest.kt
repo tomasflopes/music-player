@@ -54,7 +54,8 @@ class TalkOutroTechniqueTest {
         val plan = overlap(plan(incoming = incoming))
 
         assertEquals(700L, plan.incomingStartMs)
-        val laterStart = transitionProfile(tempo = 100.0, firstBeatMs = 700.0, musicStartMs = 4_000)
+        val laterStart =
+            transitionProfile(tempo = 100.0, firstBeatMs = 700.0, musicStartMs = 4_000, introEndMs = 30_000)
         val later = overlap(plan(incoming = laterStart))
         assertEquals(0.0, (later.incomingStartMs - 700.0) % 2_400.0, 1.0)
         assertTrue(later.incomingStartMs >= 4_000)
@@ -85,7 +86,13 @@ class TalkOutroTechniqueTest {
 
     @Test
     fun `a long tail is capped at the longest overlap`() {
-        val plan = overlap(plan(outgoing = talkOutroProfile(outroStartMs = 100_000, musicEndMs = 170_000)))
+        val plan =
+            overlap(
+                plan(
+                    outgoing = talkOutroProfile(outroStartMs = 100_000, musicEndMs = 170_000),
+                    incoming = transitionProfile(introEndMs = 30_000),
+                ),
+            )
 
         assertEquals(101_000L, plan.switchPointMs)
         assertEquals(20_000L, plan.overlapMs)
@@ -194,5 +201,18 @@ class TalkOutroTechniqueTest {
         assertEquals(0.126f, capped.curve.incoming(5_000f / capped.overlapMs), 0.004f, "at most 6 dB lower")
         assertEquals(0.251f, quieter.curve.incoming(5_000f / quieter.overlapMs), 0.004f, "a quiet song is not raised")
         assertEquals(0.251f, unknown.curve.incoming(5_000f / unknown.overlapMs), 0.004f, "no curve, no match")
+    }
+
+    @Test
+    fun `an incoming intro shorter than the overlap gets no talking outro`() {
+        assertNull(plan(incoming = transitionProfile(introEndMs = 17_000)))
+        assertNull(plan(incoming = transitionProfile(introEndMs = 4_000)))
+    }
+
+    @Test
+    fun `an incoming intro that holds the whole overlap still gets one`() {
+        val plan = overlap(plan(incoming = transitionProfile(introEndMs = 17_500)))
+
+        assertEquals(17_000L, plan.overlapMs)
     }
 }

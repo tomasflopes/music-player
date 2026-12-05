@@ -163,4 +163,51 @@ class PlayQueueRefillTest {
         assertEquals("XZY", queue.names())
         assertEquals(listOf<Long?>(2L, null, 2L), queue.snapshot().entries.map { it.soloSeed })
     }
+
+    private fun plain(
+        source: PlaySource,
+        shuffled: Boolean,
+    ) = PlayQueue(ReverseShuffle, Random(1)).apply { replace(refs("ABC"), 0, source, shuffled) }
+
+    @Test
+    fun `a Discover queue refills from Discover, shuffled or not`() {
+        assertEquals(RefillSeed.Discover, plain(PlaySource.DISCOVER, shuffled = false).refillSignal()?.seed)
+        assertEquals(RefillSeed.Discover, plain(PlaySource.DISCOVER, shuffled = true).refillSignal()?.seed)
+    }
+
+    @Test
+    fun `any shuffled queue without another seed refills as a shuffle`() {
+        assertEquals(RefillSeed.Shuffle, plain(PlaySource.SHUFFLE_ALL, shuffled = true).refillSignal()?.seed)
+        assertEquals(RefillSeed.Shuffle, plain(PlaySource.ALBUM, shuffled = true).refillSignal()?.seed)
+    }
+
+    @Test
+    fun `turning shuffle on starts the shuffle refill and turning it off stops it`() {
+        val queue = plain(PlaySource.ALBUM, shuffled = false)
+        assertNull(queue.refillSignal())
+
+        queue.setShuffled(true)
+        assertEquals(RefillSeed.Shuffle, queue.refillSignal()?.seed)
+        queue.setShuffled(false)
+        assertNull(queue.refillSignal())
+    }
+
+    @Test
+    fun `a stored seed wins over shuffle`() {
+        val queue = solo("ABC")
+        queue.setShuffled(true)
+
+        assertEquals(RefillSeed.Song(9), queue.refillSignal()?.seed)
+    }
+
+    @Test
+    fun `a shuffle batch keeps the queue a shuffle and a Discover batch keeps it Discover`() {
+        val shuffle = plain(PlaySource.ALBUM, shuffled = true)
+        shuffle.append(refs("DE"), PlaySource.SHUFFLE_ALL, RefillSeed.Shuffle)
+        assertEquals(RefillSeed.Shuffle, shuffle.refillSignal()?.seed)
+
+        val discover = plain(PlaySource.DISCOVER, shuffled = false)
+        discover.append(refs("DE"), PlaySource.DISCOVER, RefillSeed.Discover)
+        assertEquals(RefillSeed.Discover, discover.refillSignal()?.seed)
+    }
 }

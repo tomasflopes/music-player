@@ -41,8 +41,12 @@ internal object PlaybackCommands {
     private const val PLAYLIST_ID = "playlistId"
     private const val MIX_ID = "mixId"
     private const val SOLO_SEED = "soloSeed"
-    private const val SEED_IS_MIX = "seedIsMix"
+    private const val SEED_KIND = "seedKind"
     private const val SEED_ID = "seedId"
+    private const val SEED_MIX = "mix"
+    private const val SEED_SONG = "song"
+    private const val SEED_DISCOVER = "discover"
+    private const val SEED_SHUFFLE = "shuffle"
     private const val EPOCH = "epoch"
     private const val INDEX = "index"
     private const val TO = "to"
@@ -96,14 +100,28 @@ internal object PlaybackCommands {
         epoch: Int,
         source: PlaySource,
     ) = bundleOf(songs).apply {
-        putBoolean(SEED_IS_MIX, seed is RefillSeed.Mix)
-        putLong(SEED_ID, if (seed is RefillSeed.Mix) seed.id else (seed as RefillSeed.Song).id)
+        val (kind, id) =
+            when (seed) {
+                is RefillSeed.Mix -> SEED_MIX to seed.id
+                is RefillSeed.Song -> SEED_SONG to seed.id
+                RefillSeed.Discover -> SEED_DISCOVER to 0L
+                RefillSeed.Shuffle -> SEED_SHUFFLE to 0L
+            }
+        putString(SEED_KIND, kind)
+        putLong(SEED_ID, id)
         putInt(EPOCH, epoch)
         putString(SOURCE, source.wire)
     }
 
-    fun seedOf(bundle: Bundle): RefillSeed =
-        bundle.getLong(SEED_ID).let { if (bundle.getBoolean(SEED_IS_MIX)) RefillSeed.Mix(it) else RefillSeed.Song(it) }
+    fun seedOf(bundle: Bundle): RefillSeed {
+        val id = bundle.getLong(SEED_ID)
+        return when (bundle.getString(SEED_KIND)) {
+            SEED_MIX -> RefillSeed.Mix(id)
+            SEED_DISCOVER -> RefillSeed.Discover
+            SEED_SHUFFLE -> RefillSeed.Shuffle
+            else -> RefillSeed.Song(id)
+        }
+    }
 
     fun epochOf(bundle: Bundle) = bundle.getInt(EPOCH)
 
