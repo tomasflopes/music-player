@@ -9,20 +9,29 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import dev.tomasflopes.musicplayer.core.model.mixes.MixReader
 import dev.tomasflopes.musicplayer.core.model.ports.PlayedSinceSource
+import dev.tomasflopes.musicplayer.core.model.ports.PlayedSongSource
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
+import dev.tomasflopes.musicplayer.core.taste.config.DiscoverConfig
 import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
 import dev.tomasflopes.musicplayer.core.taste.config.RadioConfig
+import dev.tomasflopes.musicplayer.core.taste.config.ShuffleRefillConfig
 import dev.tomasflopes.musicplayer.core.taste.config.SoloExtensionConfig
+import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverRefill
+import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverRule
 import dev.tomasflopes.musicplayer.core.taste.lists.RadioPolicy
+import dev.tomasflopes.musicplayer.core.taste.lists.TasteShufflePolicy
 import dev.tomasflopes.musicplayer.core.taste.mix.MixEngine
 import dev.tomasflopes.musicplayer.core.taste.mix.MixScoreBoard
+import dev.tomasflopes.musicplayer.core.taste.score.ScoreBoard
 import dev.tomasflopes.musicplayer.playback.PlaybackController
+import dev.tomasflopes.musicplayer.refill.DiscoverRefillSource
 import dev.tomasflopes.musicplayer.refill.MixRefillSource
 import dev.tomasflopes.musicplayer.refill.QueueRefiller
 import dev.tomasflopes.musicplayer.refill.RefillLibrary
 import dev.tomasflopes.musicplayer.refill.RefillSource
+import dev.tomasflopes.musicplayer.refill.ShuffleRefillSource
 import dev.tomasflopes.musicplayer.refill.SoloRefillSource
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -33,10 +42,10 @@ import java.time.Clock
 import javax.inject.Singleton
 
 /**
- * Refill (ADR 0078, 0080): one source per kind of seed in a Hilt set, so a new kind is one more `@IntoSet` line. The
- * refiller runs on its own Default scope for the life of the process and reads its sources lazily. A failed refill is
- * logged and dropped, never fatal: the refiller reports it with its seed and epoch, and the scope's handler is the
- * last line for anything else.
+ * Refill (ADR 0078, 0080, 0116): one source per kind of seed in a Hilt set, so a new kind is one more `@IntoSet`
+ * line. The refiller runs on its own Default scope for the life of the process and reads its sources lazily. A failed
+ * refill is logged and dropped, never fatal: the refiller reports it with its seed and epoch, and the scope's handler
+ * is the last line for anything else.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -67,6 +76,28 @@ object RefillModule {
         solo: SoloExtensionConfig,
         radio: RadioConfig,
     ): RefillSource = SoloRefillSource(settings, vectors, library, RadioPolicy(solo.radioConfig(radio)), solo, radio)
+
+    @Provides fun shuffleRefillConfig() = ShuffleRefillConfig()
+
+    @Provides @IntoSet
+    fun shuffleRefillSource(
+        settings: SettingsRepository,
+        library: RefillLibrary,
+        board: ScoreBoard,
+        config: ShuffleRefillConfig,
+    ): RefillSource = ShuffleRefillSource(settings, library, board, TasteShufflePolicy(config), config)
+
+    @Provides @IntoSet
+    fun discoverRefillSource(
+        settings: SettingsRepository,
+        library: RefillLibrary,
+        played: PlayedSongSource,
+        board: ScoreBoard,
+        vectors: SoundVectorSource,
+        rule: DiscoverRule,
+        config: DiscoverConfig,
+    ): RefillSource =
+        DiscoverRefillSource(settings, library, played, board, vectors, DiscoverRefill(rule, config), config)
 
     @Provides @Singleton
     fun queueRefiller(

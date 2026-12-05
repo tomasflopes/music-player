@@ -14,6 +14,9 @@ import kotlin.math.log10
  * does the incoming song rise to full level while the outgoing one falls to nothing. The overlap ends at the music
  * end or after [TransitionConfig.maxOverlapMs], whichever comes first. No bass swap, no ease-back.
  *
+ * The incoming intro (from its start to its intro end) must hold the whole overlap, so no talk plays over the
+ * incoming vocals (ADR 0115); a shorter intro gives null.
+ *
  * When [reliability] does not trust the incoming tempo the song starts at its music start, rises over a fixed second
  * and the duck and fade use a fixed bar: nothing claims an alignment that is not there. Anything that does not fit
  * gives null, so the beat match and then the crossfade are asked.
@@ -51,8 +54,9 @@ class TalkOutroTechnique(
         val start = grid?.barStartAtOrAfter(incoming.musicStartMs.toDouble())?.toLong() ?: incoming.musicStartMs
         val switchPoint = talk.outroStartMs + config.talkLeadMs
         val overlap = minOf(talk.endMs - switchPoint, config.maxOverlapMs, incomingDurationMs - start)
+        // The talk must end before the incoming vocals start: an intro shorter than the overlap sends the pair on.
         val curve =
-            if (overlap >= MIN_OVERLAP_MS) {
+            if (overlap >= MIN_OVERLAP_MS && incoming.introEndMs - start >= overlap) {
                 TalkCurve.of(
                     overlapMs = overlap,
                     beatMs = grid?.beatMs ?: FALLBACK_ENTRY_MS,

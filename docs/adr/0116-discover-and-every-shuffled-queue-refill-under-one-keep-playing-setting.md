@@ -1,0 +1,9 @@
+# 0116: Discover and every shuffled queue refill, under one "Keep playing" setting
+
+Date: 2026-12-05 · Status: proposed · Extends 0078, 0080
+
+**Context.** Only mixes and a single Search song refilled (ADR 0078, 0080). Shuffle all ended after the library, Discover after its 50 songs, and a shuffled album or playlist after its last song. The owner wants all of them to go on.
+
+**Decision.** `RefillSeed` gains `Discover` and `Shuffle`, which `PlayQueue.refillSeed` works out instead of storing: a stored seed (mix, song) wins; else the last non-manual entry logged as `discover` gives `Discover`; else a shuffled queue gives `Shuffle`. Nothing new is saved, so `QueueCodec` is unchanged and a restored queue keeps refilling. `ShuffleRefillSource` appends 25 at 5 left from `TasteShufflePolicy` (`:core:taste`, pure). It draws from the whole library without replacement, weighted by `exp(tanh(artist/6) + tanh(song/6))`, and leaves out queued songs, copies of them, and songs played in the last 2 days while enough others are left. Once every song has been queued, songs outside the last 100 queued come back. At most 3 per artist, with the artist gap kept across the seam. Logged `shuffle_all`. `DiscoverRefillSource` appends 25 at 5 left: the Discover rule (now one `DiscoverRule` binding shared with the list) run with queued songs counted as heard, logged `discover`. The setting "Extend single songs" is renamed "Keep playing when the queue ends" and covers all four; the stored key `extendSingleSongs` stays. The refill bundle names the seed kind as a string.
+
+**Consequences.** Turning shuffle off stops a shuffle refill; the appended songs stay. A shuffled album, once extended, holds `shuffle_all` entries, so Save as playlist refuses it as it does Shuffle all. Discover ends when every song has been heard or queued. Repeat on still stops all refills.

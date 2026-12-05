@@ -13,7 +13,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
- * Keeps a seeded queue (a mix, or a single song chosen from Search) from running out (ADR 0078). It collects only the
+ * Keeps a seeded queue (a mix, a single song chosen from Search, Discover or any shuffled queue) from running out
+ * (ADR 0078, 0116). It collects only the
  * small [RefillSignal] the engine publishes on queue events; when the queue is at or below its source's low-water mark
  * it builds the next batch with the [RefillSource] that handles the seed and sends `appendBatch` with the epoch the
  * signal carried, so the engine drops a batch built for a queue that is gone.

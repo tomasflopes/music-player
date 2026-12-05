@@ -23,7 +23,7 @@ class PlaybackCommandsRefillTest {
     fun a_refill_batch_round_trips_through_a_bundle() {
         val songs = refs(1, 2, 3)
 
-        listOf(RefillSeed.Song(9), RefillSeed.Mix(4)).forEach { seed ->
+        listOf(RefillSeed.Song(9), RefillSeed.Mix(4), RefillSeed.Discover, RefillSeed.Shuffle).forEach { seed ->
             val bundle = PlaybackCommands.bundleOf(songs, seed, 7, PlaySource.MIX)
 
             assertEquals(songs, PlaybackCommands.refsOf(bundle))

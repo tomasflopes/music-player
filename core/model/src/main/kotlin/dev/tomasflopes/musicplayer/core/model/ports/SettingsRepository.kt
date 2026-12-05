@@ -18,7 +18,10 @@ interface SettingsRepository {
     /** Crossfade on/off and its length (phase 6); off, 4 s until the owner changes it. */
     val crossfade: Flow<CrossfadeSettings>
 
-    /** "Extend single songs" (ADR 0080): a song chosen from Search is followed by songs like it. On by default. */
+    /**
+     * "Keep playing when the queue ends" (ADR 0080, 0116; first named "Extend single songs"): a song chosen from Search
+     * is followed by songs like it, and Discover and shuffled queues refill. On by default.
+     */
     val extendSingleSongs: Flow<Boolean>
 
     suspend fun setMusicRoot(root: MusicRoot)
