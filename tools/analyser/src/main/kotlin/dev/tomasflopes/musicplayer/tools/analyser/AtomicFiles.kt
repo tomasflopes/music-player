@@ -4,7 +4,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
-/** Writes whole files so a reader sees the old one or the new one, never half (ADR 0120). */
+/** Writes whole files so a reader sees the old one or the new one, never half (ADR 0119). */
 internal object AtomicFiles {
     /**
      * Writes [content] to [target] through `<name>.tmp` and an atomic move, unless [same] says the file already holds

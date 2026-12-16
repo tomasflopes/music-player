@@ -1,6 +1,6 @@
 package dev.tomasflopes.musicplayer.core.sync
 
-/** One published song. [path] is NFC-normalised, relative to the music root, with `/` (ADR 0057). Times are epoch ms. */
+/** One published song: [path] is NFC and relative to the music root, with `/` (ADR 0057). Times are epoch ms. */
 data class ManifestFile(
     val path: String,
     val size: Long,

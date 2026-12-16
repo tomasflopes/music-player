@@ -17,7 +17,7 @@ private const val PROGRESS_EVERY = 100
 private const val SECONDS_PER_MINUTE = 60L
 private const val NANOS_PER_SECOND = 1_000_000_000L
 
-/** The decode, profile and append loop that `analyse` and `publish` share (ADR 0065). A decode failure is a line, not a stop. */
+/** The decode, profile and append loop `analyse` and `publish` share (ADR 0065). A decode failure is a line. */
 class SongAnalyser(
     private val source: PcmSource,
     private val profiler: SoundProfiler,

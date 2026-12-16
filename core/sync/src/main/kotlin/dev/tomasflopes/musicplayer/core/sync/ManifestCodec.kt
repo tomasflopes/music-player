@@ -12,7 +12,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 
-/** `manifest.json`: one JSON object, written and read with the JSON element API like `ProfileExportCodec` (ADR 0118). */
+/** `manifest.json`: one JSON object, written and read with the JSON element API like `ProfileExportCodec` (ADR 0118) */
 object ManifestCodec {
     const val VERSION = 1
 
@@ -83,12 +83,16 @@ object ManifestCodec {
     private fun checkPaths(paths: List<String>) {
         val seen = HashSet<String>()
         for (path in paths) {
-            if (path.isEmpty()) throw ManifestFormatException("A path is empty")
-            if (path.startsWith("/")) throw ManifestFormatException("Path is absolute: $path")
-            if (path.split('/').any { it.isEmpty() || it == "." || it == ".." }) {
-                throw ManifestFormatException("Path has an empty, '.' or '..' segment: $path")
-            }
-            if (!seen.add(path)) throw ManifestFormatException("Path appears twice: $path")
+            val problem =
+                when {
+                    path.isEmpty() -> "A path is empty"
+                    path.startsWith("/") -> "Path is absolute: $path"
+                    path.split('/').any { it.isEmpty() || it == "." || it == ".." } ->
+                        "Path has an empty, '.' or '..' segment: $path"
+                    !seen.add(path) -> "Path appears twice: $path"
+                    else -> null
+                }
+            if (problem != null) throw ManifestFormatException(problem)
         }
     }
 }
