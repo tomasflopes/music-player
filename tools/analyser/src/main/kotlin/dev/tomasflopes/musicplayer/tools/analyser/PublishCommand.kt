@@ -35,11 +35,12 @@ private class Previous(
 /** The run is stopped, nothing published. */
 private class Refusal(
     message: String,
-) : Exception(message)
+    cause: Throwable? = null,
+) : Exception(message, cause)
 
 /**
  * `analyser publish`: analyses new songs and writes `manifest.json` and `profiles.jsonl` for other devices
- * (ADR 0118, 0119, 0120). Every run is safe to repeat; a run that changes nothing leaves the published files alone.
+ * (ADR 0117, 0118, 0119). Every run is safe to repeat; a run that changes nothing leaves the published files alone.
  */
 class PublishCommand(
     source: PcmSource,
@@ -81,7 +82,13 @@ class PublishCommand(
     }
 
     private fun publish(options: PublishOptions) {
-        val hint = options.root.toAbsolutePath().normalize().fileName?.toString().orEmpty()
+        val hint =
+            options.root
+                .toAbsolutePath()
+                .normalize()
+                .fileName
+                ?.toString()
+                .orEmpty()
         val found = scan(options.root)
         val previous = guard(options, found.size)
         val working = options.out.resolve(STATE).resolve("profiles-v${profiler.version}.jsonl")
@@ -120,38 +127,38 @@ class PublishCommand(
             null
         }
 
-    /** Refuses before anything is analysed or written: an empty folder, a shrunk library, a state file we cannot read. */
+    /** Refuses before anything is analysed or written: a shrunk library, a state file that cannot be read. */
     private fun guard(
         options: PublishOptions,
         count: Int,
     ): Previous {
-        val manifestPath = options.out.resolve("manifest.json")
-        val manifest =
-            if (Files.exists(manifestPath)) {
-                try {
-                    ManifestCodec.read(Files.readString(manifestPath))
-                } catch (e: ManifestFormatException) {
-                    throw Refusal("$manifestPath cannot be read, so it is not replaced: ${e.message}")
-                } catch (e: IOException) {
-                    throw Refusal("$manifestPath cannot be read, so it is not replaced: ${e.message}")
-                }
-            } else {
-                null
-            }
+        val manifest = readManifest(options.out.resolve("manifest.json"))
         if (manifest != null && !options.allowShrink && count * PERCENT < manifest.files.size * config.minKeptPercent) {
             throw Refusal(
                 "Found $count songs, the last publish had ${manifest.files.size} " +
-                    "(less than ${config.minKeptPercent} %). Is the drive mounted? Use --allow-shrink if this is right.",
+                    "(below ${config.minKeptPercent} %). Is the drive mounted? Use --allow-shrink if this is right.",
             )
         }
-        val seen =
-            try {
-                FirstSeenFile.read(options.out.resolve(STATE).resolve("first-seen.json"))
-            } catch (e: IllegalStateException) {
-                throw Refusal("${e.message}, so it is not replaced")
-            }
-        return Previous(manifest, seen)
+        return Previous(manifest, readFirstSeen(options.out.resolve(STATE).resolve("first-seen.json")))
     }
+
+    private fun readManifest(path: Path): Manifest? {
+        if (!Files.exists(path)) return null
+        return try {
+            ManifestCodec.read(Files.readString(path))
+        } catch (e: ManifestFormatException) {
+            throw Refusal("$path cannot be read, so it is not replaced: ${e.message}", e)
+        } catch (e: IOException) {
+            throw Refusal("$path cannot be read, so it is not replaced: ${e.message}", e)
+        }
+    }
+
+    private fun readFirstSeen(path: Path): Map<String, Long>? =
+        try {
+            FirstSeenFile.read(path)
+        } catch (e: IllegalStateException) {
+            throw Refusal("${e.message}, so it is not replaced", e)
+        }
 
     private fun analyse(
         options: PublishOptions,
@@ -176,7 +183,8 @@ class PublishCommand(
     ): Map<String, Long> =
         known.orEmpty() +
             found.associate { snapshot ->
-                snapshot.key to (known?.get(snapshot.key) ?: if (known == null) minOf(snapshot.modifiedMs, now) else now)
+                snapshot.key to
+                    (known?.get(snapshot.key) ?: if (known == null) minOf(snapshot.modifiedMs, now) else now)
             }
 
     private fun manifestOf(
@@ -189,10 +197,18 @@ class PublishCommand(
             generatedAt = now,
             profilerVersion = profiler.version,
             musicRoot = hint,
-            files = stable.sortedBy { it.key }.map { ManifestFile(it.key, it.size, it.modifiedMs, seen.getValue(it.key)) },
+            files =
+                stable.sortedBy { it.key }.map {
+                    ManifestFile(
+                        it.key,
+                        it.size,
+                        it.modifiedMs,
+                        seen.getValue(it.key),
+                    )
+                },
         )
 
-    /** Header, then the songs that are published and have a profile of their current size. The last line of a path wins. */
+    /** Header, then published songs with a profile of their current size. The last line of a path wins. */
     private fun profilesText(
         hint: String,
         stable: Collection<Snapshot>,

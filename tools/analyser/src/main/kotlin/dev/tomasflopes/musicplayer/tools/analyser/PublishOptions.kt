@@ -11,7 +11,8 @@ data class PublishOptions(
     val allowShrink: Boolean = false,
 ) {
     companion object {
-        const val USAGE = "usage: analyser publish --root <folder> --out <publish folder> [--threads N] [--allow-shrink]"
+        const val USAGE =
+            "usage: analyser publish --root <folder> --out <publish folder> [--threads N] [--allow-shrink]"
 
         private const val FLAG = "--allow-shrink"
         private val known = setOf("root", "out", "threads")

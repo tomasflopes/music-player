@@ -55,7 +55,9 @@ class ManifestCodecTest {
 
     @Test
     fun `another manifest version is rejected`() {
-        reject(ManifestCodec.write(sample).replace(""""manifest_version":1""", """"manifest_version":2"""), "manifest_version")
+        val text = ManifestCodec.write(sample)
+
+        reject(text.replace(""""manifest_version":1""", """"manifest_version":2"""), "manifest_version")
     }
 
     @Test

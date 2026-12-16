@@ -34,7 +34,13 @@ internal fun execute(args: List<String>): Int =
             "similar" -> SimilarCommand(System.out).run(SimilarOptions.parse(args.drop(1)))
             else ->
                 throw UsageException(
-                    "$COMMANDS\n${BenchOptions.USAGE}\n${AnalyseOptions.USAGE}\n${PublishOptions.USAGE}\n${SimilarOptions.USAGE}",
+                    listOf(
+                        COMMANDS,
+                        BenchOptions.USAGE,
+                        AnalyseOptions.USAGE,
+                        PublishOptions.USAGE,
+                        SimilarOptions.USAGE,
+                    ).joinToString("\n"),
                 )
         }
     } catch (e: UsageException) {
