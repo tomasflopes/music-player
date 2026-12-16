@@ -5,6 +5,7 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
+import dev.tomasflopes.musicplayer.debug.writespike.WriteSpikeSettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
 
 /** Debug builds only: puts the debug entries in the set Settings draws (ADR 0019). Release has no such module. */
@@ -30,4 +31,8 @@ abstract class DebugModule {
     @Binds
     @IntoSet
     abstract fun transitionLabEntry(entry: TransitionLabSettingsEntry): SettingsEntry
+
+    @Binds
+    @IntoSet
+    abstract fun writeSpikeEntry(entry: WriteSpikeSettingsEntry): SettingsEntry
 }

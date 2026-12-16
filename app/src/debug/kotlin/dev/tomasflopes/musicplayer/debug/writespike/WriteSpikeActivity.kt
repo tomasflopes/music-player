@@ -1,0 +1,64 @@
+package dev.tomasflopes.musicplayer.debug.writespike
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.lifecycle.lifecycleScope
+import dagger.hilt.android.AndroidEntryPoint
+import dev.tomasflopes.musicplayer.ui.theme.MusicPlayerTheme
+import kotlinx.coroutines.launch
+
+@AndroidEntryPoint
+class WriteSpikeActivity : ComponentActivity() {
+    private val viewModel: WriteSpikeViewModel by viewModels()
+
+    // shortcut: a request in flight is lost if the activity is recreated; run again.
+    private var pending: ConsentBroker.Request? = null
+    private var lostFocus = false
+
+    private val consent =
+        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
+            pending?.result?.complete(ConsentResult(it.resultCode == RESULT_OK, lostFocus))
+            pending = null
+        }
+
+    private val access =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            result.data?.data?.let(viewModel::treePicked)
+            viewModel.refresh()
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { MusicPlayerTheme { WriteSpikeScreen(viewModel, ::grant) } }
+        lifecycleScope.launch {
+            for (request in viewModel.consent.requests) {
+                pending = request
+                lostFocus = false
+                consent.launch(IntentSenderRequest.Builder(request.sender).build())
+                request.result.await()
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.refresh()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus && pending != null) lostFocus = true
+    }
+
+    private fun grant(candidate: AccessState.NeedsScreen) {
+        val picker = candidate.intent.action == Intent.ACTION_OPEN_DOCUMENT_TREE
+        if (picker && viewModel.takeWithoutPrompt()) return
+        viewModel.accessScreenShown(candidate.label)
+        access.launch(candidate.intent)
+    }
+}
