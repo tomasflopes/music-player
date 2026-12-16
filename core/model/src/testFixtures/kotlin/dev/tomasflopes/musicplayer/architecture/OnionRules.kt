@@ -19,7 +19,7 @@ object OnionRules {
     private const val ROOT = "dev.tomasflopes.musicplayer"
     private const val MODEL = "model"
     private const val TOOLS = "tools"
-    private val coreModules = listOf(MODEL, "tags", "search", "taste", "analysis", "artistimage")
+    private val coreModules = listOf(MODEL, "tags", "search", "taste", "analysis", "artistimage", "sync")
     private val libraryPackages = listOf("java..", "javax..", "kotlin..", "kotlinx..", "org.jetbrains..")
     private val outerLayers = listOf("data", "playback", "ui", "di", TOOLS)
 
