@@ -1,0 +1,212 @@
+package dev.tomasflopes.musicplayer.debug.writespike
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.MediaScannerConnection
+import android.net.Uri
+import android.os.Environment
+import android.provider.MediaStore
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import java.io.File
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import kotlin.coroutines.resume
+
+private const val BACKGROUND_DELAY_SECONDS = 20L
+private const val WRITE = Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+private const val READ_WRITE = Intent.FLAG_GRANT_READ_URI_PERMISSION or WRITE
+
+data class WriteSpikeUiState(
+    val access: String = "",
+    val candidates: List<String> = emptyList(),
+    val chosen: String = "",
+    /** The button label when the chosen candidate still needs a screen. */
+    val needs: String = "",
+    val canProbe: Boolean = false,
+    val running: Boolean = false,
+    val progress: String = "",
+    val report: String = "",
+)
+
+@HiltViewModel
+class WriteSpikeViewModel
+    @Inject
+    constructor(
+        @ApplicationContext private val context: Context,
+        candidates: Set<@JvmSuppressWildcards WriteCandidate>,
+        private val runners: SpikeRunnerFactory,
+        private val probe: DbLibraryProbe,
+        private val listings: ListingCompare,
+        private val tree: SafTree,
+        private val disk: SafSpikeDisk,
+        private val rows: MediaRows,
+        private val reports: ReportStore,
+        val consent: ConsentBroker,
+    ) : ViewModel() {
+        private val all = candidates.sortedBy { it.id }
+        private val mutableState =
+            MutableStateFlow(
+                WriteSpikeUiState(candidates = all.map { it.id }, chosen = all.first().id, report = reports.read()),
+            )
+        val state: StateFlow<WriteSpikeUiState> = mutableState.asStateFlow()
+        private var job: Job? = null
+
+        private val chosen get() = all.first { it.id == mutableState.value.chosen }
+
+        fun choose(id: String) {
+            mutableState.update { it.copy(chosen = id) }
+            refresh()
+        }
+
+        fun needed(): AccessState.NeedsScreen? = chosen.access() as? AccessState.NeedsScreen
+
+        fun refresh() {
+            val location = context.checkSelfPermission(Manifest.permission.ACCESS_MEDIA_LOCATION)
+            val access =
+                "all files access: ${Environment.isExternalStorageManager()}\n" +
+                    "MANAGE_MEDIA: ${MediaStore.canManageMedia(context)}\n" +
+                    "ACCESS_MEDIA_LOCATION: ${location == PackageManager.PERMISSION_GRANTED}\n" +
+                    "Music grant: read ${tree.grant()?.isReadPermission == true}, " +
+                    "write ${tree.grant()?.isWritePermission == true}\n" +
+                    all.joinToString("\n") { "${it.id}: ${describe(it.access())}" }
+            val needs = (chosen.access() as? AccessState.NeedsScreen)?.label.orEmpty()
+            mutableState.update { it.copy(access = access, needs = needs, canProbe = chosen is RenameProbe) }
+        }
+
+        private fun describe(state: AccessState) =
+            when (state) {
+                AccessState.Ready -> "ready"
+                is AccessState.NeedsScreen -> "needs ${state.label}"
+                is AccessState.Blocked -> "blocked, ${state.reason}"
+            }
+
+        fun names() = launch { runners.create(::progress).names(chosen) }
+
+        fun replaceBulk() = launch { runners.create(::progress).replaceBulk(chosen) }
+
+        fun deleteBulk() = launch { runners.create(::progress).deleteBulk(chosen) }
+
+        fun history() = launch { runners.create(::progress).history(chosen, probe) }
+
+        fun broken() = launch { runners.create(::progress).broken(chosen) }
+
+        fun renameProbe() = launch { runners.create(::progress).renameProbe(chosen) }
+
+        fun background() =
+            launch {
+                val candidate = chosen
+                val text = runners.create(::progress).consentForBackground(candidate)
+                if ("consent given" !in text) return@launch text
+                val work =
+                    OneTimeWorkRequestBuilder<SpikeReplaceWorker>()
+                        .setInitialDelay(BACKGROUND_DELAY_SECONDS, TimeUnit.SECONDS)
+                        .setInputData(workDataOf(SpikeReplaceWorker.CANDIDATE to candidate.id))
+                        .build()
+                WorkManager
+                    .getInstance(context)
+                    .enqueueUniqueWork(SpikeReplaceWorker.UNIQUE_NAME, ExistingWorkPolicy.REPLACE, work)
+                "${text}replaces start in $BACKGROUND_DELAY_SECONDS s: press Home now"
+            }
+
+        fun compareListings() = launch { listings.run(::progress) }
+
+        fun cancel() {
+            job?.cancel()
+        }
+
+        /** MediaStore learns the pushed files, for this folder only; then who owns each. */
+        fun scan() =
+            launch {
+                val folder = File(Environment.getExternalStorageDirectory(), SpikeFolder.PATH)
+                suspendCancellableCoroutine { done ->
+                    MediaScannerConnection.scanFile(context, arrayOf(folder.path), null) { _, _ -> done.resume(Unit) }
+                }
+                val byPath = rows.all().associateBy { it.path }
+                val files = disk.files().sorted()
+                val owners = files.groupBy { byPath[it]?.let { row -> "owner ${row.owner}" } ?: "no MediaStore row" }
+                "## scan: ${files.size} files\n" +
+                    owners.entries.joinToString("\n") { (owner, paths) ->
+                        "$owner: ${paths.size}" + if (paths.size > 10) "" else " ${paths.joinToString()}"
+                    }
+            }
+
+        /** True when the write flag could be taken on the grant the app already has, without a picker. */
+        fun takeWithoutPrompt(): Boolean {
+            val uri = tree.grant()?.uri ?: return false
+            val taken =
+                try {
+                    context.contentResolver.takePersistableUriPermission(uri, READ_WRITE)
+                    true
+                } catch (ignored: SecurityException) {
+                    false
+                }
+            record("saf: write flag on the existing grant without a prompt: $taken")
+            refresh()
+            return taken
+        }
+
+        fun treePicked(uri: Uri) {
+            if (SafTree.isMusic(uri)) {
+                context.contentResolver.takePersistableUriPermission(uri, READ_WRITE)
+                record("saf: Music picked, write grant kept")
+            } else {
+                record("saf: ERROR, picked $uri, not Music: grant not kept")
+            }
+            refresh()
+        }
+
+        fun dropWrite() {
+            tree.grant()?.takeIf { it.isWritePermission }?.let {
+                context.contentResolver.releasePersistableUriPermission(it.uri, WRITE)
+            }
+            refresh()
+        }
+
+        fun accessScreenShown(label: String) = record("access screen (once ever) for ${chosen.id}: $label")
+
+        private fun record(line: String) {
+            reports.append(line)
+            mutableState.update { it.copy(report = reports.read()) }
+        }
+
+        private fun progress(text: String) = mutableState.update { it.copy(progress = text) }
+
+        private fun launch(body: suspend () -> String) {
+            if (mutableState.value.running) return
+            mutableState.update { it.copy(running = true, progress = "") }
+            job =
+                viewModelScope.launch(Dispatchers.Default) {
+                    try {
+                        record(body())
+                    } catch (e: CancellationException) {
+                        record("cancelled")
+                        throw e
+                    } catch (
+                        @Suppress("TooGenericExceptionCaught") e: Exception,
+                    ) {
+                        record("stopped: ${e.javaClass.name}: ${e.message}")
+                    } finally {
+                        mutableState.update { it.copy(running = false, progress = "") }
+                        refresh()
+                    }
+                }
+        }
+    }
