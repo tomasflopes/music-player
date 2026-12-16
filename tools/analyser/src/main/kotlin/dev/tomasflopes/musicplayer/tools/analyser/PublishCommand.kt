@@ -18,14 +18,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 
-/** One song as found on disk. Equal snapshots mean the file did not change in between. */
-private data class Snapshot(
-    val key: String,
-    val file: Path,
-    val size: Long,
-    val modifiedMs: Long,
-)
-
 /** What an earlier publish left: `null` when it never ran. */
 private class Previous(
     val manifest: Manifest?,
@@ -92,10 +84,14 @@ class PublishCommand(
         val found = scan(options.root)
         val previous = guard(options, found.size)
         val working = options.out.resolve(STATE).resolve("profiles-v${profiler.version}.jsonl")
-        val (analysed, failures) = analyse(options, found, working, hint)
+        val (analysed, outcome) = analyse(options, found, working, hint)
         val now = clock()
         val seen = firstSeen(found.values, previous.firstSeen, now)
-        val stable = found.filter { (key, snapshot) -> snapshotOf(key, snapshot.file) == snapshot }
+        val stable =
+            found.filter { (key, snapshot) ->
+                key !in outcome.changed && Snapshot.of(key, snapshot.file) == snapshot
+            }
+        guardStable(options, previous.manifest, found.size, stable.size)
         val manifest = manifestOf(now, hint, stable.values, seen)
         val records = ProfileExportCodec.read(Files.readAllLines(working)).records.associateBy { it.path }
         val profiles = profilesText(hint, stable.values, records)
@@ -106,26 +102,15 @@ class PublishCommand(
         val manifestChanged =
             previous.manifest?.copy(generatedAt = 0) != manifest.copy(generatedAt = 0) &&
                 AtomicFiles.writeIfChanged(options.out.resolve("manifest.json"), ManifestCodec.write(manifest))
-        summary(stable.size, analysed, failures, found.keys - stable.keys, manifestChanged || profilesChanged)
+        summary(stable.size, analysed, outcome.failures, found.keys - stable.keys, manifestChanged || profilesChanged)
     }
 
     private fun scan(root: Path): Map<String, Snapshot> {
         if (!Files.isDirectory(root)) throw Refusal("Not a folder: $root")
-        val found = Mp3Finder.find(root).mapNotNull { (key, file) -> snapshotOf(key, file) }.associateBy { it.key }
+        val found = Mp3Finder.find(root).mapNotNull { (key, file) -> Snapshot.of(key, file) }.associateBy { it.key }
         if (found.isEmpty()) throw Refusal("No .mp3 files under $root")
         return found
     }
-
-    /** Null when the file vanished or cannot be read, which leaves it for the next run. */
-    private fun snapshotOf(
-        key: String,
-        file: Path,
-    ): Snapshot? =
-        try {
-            Snapshot(key, file, Files.size(file), Files.getLastModifiedTime(file).toMillis())
-        } catch (ignored: IOException) {
-            null
-        }
 
     /** Refuses before anything is analysed or written: a shrunk library, a state file that cannot be read. */
     private fun guard(
@@ -133,14 +118,35 @@ class PublishCommand(
         count: Int,
     ): Previous {
         val manifest = readManifest(options.out.resolve("manifest.json"))
-        if (manifest != null && !options.allowShrink && count * PERCENT < manifest.files.size * config.minKeptPercent) {
+        if (shrunk(options, manifest, count)) {
             throw Refusal(
-                "Found $count songs, the last publish had ${manifest.files.size} " +
+                "Found $count songs, the last publish had ${manifest?.files?.size} " +
                     "(below ${config.minKeptPercent} %). Is the drive mounted? Use --allow-shrink if this is right.",
             )
         }
         return Previous(manifest, readFirstSeen(options.out.resolve(STATE).resolve("first-seen.json")))
     }
+
+    /** The same checks again after the run, on the songs that stayed the same, before anything is written. */
+    private fun guardStable(
+        options: PublishOptions,
+        manifest: Manifest?,
+        found: Int,
+        stable: Int,
+    ) {
+        if (stable > 0 && !shrunk(options, manifest, stable)) return
+        throw Refusal(
+            "Files changed or vanished during the run: $stable of $found songs are still the same, the last publish " +
+                "had ${manifest?.files?.size ?: 0}. Nothing published. Is the drive mounted? Run again when it is.",
+        )
+    }
+
+    private fun shrunk(
+        options: PublishOptions,
+        manifest: Manifest?,
+        count: Int,
+    ): Boolean =
+        manifest != null && !options.allowShrink && count * PERCENT < manifest.files.size * config.minKeptPercent
 
     private fun readManifest(path: Path): Manifest? {
         if (!Files.exists(path)) return null
@@ -165,14 +171,14 @@ class PublishCommand(
         found: Map<String, Snapshot>,
         working: Path,
         hint: String,
-    ): Pair<Int, List<String>> =
+    ): Pair<Int, AnalysisOutcome> =
         ProfileFile(working, profiler.version, hint).use { file ->
             val done = file.open()
             val todo = found.values.sortedBy { it.key }.filter { done[it.key] != it.size }
             out.println("Found ${found.size} files, ${found.size - todo.size} already done, ${todo.size} to analyse")
             if (todo.isNotEmpty()) tools.problem()?.let { throw Refusal(it) }
-            val failures = analyser.analyse(todo.map { it.key to it.file }, file, options.threads)
-            (todo.size - failures.size) to failures
+            val outcome = analyser.analyse(todo.map { it.key to it.file }, file, options.threads)
+            (todo.size - outcome.failures.size - outcome.changed.size) to outcome
         }
 
     /** First publish: the file's own modified time (capped at now), or the whole library would look new. */

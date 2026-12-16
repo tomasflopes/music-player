@@ -30,7 +30,8 @@ class AnalyseCommand(
             val done = file.open()
             val todo = files.entries.sortedBy { it.key }.filter { done[it.key] != Files.size(it.value) }
             out.println("Found ${files.size} files, ${files.size - todo.size} already done, ${todo.size} to analyse")
-            val failures = analyser.analyse(todo.map { it.key to it.value }, file, options.threads)
+            val outcome = analyser.analyse(todo.map { it.key to it.value }, file, options.threads)
+            val failures = outcome.failures + outcome.changed.map { "$it: changed or vanished while being read" }
             report(todo.size, failures)
             return if (todo.isNotEmpty() && failures.size == todo.size) 1 else 0
         }
