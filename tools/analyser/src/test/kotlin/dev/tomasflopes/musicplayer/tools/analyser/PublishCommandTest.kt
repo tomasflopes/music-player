@@ -335,9 +335,84 @@ class PublishCommandTest {
         assertTrue(result.text.contains("b.mp3"), result.text)
         val next = FakeSource()
         publish(next)
-        assertEquals(0, next.decoded.get())
+        assertEquals(1, next.decoded.get())
         assertEquals(listOf("a.mp3", "b.mp3"), manifest().files.map { it.path })
         assertEquals(listOf("a.mp3", "b.mp3"), profilePaths())
+    }
+
+    @Test
+    fun `a file completed while being decoded gets no profile and is analysed again`() {
+        song("a.mp3")
+        song("b.mp3")
+        publish(FakeSource { if (it.endsWith("b.mp3")) Files.write(Path.of(it), ByteArray(99)) })
+
+        val working = ProfileExportCodec.read(Files.readAllLines(pub.resolve("state/profiles-v1.jsonl"))).records
+        assertEquals(listOf("a.mp3"), working.map { it.path })
+        val next = FakeSource()
+        publish(next)
+        assertEquals(1, next.decoded.get())
+        assertEquals(listOf("a.mp3", "b.mp3"), profilePaths())
+    }
+
+    @Test
+    fun `a file deleted while being decoded is left out, not failed`() {
+        song("a.mp3")
+        song("b.mp3")
+        song("c.mp3")
+        val deleting =
+            FakeSource {
+                if (!it.endsWith("a.mp3")) Files.delete(Path.of(it))
+                if (it.endsWith("c.mp3")) throw PcmDecodeException("no such file")
+            }
+
+        val result = publish(deleting, allowShrink = true)
+
+        assertEquals(0, result.code)
+        assertTrue(result.text.contains("newly analysed 1, failed 0, left out 2"), result.text)
+        assertEquals(listOf("a.mp3"), profilePaths())
+    }
+
+    @Test
+    fun `files all vanishing during a run are refused and the published files stay byte identical`() {
+        song("a.mp3")
+        publish()
+        song("b.mp3")
+        val before = bytes(published())
+        val unmounting =
+            FakeSource {
+                root.toFile().listFiles()!!.forEach { file -> file.delete() }
+                throw PcmDecodeException("no such file")
+            }
+
+        val result = publish(unmounting, allowShrink = true)
+
+        assertEquals(1, result.code)
+        assertTrue(result.err.contains("changed or vanished during the run"), result.err)
+        assertEquals(before, bytes(published()))
+    }
+
+    @Test
+    fun `too few files left after the run are refused unless shrinking is allowed`() {
+        writeManifest(count = 10, present = 9)
+        song("new.mp3")
+        val before = bytes(published())
+        val deleting =
+            FakeSource {
+                if (it.endsWith("new.mp3")) {
+                    Files.deleteIfExists(root.resolve("old0.mp3"))
+                    Files.deleteIfExists(root.resolve("old1.mp3"))
+                }
+            }
+
+        val result = publish(deleting)
+
+        assertEquals(1, result.code)
+        assertTrue(result.err.contains("changed or vanished during the run"), result.err)
+        assertEquals(before, bytes(published()))
+        song("old0.mp3")
+        song("old1.mp3")
+        Files.delete(pub.resolve("state/profiles-v1.jsonl"))
+        assertEquals(0, publish(deleting, allowShrink = true).code)
     }
 
     @Test
