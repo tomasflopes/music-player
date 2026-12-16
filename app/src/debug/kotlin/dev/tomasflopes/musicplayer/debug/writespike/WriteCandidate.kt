@@ -1,0 +1,64 @@
+package dev.tomasflopes.musicplayer.debug.writespike
+
+import android.content.Intent
+import android.content.IntentSender
+import java.io.OutputStream
+
+/** One way of writing to the music folder. Paths are relative to Music/zz-sync-spike/ and spelled as on disk. */
+interface WriteCandidate {
+    val id: String
+
+    fun access(): AccessState
+
+    /** Null: no system screen needed. */
+    suspend fun consentFor(batch: WriteBatch): IntentSender?
+
+    suspend fun add(
+        path: String,
+        content: SpikeContent,
+    )
+
+    suspend fun replace(
+        path: String,
+        content: SpikeContent,
+    )
+
+    /** Does nothing if the request of [consentFor] already deleted it. */
+    suspend fun delete(path: String)
+}
+
+/** The extra, untimed question for candidates that hold a per-file grant: does a rename over the target work? */
+interface RenameProbe {
+    /** Returns "ok" or throws. */
+    suspend fun probeRename(
+        path: String,
+        content: SpikeContent,
+    ): String
+}
+
+sealed interface AccessState {
+    data object Ready : AccessState
+
+    data class NeedsScreen(
+        val intent: Intent,
+        val label: String,
+    ) : AccessState
+
+    /** A stronger access is on. */
+    data class Blocked(
+        val reason: String,
+    ) : AccessState
+}
+
+data class WriteBatch(
+    val kind: Kind,
+    val paths: List<String>,
+) {
+    enum class Kind { REPLACE, DELETE }
+}
+
+interface SpikeContent {
+    val size: Long
+
+    fun writeTo(out: OutputStream)
+}

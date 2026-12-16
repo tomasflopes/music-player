@@ -8,7 +8,13 @@ android {
         applicationId = "dev.tomasflopes.musicplayer"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    // The debug write spike puts the commit in its report header.
+    buildFeatures { resValues = true }
     buildTypes {
+        debug {
+            val commit = providers.exec { commandLine("git", "rev-parse", "--short", "HEAD") }.standardOutput.asText
+            resValue("string", "git_commit", commit.get().trim())
+        }
         // Personal use: the release build is signed with the debug key so `installRelease` works without a keystore.
         release {
             isMinifyEnabled = true
@@ -42,6 +48,9 @@ dependencies {
     implementation(libs.hilt.lifecycle.viewmodel.compose)
 
     implementation(projects.core.tags)
+    // Debug write spike: it reads song and play_event, and writes tags into its own test files.
+    debugImplementation(libs.room.runtime)
+    debugImplementation(testFixtures(projects.core.tags))
     testImplementation(testFixtures(projects.core.model))
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.core)
