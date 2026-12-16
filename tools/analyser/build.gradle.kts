@@ -15,6 +15,8 @@ sourceSets.named("test") {
 
 dependencies {
     implementation(projects.core.analysis)
+    implementation(projects.core.sync)
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(testFixtures(projects.core.analysis))
     testImplementation(testFixtures(projects.core.model))
 }
