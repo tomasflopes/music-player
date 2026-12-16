@@ -77,9 +77,15 @@ clean() { adb_ shell "rm -rf $PHONE"; }
 push() {
   [ -d "$OUT/zz-sync-spike" ] || make_files
   clean
-  # One push of the folder, so no name passes through a remote shell unquoted. A name the device refuses is
-  # reported by adb and the rest still goes.
-  adb_ push "$OUT/zz-sync-spike" /sdcard/Music/ || echo "adb push reported an error (see above)"
+  # One push of the folder, so no name passes through a remote shell unquoted. adb stops at the first name the
+  # device refuses ("?" on shared storage), so then everything goes again without it.
+  if ! adb_ push "$OUT/zz-sync-spike" /sdcard/Music/; then
+    echo "The device refused a name: pushing again without 04 (\"?\")"
+    rm -rf "$OUT/retry" && mkdir -p "$OUT/retry" && cp -R "$OUT/zz-sync-spike" "$OUT/retry/"
+    rm "$OUT/retry/zz-sync-spike/names/04 "*
+    clean
+    adb_ push "$OUT/retry/zz-sync-spike" /sdcard/Music/
+  fi
 }
 
 # Path, size and SHA-256 of every file, as adb sees them.
