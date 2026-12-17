@@ -2,6 +2,7 @@ package dev.tomasflopes.musicplayer.debug.writespike
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.IntentSenderRequest
@@ -20,11 +21,12 @@ class WriteSpikeActivity : ComponentActivity() {
 
     // shortcut: a request in flight is lost if the activity is recreated; run again.
     private var pending: ConsentBroker.Request? = null
-    private var lostFocus = false
+    private var lostAt: Long? = null
+    private var lostMs: Long? = null
 
     private val consent =
         registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
-            pending?.result?.complete(ConsentResult(it.resultCode == RESULT_OK, lostFocus))
+            pending?.result?.complete(ConsentResult(it.resultCode == RESULT_OK, lostMs ?: lostAt?.let(::since)))
             pending = null
         }
 
@@ -42,7 +44,8 @@ class WriteSpikeActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 for (request in viewModel.consent.requests) {
                     pending = request
-                    lostFocus = false
+                    lostAt = null
+                    lostMs = null
                     consent.launch(IntentSenderRequest.Builder(request.sender).build())
                     request.result.await()
                 }
@@ -57,8 +60,15 @@ class WriteSpikeActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus && pending != null) lostFocus = true
+        if (pending == null) return
+        if (!hasFocus) {
+            lostAt = SystemClock.elapsedRealtime()
+        } else {
+            lostMs = lostAt?.let(::since) ?: lostMs
+        }
     }
+
+    private fun since(start: Long) = SystemClock.elapsedRealtime() - start
 
     private fun grant(candidate: AccessState.NeedsScreen) {
         val picker = candidate.intent.action == Intent.ACTION_OPEN_DOCUMENT_TREE

@@ -233,7 +233,7 @@ class SpikeRunnerTest {
             val consent =
                 ConsentHost {
                     disk.content.clear()
-                    ConsentResult(granted = true, dialogShown = true)
+                    ConsentResult(granted = true, focusLostMs = 2_000)
                 }
 
             val report = runner(consent).deleteBulk(candidate)
@@ -253,13 +253,25 @@ class SpikeRunnerTest {
                         disk.content.remove(path)
                         delay(50)
                     }
-                    ConsentResult(granted = true, dialogShown = true)
+                    ConsentResult(granted = true, focusLostMs = 2_000)
                 }
 
             val report = runner(consent).deleteBulk(candidate)
 
             assertTrue("total 2" in report, report)
             assertFalse("median" in report, report)
+        }
+
+    @Test
+    fun `focus lost too briefly for a tap is not reported as a dialog`() =
+        runTest {
+            candidate.sender = anyIntentSender()
+            val consent = ConsentHost { ConsentResult(granted = true, focusLostMs = 80) }
+
+            val report = runner(consent).replaceBulk(candidate)
+
+            assertTrue("dialog unknown (focus lost 80 ms)" in report, report)
+            assertFalse("dialog shown" in report, report)
         }
 
     @Test
