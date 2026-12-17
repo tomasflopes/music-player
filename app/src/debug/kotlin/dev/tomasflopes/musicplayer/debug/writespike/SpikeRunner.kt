@@ -382,7 +382,13 @@ class SpikeRunner(
         result: ConsentResult,
     ) {
         val request = if (batch.kind == WriteBatch.Kind.REPLACE) "createWriteRequest" else "createDeleteRequest"
-        val shown = if (result.dialogShown) "dialog shown" else "no dialog"
+        val lost = result.focusLostMs
+        val shown =
+            when {
+                lost == null -> "no dialog"
+                result.dialogShown -> "dialog shown (focus lost $lost ms)"
+                else -> "dialog unknown (focus lost $lost ms)"
+            }
         line(
             "system screen: $request for ${batch.paths.size} files, every batch, $shown, " +
                 "granted ${result.granted}",

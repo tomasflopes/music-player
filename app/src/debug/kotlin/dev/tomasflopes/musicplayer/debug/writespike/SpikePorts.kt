@@ -16,8 +16,16 @@ interface SpikeDisk {
 
 data class ConsentResult(
     val granted: Boolean,
-    val dialogShown: Boolean,
-)
+    /** How long the screen was away from focus; null when it never was. */
+    val focusLostMs: Long?,
+) {
+    /** A person cannot read and tap a dialog faster than this; a silent request also takes the focus, briefly. */
+    val dialogShown: Boolean get() = focusLostMs != null && focusLostMs >= TAP_MS
+
+    private companion object {
+        const val TAP_MS = 500L
+    }
+}
 
 fun interface ConsentHost {
     suspend fun show(sender: IntentSender): ConsentResult
