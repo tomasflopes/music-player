@@ -7,7 +7,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dev.tomasflopes.musicplayer.ui.theme.MusicPlayerTheme
 import kotlinx.coroutines.launch
@@ -36,11 +38,14 @@ class WriteSpikeActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent { MusicPlayerTheme { WriteSpikeScreen(viewModel, ::grant) } }
         lifecycleScope.launch {
-            for (request in viewModel.consent.requests) {
-                pending = request
-                lostFocus = false
-                consent.launch(IntentSenderRequest.Builder(request.sender).build())
-                request.result.await()
+            // Only the screen in front takes requests: the broker is shared with any older instance in the task.
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                for (request in viewModel.consent.requests) {
+                    pending = request
+                    lostFocus = false
+                    consent.launch(IntentSenderRequest.Builder(request.sender).build())
+                    request.result.await()
+                }
             }
         }
     }
