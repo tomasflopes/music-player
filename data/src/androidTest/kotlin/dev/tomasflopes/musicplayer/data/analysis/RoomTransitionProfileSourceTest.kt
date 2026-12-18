@@ -50,6 +50,8 @@ class RoomTransitionProfileSourceTest {
             it[SoundProfile.MUSIC_END] = 120f
         }
 
+    private val artistId by lazy { runBlocking { db.artist("Artist") } }
+
     private fun seed(
         name: String,
         version: Int = profiler.version,
@@ -57,7 +59,7 @@ class RoomTransitionProfileSourceTest {
         inLibrary: Boolean = true,
     ): Long =
         runBlocking {
-            val id = db.songScanDao().insert(songEntity("$name.mp3", db.artist("Artist"), inLibrary = inLibrary))
+            val id = db.songScanDao().insert(songEntity("$name.mp3", artistId, inLibrary = inLibrary))
             val blob = ProfileBlobCodec.encode(SoundProfile(fixed(), FloatArray(3)))
             db.soundProfileDao().upsert(SoundProfileEntity(id, version, blob, "mac", size, 5))
             id

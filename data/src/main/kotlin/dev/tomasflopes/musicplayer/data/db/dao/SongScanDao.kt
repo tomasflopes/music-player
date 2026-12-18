@@ -21,11 +21,23 @@ data class KnownSongRow(
     fun toKnownSong() = KnownSong(SongId(id), mediaStoreId, volumeName, path, fileSize, fileModified, inLibrary)
 }
 
-/** The scan's writes. They never touch `date_added` and never delete a row (plan C4). */
+/**
+ * The scan's writes. They never touch `date_added` and never delete a row (plan C4).
+ *
+ * `date_added` has two writers: the scan's insert (the file's own date) and [setDateAdded], used only by
+ * `RoomRecentlyAddedDates` to give a song that library sync downloaded the server's first-seen date (ADR 0129).
+ */
 @Dao
 interface SongScanDao {
     @Insert
     suspend fun insert(song: SongEntity): Long
+
+    /** Epoch seconds. Only `RoomRecentlyAddedDates` calls this. */
+    @Query("UPDATE song SET date_added = :seconds WHERE id = :id")
+    suspend fun setDateAdded(
+        id: Long,
+        seconds: Long,
+    )
 
     @Query("SELECT id, media_store_id, volume_name, path, file_size, file_modified, in_library FROM song")
     suspend fun knownSongs(): List<KnownSongRow>
