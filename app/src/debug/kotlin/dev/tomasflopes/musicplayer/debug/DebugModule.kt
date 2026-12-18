@@ -5,6 +5,7 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
+import dev.tomasflopes.musicplayer.debug.synctest.SyncTestSettingsEntry
 import dev.tomasflopes.musicplayer.debug.writespike.WriteSpikeSettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
 
@@ -35,4 +36,8 @@ abstract class DebugModule {
     @Binds
     @IntoSet
     abstract fun writeSpikeEntry(entry: WriteSpikeSettingsEntry): SettingsEntry
+
+    @Binds
+    @IntoSet
+    abstract fun syncTestEntry(entry: SyncTestSettingsEntry): SettingsEntry
 }

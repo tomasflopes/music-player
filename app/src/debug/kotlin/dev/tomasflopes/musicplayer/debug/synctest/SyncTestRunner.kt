@@ -347,7 +347,7 @@ class SyncTestRunner
             t: Target,
             file: ManifestFile,
             outcome: DownloadOutcome?,
-        ): String = if (outcome is DownloadOutcome.Done) "done:${after(t, file)}" else "not committed: $outcome"
+        ): String = if (outcome is DownloadOutcome.Done) "done${after(t, file)}" else "not committed: $outcome"
 
         private suspend fun snapshot(except: String): Map<String, FileStat> =
             disk.files().filter { it != except && !it.endsWith(".partial") }.associateWith { disk.stat(it) }
