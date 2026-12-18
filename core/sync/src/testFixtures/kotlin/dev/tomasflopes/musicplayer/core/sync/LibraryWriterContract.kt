@@ -75,6 +75,21 @@ object LibraryWriterContract {
                 }
                 check(h.files().text() == mapOf("a.mp3" to "abcdef")) { "got ${h.files().text()}" }
             },
+            WriterCheck("a body that fails keeps what it wrote as the partial, and a resume appends") {
+                val h = factory.create()
+                raises<IllegalStateException> {
+                    runBlocking {
+                        h.writer.writePartial("a.mp3", 3, false) {
+                            it.write(b("abc"))
+                            error("broke")
+                        }
+                    }
+                }
+                check(runBlocking { h.writer.partials() } == listOf(PartialFile("a.mp3", 3, 3))) { "no partial" }
+                runBlocking { h.writer.writePartial("a.mp3", 3, true) { it.write(b("def")) } }
+                runBlocking { h.writer.commit("a.mp3", 3, 6) }
+                check(h.files().text() == mapOf("a.mp3" to "abcdef")) { "got ${h.files().text()}" }
+            },
             WriterCheck("commit with a wrong size throws and leaves the partial and the old song") {
                 val h = factory.create()
                 h.put("a.mp3", "old")

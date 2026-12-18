@@ -53,9 +53,13 @@ class InMemoryLibraryWriter : LibraryWriter {
         val key = findFile(at)
         val out = ByteArrayOutputStream()
         if (resume && key != null) out.write(files.getValue(key))
-        body(out)
-        if (key != null) files.remove(key)
-        files[at] = out.toByteArray()
+        try {
+            body(out)
+        } finally {
+            // Like a file: what was written before a failure or a cancel stays.
+            if (key != null) files.remove(key)
+            files[at] = out.toByteArray()
+        }
     }
 
     override suspend fun commit(
