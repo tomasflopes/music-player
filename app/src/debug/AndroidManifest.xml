@@ -1,13 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
-
-    <!-- The write spike's candidates (debug only). Each is asked for by a button on its screen. -->
-    <uses-permission
-        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
-        tools:ignore="ScopedStorage" />
-    <uses-permission android:name="android.permission.MANAGE_MEDIA" />
-    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Debug builds only: the debug screen, opened from Settings (no launcher icon of its own). largeHeap: the
          benchmark decodes whole songs into memory, which does not fit the 256 MB default (ADR 0054). -->

@@ -59,6 +59,7 @@ fun WriteSpikeScreen(
                 Action("100 replaces", idle, viewModel::replaceBulk)
                 Action("Background: 10 replaces", idle, viewModel::background)
                 Action("100 deletes", idle, viewModel::deleteBulk)
+                Action("Writer contract", idle, viewModel::writerContract)
                 Action("Compare listings", idle, viewModel::compareListings)
                 Action("Cancel", state.running, viewModel::cancel)
                 Action("Drop write access", idle, viewModel::dropWrite)

@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
 import android.net.Uri
-import android.os.Environment
 import android.provider.DocumentsContract
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -26,16 +25,13 @@ class SafCandidate
         private val resolver = context.contentResolver
 
         override fun access(): AccessState =
-            when {
-                Environment.isExternalStorageManager() -> AccessState.Blocked("all files access is on")
-                tree.grant()?.isWritePermission == true -> AccessState.Ready
-                else -> AccessState.NeedsScreen(picker(), "Write access to Music")
+            if (tree.grant()?.isWritePermission ==
+                true
+            ) {
+                AccessState.Ready
+            } else {
+                AccessState.NeedsScreen(musicPicker(), "Write access to Music")
             }
-
-        private fun picker(): Intent {
-            val music = DocumentsContract.buildDocumentUri(AUTHORITY, SafTree.MUSIC_ID)
-            return Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).putExtra(DocumentsContract.EXTRA_INITIAL_URI, music)
-        }
 
         override suspend fun consentFor(batch: WriteBatch): IntentSender? = null
 
@@ -111,8 +107,11 @@ class SafCandidate
             val final = tree.displayName(uri)
             check(final == name) { "Final name is '$final', asked for '$name'" }
         }
-
-        private companion object {
-            const val AUTHORITY = "com.android.externalstorage.documents"
-        }
     }
+
+private const val AUTHORITY = "com.android.externalstorage.documents"
+
+/** The system folder picker, opened at Music. */
+internal fun musicPicker(): Intent =
+    Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+        .putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri(AUTHORITY, SafTree.MUSIC_ID))
