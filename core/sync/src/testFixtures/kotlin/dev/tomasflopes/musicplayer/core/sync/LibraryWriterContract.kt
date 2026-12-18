@@ -9,6 +9,15 @@ interface WriterHarness {
 
     /** Every file by the path it is stored under, partials included. */
     fun files(): Map<String, ByteArray>
+
+    /** How many times the writer has asked for the children of a folder since it was made. */
+    fun childrenQueries(): Int
+
+    /** Puts [count] other files in the existing folder [dir], without the writer. */
+    fun fill(
+        dir: String,
+        count: Int,
+    )
 }
 
 fun interface WriterHarnessFactory {
@@ -23,6 +32,8 @@ class WriterCheck(
 
 /** What every [LibraryWriter] must do (ADRs 0121, 0122). */
 object LibraryWriterContract {
+    private const val LARGE_FOLDER = 1200
+
     private fun b(s: String) = s.toByteArray()
 
     private fun WriterHarness.put(
@@ -133,6 +144,19 @@ object LibraryWriterContract {
                     raises<IllegalArgumentException> { runBlocking { h.writer.delete(bad) } }
                 }
                 check(h.files().text() == mapOf("keep.mp3" to "k")) { "got ${h.files().text()}" }
+            },
+            WriterCheck("a large folder costs a replace no more children queries than a small one") {
+                fun queries(others: Int): Int {
+                    val h = factory.create()
+                    h.put("d/a.mp3", "old")
+                    h.fill("d", others)
+                    val before = h.childrenQueries()
+                    h.put("d/a.mp3", "newer!", version = 2)
+                    return h.childrenQueries() - before
+                }
+                val small = queries(1)
+                val large = queries(LARGE_FOLDER)
+                check(large <= small) { "$large queries with $LARGE_FOLDER other files, $small with 1" }
             },
             WriterCheck("odd names round trip exactly") {
                 val h = factory.create()

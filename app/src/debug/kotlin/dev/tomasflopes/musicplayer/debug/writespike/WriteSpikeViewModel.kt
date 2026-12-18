@@ -27,6 +27,7 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 private const val BACKGROUND_DELAY_SECONDS = 20L
+private const val FILLERS = 1100
 private const val WRITE = Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 private const val READ_WRITE = Intent.FLAG_GRANT_READ_URI_PERMISSION or WRITE
 
@@ -53,6 +54,7 @@ class WriteSpikeViewModel
         private val probe: DbLibraryProbe,
         private val listings: ListingCompare,
         private val contract: WriterContractRunner,
+        private val filler: SafFiller,
         private val tree: SafTree,
         private val disk: SafSpikeDisk,
         private val rows: MediaRows,
@@ -148,6 +150,29 @@ class WriteSpikeViewModel
             }
 
         fun writerContract() = launch { contract.run(::progress) }
+
+        /** 100 replaces for the writer and for `saf`, in bulk/ with 100 files and again with 1,200. */
+        fun largeFolder() =
+            launch {
+                val out = StringBuilder("## large folder\n")
+                val first = disk.files().filter { it.startsWith("bulk/") && it.endsWith(".mp3") }.minOrNull()
+                if (first != null) {
+                    val shouted = "Music/${SpikeFolder.NAME.uppercase()}/${first.uppercase()}"
+                    val name = tree.uri(shouted).let { if (tree.exists(it)) tree.displayName(it) else null }
+                    out.appendLine("id in another case ($shouted): ${name?.let { "found, name '$it'" } ?: "not found"}")
+                }
+                val both = all.filter { it.id == "library-writer" || it.id == "saf" }
+
+                suspend fun round(label: String) {
+                    both.forEach { out.appendLine("### $label\n${runners.create(::progress).replaceBulk(it)}") }
+                }
+                round("100 files in bulk/")
+                progress("adding 1,100 files")
+                val added = filler.fill("${SpikeFolder.PATH}/bulk", FILLERS)
+                out.appendLine("added $added filler files")
+                round("1,200 files in bulk/")
+                out.toString()
+            }
 
         fun compareListings() = launch { listings.run(::progress) }
 
