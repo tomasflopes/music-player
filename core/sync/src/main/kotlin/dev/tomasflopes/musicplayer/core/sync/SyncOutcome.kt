@@ -1,0 +1,100 @@
+package dev.tomasflopes.musicplayer.core.sync
+
+data class SyncRequest(
+    /** The manifest key the owner confirmed; it counts only for the manifest fetched in the same run. */
+    val confirmedManifest: String? = null,
+    /** The manifest key the owner allowed to shrink the library. */
+    val allowShrinkFor: String? = null,
+)
+
+enum class SyncPhase { RECOVERING, PLANNING, DOWNLOADING, PROFILES, SCANNING, IMPORTING }
+
+data class SyncProgress(
+    val phase: SyncPhase,
+    val done: Int,
+    val total: Int,
+    val bytesDone: Long,
+    val bytesTotal: Long,
+    val currentPath: String?,
+)
+
+enum class ConfirmReason { FIRST_SYNC, MANY_REPLACES }
+
+/** The dry-run text: "N already here, M to download, K to replace, D only on this phone". */
+data class PlanSummary(
+    val alreadyHere: Int,
+    val toDownload: Int,
+    val toReplace: Int,
+    val phoneOnly: Int,
+    val kept: Int,
+    val bytesToFetch: Long,
+)
+
+sealed interface ProfilesResult {
+    data object NotChanged : ProfilesResult
+
+    data class Imported(
+        val count: Int,
+    ) : ProfilesResult
+
+    data class Failed(
+        val reason: String,
+    ) : ProfilesResult
+}
+
+data class RunTally(
+    val downloaded: Int = 0,
+    val replaced: Int = 0,
+    val recovered: Int = 0,
+    val changed: List<String> = emptyList(),
+    val refused: Map<String, String> = emptyMap(),
+    val failed: Map<String, SourceFailure> = emptyMap(),
+    val profiles: ProfilesResult = ProfilesResult.NotChanged,
+    val scanned: Boolean = false,
+    val datesApplied: Int = 0,
+)
+
+sealed interface StopReason {
+    data class NoWriteAccess(
+        val access: WriteAccess,
+    ) : StopReason
+
+    data class ManifestFailed(
+        val failure: SourceFailure,
+    ) : StopReason
+
+    data class Refused(
+        val reason: SyncDecision.Refused.Reason,
+        val published: Int,
+        val lastSynced: Int,
+        val manifestKey: String,
+    ) : StopReason
+
+    data class NotEnoughSpace(
+        val needed: Long,
+        val available: Long,
+    ) : StopReason
+
+    /** The server went away mid-run; the partial stays for the next run's recovery. */
+    data class Lost(
+        val failure: SourceFailure,
+    ) : StopReason
+}
+
+sealed interface SyncOutcome {
+    data class Completed(
+        val summary: PlanSummary,
+        val tally: RunTally,
+    ) : SyncOutcome
+
+    data class NeedsConfirmation(
+        val summary: PlanSummary,
+        val reasons: Set<ConfirmReason>,
+        val manifestKey: String,
+    ) : SyncOutcome
+
+    data class Stopped(
+        val reason: StopReason,
+        val tally: RunTally,
+    ) : SyncOutcome
+}
