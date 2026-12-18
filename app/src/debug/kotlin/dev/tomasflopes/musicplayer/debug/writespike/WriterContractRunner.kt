@@ -10,6 +10,7 @@ import dev.tomasflopes.musicplayer.data.sync.SafLibraryWriter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 
 /** Runs [LibraryWriterContract] against [SafLibraryWriter] rooted at `zz-sync-spike/contract`. */
@@ -18,12 +19,20 @@ class WriterContractRunner
     constructor(
         @ApplicationContext context: Context,
         private val settings: SettingsRepository,
+        private val filler: SafFiller,
     ) {
         private val resolver: ContentResolver = context.contentResolver
 
         suspend fun run(progress: (String) -> Unit): String =
             withContext(Dispatchers.IO) {
-                val writer = SafLibraryWriter(resolver, settings, "${SpikeFolder.NAME}/contract")
+                val queries = AtomicInteger()
+                val writer =
+                    SafLibraryWriter(
+                        resolver,
+                        settings,
+                        "${SpikeFolder.NAME}/contract",
+                        onListing = { queries.incrementAndGet() },
+                    )
                 val harness =
                     object : WriterHarness {
                         override val writer = writer
@@ -32,6 +41,15 @@ class WriterContractRunner
                             runBlocking { writer.listing() }.associate { file ->
                                 file.path to checkNotNull(resolver.openInputStream(file.uri)).use { it.readBytes() }
                             }
+
+                        override fun childrenQueries() = queries.get()
+
+                        override fun fill(
+                            dir: String,
+                            count: Int,
+                        ) {
+                            runBlocking { filler.fill("${SpikeFolder.PATH}/contract/$dir", count) }
+                        }
                     }
                 val out = StringBuilder("## writer contract (SafLibraryWriter, ${SpikeFolder.NAME}/contract)\n")
                 var failed = 0

@@ -1,6 +1,7 @@
 package dev.tomasflopes.musicplayer.data.sync
 
 import android.content.ContentResolver
+import android.database.Cursor
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
@@ -13,6 +14,7 @@ import dev.tomasflopes.musicplayer.core.sync.WriteRefusedException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.OutputStream
 
@@ -26,13 +28,16 @@ data class StoredFile(
 /**
  * [LibraryWriter] over the persisted write grant on the picked music folder (ADR 0121), with `DocumentsContract`
  * only. [base] is an optional sub-folder of the tree where everything happens (used by the debug screen);
- * [beforeRename] is a test seam that runs inside [commit] between the delete and the rename.
+ * [beforeRename] is a test seam that runs inside [commit] between the delete and the rename; [onListing] is one that
+ * runs for every query of a folder's children. Documents are found by id; a folder is listed only when the exact id
+ * is missing, to find the same name in another case.
  */
 class SafLibraryWriter(
     private val resolver: ContentResolver,
     private val settings: SettingsRepository,
     private val base: String = "",
     private val beforeRename: suspend () -> Unit = {},
+    private val onListing: () -> Unit = {},
 ) : LibraryWriter {
     private class Node(
         val id: String,
@@ -71,7 +76,7 @@ class SafLibraryWriter(
             val scope = scope()
             val dir = resolveDir(scope, path.split('/').dropLast(1), create = true)!!
             val name = SyncPaths.partialName(path.substringAfterLast('/'), version)
-            val old = find(scope, dir, name)
+            val old = find(scope, dir, name, otherCase = false)
             val appending = resume && old != null
             // A leftover would make createDocument pick "name (1)".
             if (old != null && !appending) remove(scope, old.id)
@@ -103,7 +108,7 @@ class SafLibraryWriter(
             val dir = resolveDir(scope, path.split('/').dropLast(1), create = false)
             val name = path.substringAfterLast('/')
             val partial =
-                dir?.let { find(scope, it, SyncPaths.partialName(name, version)) }
+                dir?.let { find(scope, it, SyncPaths.partialName(name, version), otherCase = false) }
                     ?: refuse(path, "no partial for $path")
             if (partial.size != expectedSize) {
                 refuse(path, "partial is ${partial.size} bytes, expected $expectedSize")
@@ -126,7 +131,7 @@ class SafLibraryWriter(
             val scope = scope()
             val dir = resolveDir(scope, path.split('/').dropLast(1), create = false)
             val name = SyncPaths.partialName(path.substringAfterLast('/'), version)
-            dir?.let { find(scope, it, name) }?.let { remove(scope, it.id) }
+            dir?.let { find(scope, it, name, otherCase = false) }?.let { remove(scope, it.id) }
         }
     }
 
@@ -179,9 +184,7 @@ class SafLibraryWriter(
         return Scope(tree, DocumentsContract.getTreeDocumentId(tree))
     }
 
-    private fun baseId(scope: Scope) = if (base.isEmpty()) scope.treeId else "${scope.treeId}/$base"
-
-    private fun prefix(scope: Scope) = baseId(scope) + "/"
+    private fun prefix(scope: Scope) = (if (base.isEmpty()) scope.treeId else "${scope.treeId}/$base") + "/"
 
     private fun uriOf(
         scope: Scope,
@@ -196,11 +199,7 @@ class SafLibraryWriter(
     ): String? {
         var current = scope.treeId
         for (segment in base.split('/').filter { it.isNotEmpty() } + dirs) {
-            val existing =
-                children(
-                    scope,
-                    current,
-                ).firstOrNull { it.isDir && it.name.equals(segment, ignoreCase = true) }
+            val existing = find(scope, current, segment, dir = true)
             current =
                 when {
                     existing != null -> existing.id
@@ -246,32 +245,57 @@ class SafLibraryWriter(
         check(DocumentsContract.deleteDocument(resolver, uriOf(scope, id))) { "deleteDocument returned false for $id" }
     }
 
-    /** The child called [name]: exact spelling first, then ignoring case. */
+    /**
+     * The file, or with [dir] the folder, called [name], found by its id. Only when that id is missing and [otherCase] is set, the one [parent]
+     * is listed for the same name in another case. A partial is named by this writer, so it skips that.
+     */
     private fun find(
         scope: Scope,
         parent: String,
         name: String,
-    ): Node? {
-        val files = children(scope, parent).filter { !it.isDir }
-        return files.firstOrNull { it.name == name } ?: files.firstOrNull { it.name.equals(name, ignoreCase = true) }
-    }
+        otherCase: Boolean = true,
+        dir: Boolean = false,
+    ): Node? =
+        lookup(scope, "$parent/$name")?.takeIf { it.isDir == dir }
+            ?: if (otherCase) {
+                children(scope, parent).firstOrNull { it.isDir == dir && it.name.equals(name, ignoreCase = true) }
+            } else {
+                null
+            }
+
+    /** One document by id; null when it does not exist. Nothing else is swallowed. */
+    private fun lookup(
+        scope: Scope,
+        id: String,
+    ): Node? =
+        try {
+            resolver.query(uriOf(scope, id), CHILD_COLUMNS, null, null, null)?.use {
+                if (it.moveToFirst()) nodeOf(it) else null
+            }
+        } catch (ignored: FileNotFoundException) {
+            null
+        } catch (ignored: IllegalArgumentException) {
+            // ExternalStorageProvider wraps FileNotFoundException like this for a missing document.
+            null
+        }
+
+    private fun nodeOf(it: Cursor) =
+        Node(
+            id = it.getString(ID),
+            name = it.getString(NAME),
+            isDir = it.getString(MIME) == Document.MIME_TYPE_DIR,
+            size = it.getLong(SIZE),
+        )
 
     private fun children(
         scope: Scope,
         parent: String,
     ): List<Node> {
+        onListing()
         val uri = DocumentsContract.buildChildDocumentsUriUsingTree(scope.tree, parent)
         val nodes = mutableListOf<Node>()
         resolver.query(uri, CHILD_COLUMNS, null, null, null)?.use {
-            while (it.moveToNext()) {
-                nodes +=
-                    Node(
-                        id = it.getString(ID),
-                        name = it.getString(NAME),
-                        isDir = it.getString(MIME) == Document.MIME_TYPE_DIR,
-                        size = it.getLong(SIZE),
-                    )
-            }
+            while (it.moveToNext()) nodes += nodeOf(it)
         }
         return nodes
     }
