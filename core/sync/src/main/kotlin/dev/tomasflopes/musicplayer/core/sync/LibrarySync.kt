@@ -189,6 +189,8 @@ class LibrarySync(
                         dateApplied = old?.dateApplied ?: false,
                     )
                 }
+            // A case-only rename on the mini is the same song: drop the old spelling's record (SQLite keys are exact).
+            store.forget(respelled(records))
             store.record(records)
             records.forEach { known[fold(it.path)] = it }
         }
@@ -217,7 +219,8 @@ class LibrarySync(
             when (outcome) {
                 is DownloadOutcome.Done -> {
                     committed++
-                    bytesDone += file.size
+                    // Recovered partials are not in the plan's bytesToFetch, so they don't count towards it.
+                    if (kind != Kind.RECOVER) bytesDone += file.size
                     record(file, kind)
                 }
                 Changed -> tally = tally.copy(changed = tally.changed + file.path)
@@ -249,6 +252,7 @@ class LibrarySync(
                     downloaded = if (kind == Kind.DOWNLOAD) true else old?.downloaded ?: (kind == Kind.RECOVER),
                     dateApplied = if (kind == Kind.DOWNLOAD) false else old?.dateApplied ?: false,
                 )
+            store.forget(respelled(listOf(record)))
             store.record(listOf(record))
             known[fold(file.path)] = record
             tally =
@@ -258,6 +262,10 @@ class LibrarySync(
                     Kind.RECOVER -> tally.copy(recovered = tally.recovered + 1)
                 }
         }
+
+        /** Paths of existing records that the new [records] replace under another spelling. */
+        private fun respelled(records: List<SyncRecord>): List<String> =
+            records.mapNotNull { r -> known[fold(r.path)]?.path?.takeIf { it != r.path } }
 
         /** Saves profiles.jsonl; true when it changed and an import is pending. */
         @Suppress("TooGenericExceptionCaught")

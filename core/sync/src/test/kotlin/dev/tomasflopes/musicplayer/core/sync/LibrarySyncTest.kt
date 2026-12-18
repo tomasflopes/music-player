@@ -484,4 +484,25 @@ class LibrarySyncTest {
         assertEquals(3, seen.last().total)
         assertEquals(3, seen.last().done)
     }
+
+    @Test
+    fun `a case-only rename on the server replaces the old spelling's record`() {
+        serve("A/x.mp3")
+        onPhone("A/X.mp3", bytes(3000))
+        store.rows["A/X.mp3"] = SyncRecord("A/X.mp3", 3000, 5_000, 5_000, 1, true, true)
+        assertTrue(run() is SyncOutcome.Completed)
+        assertEquals(setOf("A/x.mp3"), store.rows.keys)
+        assertTrue(store.rows.getValue("A/x.mp3").downloaded)
+    }
+
+    @Test
+    fun `recovered partials do not push progress past its total`() {
+        serve("A/a.mp3", "A/b.mp3")
+        store.rows["A/zz.mp3"] = SyncRecord("A/zz.mp3", 1, 1, 1, 1, false, false)
+        runBlocking { disk.inner.writePartial("A/a.mp3", 5_000, false) { it.write(bytes(3000)) } }
+        val seen = mutableListOf<SyncProgress>()
+        run(progress = { seen += it })
+        assertTrue(seen.none { it.bytesTotal > 0 && it.bytesDone > it.bytesTotal })
+        assertEquals(seen.last().bytesTotal, seen.last().bytesDone)
+    }
 }
