@@ -46,6 +46,7 @@ class FakeLibraryServer(
     private var dropAfter: Pair<String, Int>? = null
     private var manifestHeadersDelayMs = 0L
     private var counter = 0
+    private var redirect: String? = null
 
     /** `http://127.0.0.1:<port>`. Starts the server on first use. */
     val baseUrl: String by lazy {
@@ -109,6 +110,12 @@ class FakeLibraryServer(
         manifestHeadersDelayMs = ms
     }
 
+    /** Every authorised request is answered with a 302 to this base URL (same path). */
+    @Synchronized
+    fun redirectTo(baseUrl: String) {
+        redirect = baseUrl
+    }
+
     override fun close() = server.shutdown()
 
     private val dispatcher =
@@ -128,6 +135,8 @@ class FakeLibraryServer(
                 val segments = request.requestUrl?.pathSegments.orEmpty()
                 return synchronized(this@FakeLibraryServer) {
                     when {
+                        redirect != null ->
+                            MockResponse().setResponseCode(302).setHeader("Location", redirect + request.path)
                         segments ==
                             listOf(
                                 "manifest.json",

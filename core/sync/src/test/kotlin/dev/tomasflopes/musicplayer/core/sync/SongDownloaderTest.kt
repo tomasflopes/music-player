@@ -105,6 +105,16 @@ class SongDownloaderTest {
     }
 
     @Test
+    fun `a 206 that starts elsewhere than the partial ends is changed and commits nothing`() {
+        partial(60_000)
+        source.startOverride = 30_000
+        val out = runBlocking { downloader.download(file, from = 60_000) }
+        assertEquals(DownloadOutcome.Changed, out)
+        assertTrue(disk.snapshot().isEmpty())
+        assertTrue(indexer.paths.isEmpty())
+    }
+
+    @Test
     fun `416 at the size commits the partial`() {
         partial(bytes.size)
         val out = runBlocking { downloader.download(file, from = bytes.size.toLong()) }

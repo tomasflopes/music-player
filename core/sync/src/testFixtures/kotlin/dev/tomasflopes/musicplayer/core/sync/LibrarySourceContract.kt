@@ -2,6 +2,7 @@ package dev.tomasflopes.musicplayer.core.sync
 
 import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.text.Normalizer
 
 /** A source on a library the checks can change. [FakeLibrarySource] and the HTTP source on [FakeLibraryServer] have one. */
@@ -164,6 +165,13 @@ object LibrarySourceContract {
                 dropNextSongAfter("A/one.mp3", 50_000)
                 val f = source.get("A/one.mp3", 0, T0).failure()
                 check(f is SourceFailure.Interrupted) { "got $f" }
+            },
+            case("an exception from the reader is not a source failure") {
+                library()
+                val e =
+                    runCatching { runBlocking { source.song("A/one.mp3", 0, T0) { throw IOException("no space") } } }
+                        .exceptionOrNull()
+                check(e is IOException && e !is StreamInterruptedException && e.message == "no space") { "got $e" }
             },
             case("profiles stream to the sink and a repeat ETag is not modified") {
                 setProfiles("line one\nline two\n")

@@ -29,6 +29,9 @@ class FakeLibrarySource : LibrarySource {
     /** The server omits `Last-Modified`. */
     var omitLastModified = false
 
+    /** A ranged answer starts here instead of at the requested offset (a broken server). */
+    var startOverride: Long? = null
+
     /** The next song stream breaks after this many bytes. */
     var breakAfter: Int? = null
 
@@ -88,7 +91,7 @@ class FakeLibrarySource : LibrarySource {
         val size = song.bytes.size.toLong()
         val ranged = from > 0 && !ignoreRange && song.modifiedMs / MS == modifiedMs / MS
         if (ranged && from >= size) return SourceResult.Failed(SourceFailure.RangeNotSatisfiable(size))
-        val start = if (ranged) from.toInt() else 0
+        val start = if (ranged) (startOverride ?: from).toInt() else 0
         val limit = breakAfter?.also { breakAfter = null }
         val stream = Scripted(song.bytes, start, limit, onBytesRead).asInterruptible()
         val body = SongBody(start.toLong(), size, if (omitLastModified) null else song.modifiedMs, stream)
