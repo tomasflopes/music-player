@@ -16,6 +16,8 @@ data class SyncedFile(
 data class SyncConfig(
     val minKeptPercent: Int = 90,
     val confirmReplacesAbove: Int = 200,
+    /** Free space kept back beyond the bytes a sync fetches. */
+    val spareBytes: Long = DEFAULT_SPARE_BYTES,
 )
 
 /** [kept] holds the phone paths the owner chose to keep. */
@@ -55,3 +57,5 @@ sealed interface SyncDecision {
         val needsConfirmation: Boolean,
     ) : SyncDecision
 }
+
+private const val DEFAULT_SPARE_BYTES = 256L * 1024 * 1024
