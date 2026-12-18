@@ -211,9 +211,11 @@ class SpikeRunner(
         test(candidate, "killed inside a replace, after the restart") {
             val partial = "$HISTORY_PATH.partial"
             val left = disk.files().toSet()
-            listOf("target" to HISTORY_PATH, ".partial" to partial).forEach { (label, path) ->
+            val partials = left.filter { it.startsWith("$HISTORY_PATH.") && it.endsWith(".partial") }
+            (listOf("target" to HISTORY_PATH) + partials.map { ".partial" to it }).forEach { (label, path) ->
                 line("$label: ${if (path in left) describe(disk.fingerprint(path), held) else "nothing"}")
             }
+            if (partials.isEmpty()) line(".partial: nothing")
             line("song row: ${probe.song(HISTORY_PATH)}")
             val run: Long
             if (candidate is RecoverableCandidate) {
@@ -235,7 +237,7 @@ class SpikeRunner(
             val title = titleOf(HISTORY_PATH, run)
             val seen =
                 await(probe, "the new content") {
-                    if (candidate is RecoverableCandidate) it?.fileSize == held.new.size else it?.title == title
+                    if (candidate is RecoverableCandidate) it?.inLibrary == true else it?.title == title
                 } ?: return@test
             line("after: ${seen.song}")
             val same = seen.song?.id == held.songId && seen.song.inLibrary
