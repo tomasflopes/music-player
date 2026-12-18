@@ -1,0 +1,9 @@
+# 0123: The phone's file list for sync comes from MediaStore.Files
+
+Date: 2026-12-18 · Status: proposed · Extends 0005, 0120
+
+**Context.** Sync compares the manifest with the MP3s on the phone. The audio lister of ADR 0005 misses files MediaStore does not read as audio: `HH/Corja - Nós.mp3` is an MP4 named `.mp3`.
+
+**Decision.** `PhoneInventory` is implemented by `MediaStoreFilesInventory`: `MediaStore.Files` rows under the root's `RELATIVE_PATH`, display name ending in `.mp3` in any case and not in `.partial`. Paths are relative to the root and spelled as stored. A pending row or one without a size takes its size from the document through the grant. The mapping is a pure function with JVM tests. `MediaStoreSongLister` stays for the library scan.
+
+**Consequences.** On the phone `MediaStore.Files` listed all 14,247 MP3s in 0.1 s. A file walk took 5 to 17 s and a SAF walk 55 to 64 s, and the walk needs all files access (ADR 0121). A file copied by adb and not yet scanned is seen with the right size. A file MediaStore never indexed is not seen.

@@ -7,6 +7,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
+import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 
 /** The candidates of the write spike (debug builds only). */
 @Module
@@ -14,25 +15,12 @@ import dagger.multibindings.IntoSet
 object WriteSpikeModule {
     @Provides
     @IntoSet
-    fun allFiles(candidate: AllFilesCandidate): WriteCandidate = candidate
-
-    @Provides
-    @IntoSet
     fun saf(candidate: SafCandidate): WriteCandidate = candidate
 
     @Provides
     @IntoSet
-    fun mediaRequest(
+    fun libraryWriter(
         @ApplicationContext context: Context,
-        folder: SpikeFolder,
-        rows: MediaRows,
-    ): WriteCandidate = MediaCandidate(context, folder, rows, manage = false)
-
-    @Provides
-    @IntoSet
-    fun mediaManage(
-        @ApplicationContext context: Context,
-        folder: SpikeFolder,
-        rows: MediaRows,
-    ): WriteCandidate = MediaCandidate(context, folder, rows, manage = true)
+        settings: SettingsRepository,
+    ): WriteCandidate = LibraryWriterCandidate(context.contentResolver, settings)
 }

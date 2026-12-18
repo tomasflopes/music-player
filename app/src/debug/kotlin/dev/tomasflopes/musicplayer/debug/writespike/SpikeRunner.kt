@@ -215,16 +215,28 @@ class SpikeRunner(
                 line("$label: ${if (path in left) describe(disk.fingerprint(path), held) else "nothing"}")
             }
             line("song row: ${probe.song(HISTORY_PATH)}")
-            val body = audioOf(disk.read(if (HISTORY_PATH in left) HISTORY_PATH else partial))
-            val run = stamp()
-            val content = content(HISTORY_PATH, run, body)
-            screen(candidate, WriteBatch(WriteBatch.Kind.REPLACE, listOf(HISTORY_PATH))) ?: return@test
-            val step = step(HISTORY_PATH) { candidate.replace(HISTORY_PATH, content) }
-            val problems = problems(listOf(step), mapOf(HISTORY_PATH to content), left)
-            line("ends right: ${if (problems.isEmpty()) "PASS" else "FAIL: $problems"}")
-            line("no .partial: ${if (partial in disk.files()) "FAIL" else "PASS"}")
+            val run: Long
+            if (candidate is RecoverableCandidate) {
+                // The recovery of a sync start: no new write, no download.
+                run = 0
+                candidate.recover(HISTORY_PATH, held.new.size).forEach { line(it) }
+                val now = disk.fingerprint(HISTORY_PATH)
+                line("target is the new content: ${if (now == held.new) "PASS" else "FAIL ($now)"}")
+            } else {
+                val body = audioOf(disk.read(if (HISTORY_PATH in left) HISTORY_PATH else partial))
+                run = stamp()
+                val content = content(HISTORY_PATH, run, body)
+                screen(candidate, WriteBatch(WriteBatch.Kind.REPLACE, listOf(HISTORY_PATH))) ?: return@test
+                val step = step(HISTORY_PATH) { candidate.replace(HISTORY_PATH, content) }
+                val problems = problems(listOf(step), mapOf(HISTORY_PATH to content), left)
+                line("ends right: ${if (problems.isEmpty()) "PASS" else "FAIL: $problems"}")
+            }
+            line("no .partial: ${if (disk.files().any { it.endsWith(".partial") }) "FAIL" else "PASS"}")
             val title = titleOf(HISTORY_PATH, run)
-            val seen = await(probe, "the new title") { it?.title == title } ?: return@test
+            val seen =
+                await(probe, "the new content") {
+                    if (candidate is RecoverableCandidate) it?.fileSize == held.new.size else it?.title == title
+                } ?: return@test
             line("after: ${seen.song}")
             val same = seen.song?.id == held.songId && seen.song.inLibrary
             line("same song.id: ${if (same) "PASS" else "FAIL"} (before the kill ${held.songId})")

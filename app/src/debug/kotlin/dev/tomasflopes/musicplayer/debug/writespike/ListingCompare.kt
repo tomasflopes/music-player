@@ -1,19 +1,16 @@
 package dev.tomasflopes.musicplayer.debug.writespike
 
 import android.content.Context
-import android.os.Environment
 import android.provider.MediaStore
 import android.provider.MediaStore.Files.FileColumns
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
+import dev.tomasflopes.musicplayer.core.sync.PhoneInventory
 import dev.tomasflopes.musicplayer.data.scan.MediaStoreSongLister
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import java.io.File
 import javax.inject.Inject
-import kotlin.coroutines.coroutineContext
 import kotlin.time.measureTimedValue
 
 private const val SHOWN = 20
@@ -25,18 +22,18 @@ class ListingCompare
         @ApplicationContext private val context: Context,
         private val settings: SettingsRepository,
         private val tree: SafTree,
+        private val inventory: PhoneInventory,
     ) {
         suspend fun run(progress: (String) -> Unit): String =
             withContext(Dispatchers.IO) {
                 val root = checkNotNull(settings.musicRoot.first()) { "No music folder picked" }
                 val folder = root.relativePath.trimEnd('/')
-                val allFiles = Environment.isExternalStorageManager()
-                val out = StringBuilder("## listings of $folder (all files access: $allFiles)\n")
+                val out = StringBuilder("## listings of $folder \n")
                 val listings =
                     linkedMapOf<String, suspend () -> List<String>>(
                         "app lister" to { MediaStoreSongLister(context.contentResolver).list(root).map { it.path } },
                         "MediaStore.Files" to { mediaStoreFiles(folder) },
-                        "File walk" to { fileWalk(folder) },
+                        "PhoneInventory" to { inventory.list().map { root.relativePath + it.path } },
                         "SAF walk" to { tree.walk(folder).filter(::isMp3) },
                     )
                 val seen =
@@ -78,18 +75,5 @@ class ListingCompare
                     }
                 }
             return paths
-        }
-
-        private suspend fun fileWalk(folder: String): List<String> {
-            val storage = Environment.getExternalStorageDirectory()
-            val job = coroutineContext
-            return File(storage, folder)
-                .walkTopDown()
-                .onEnter {
-                    job.ensureActive()
-                    true
-                }.filter { it.isFile && isMp3(it.name) }
-                .map { it.relativeTo(storage).path }
-                .toList()
         }
     }

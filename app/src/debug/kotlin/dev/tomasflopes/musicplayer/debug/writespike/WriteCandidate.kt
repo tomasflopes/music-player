@@ -36,6 +36,18 @@ interface StoppableCandidate : WriteCandidate {
     )
 }
 
+/** A candidate that can finish a replace that a kill cut in two (ADR 0122). */
+interface RecoverableCandidate : StoppableCandidate {
+    /**
+     * Runs the recovery of a sync start for one song of [size] bytes: partials, plan, commit. Returns report lines.
+     * Only commits: a resume or a discard would need a download, which the test must not need.
+     */
+    suspend fun recover(
+        path: String,
+        size: Long,
+    ): List<String>
+}
+
 /** The extra, untimed question for candidates that hold a per-file grant: does a rename over the target work? */
 interface RenameProbe {
     /** Returns "ok" or throws. */

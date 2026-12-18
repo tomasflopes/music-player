@@ -1,13 +1,10 @@
 package dev.tomasflopes.musicplayer.debug.writespike
 
-import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Environment
 import android.os.Process
-import android.provider.MediaStore
 import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -55,6 +52,7 @@ class WriteSpikeViewModel
         private val runners: SpikeRunnerFactory,
         private val probe: DbLibraryProbe,
         private val listings: ListingCompare,
+        private val contract: WriterContractRunner,
         private val tree: SafTree,
         private val disk: SafSpikeDisk,
         private val rows: MediaRows,
@@ -80,12 +78,8 @@ class WriteSpikeViewModel
         fun needed(): AccessState.NeedsScreen? = chosen.access() as? AccessState.NeedsScreen
 
         fun refresh() {
-            val location = context.checkSelfPermission(Manifest.permission.ACCESS_MEDIA_LOCATION)
             val access =
-                "all files access: ${Environment.isExternalStorageManager()}\n" +
-                    "MANAGE_MEDIA: ${MediaStore.canManageMedia(context)}\n" +
-                    "ACCESS_MEDIA_LOCATION: ${location == PackageManager.PERMISSION_GRANTED}\n" +
-                    "Music grant: read ${tree.grant()?.isReadPermission == true}, " +
+                "Music grant: read ${tree.grant()?.isReadPermission == true}, " +
                     "write ${tree.grant()?.isWritePermission == true}\n" +
                     all.joinToString("\n") { "${it.id}: ${describe(it.access())}" }
             val needs = (chosen.access() as? AccessState.NeedsScreen)?.label.orEmpty()
@@ -152,6 +146,8 @@ class WriteSpikeViewModel
                     .enqueueUniqueWork(SpikeReplaceWorker.UNIQUE_NAME, ExistingWorkPolicy.REPLACE, work)
                 "${text}replaces start in $BACKGROUND_DELAY_SECONDS s: press Home now"
             }
+
+        fun writerContract() = launch { contract.run(::progress) }
 
         fun compareListings() = launch { listings.run(::progress) }
 

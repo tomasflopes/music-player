@@ -28,7 +28,7 @@ class NoInternetPermissionTest {
 
     @Test
     fun `merged manifest asks only for audio, internet and network state`() =
-        assertOnly("musicplayer.mergedManifest", WRITE_SPIKE)
+        assertOnly("musicplayer.mergedManifest", emptySet())
 
     @Test
     fun `release manifest asks only for audio, internet and network state`() =
@@ -46,14 +46,6 @@ class NoInternetPermissionTest {
                 "android.permission.ACCESS_NETWORK_STATE",
                 "android.permission.INTERNET",
                 "android.permission.READ_MEDIA_AUDIO",
-            )
-
-        /** Debug builds only, for the write spike (`debug/writespike`). Remove this together with the spike. */
-        val WRITE_SPIKE =
-            setOf(
-                "android.permission.MANAGE_EXTERNAL_STORAGE",
-                "android.permission.MANAGE_MEDIA",
-                "android.permission.ACCESS_MEDIA_LOCATION",
             )
 
         /** Added by libraries for their own use, never by this app's code (WorkManager, Media3 foreground service). */

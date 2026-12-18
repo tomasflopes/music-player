@@ -1,0 +1,9 @@
+# 0121: Write access is a write grant on the picked music folder, through DocumentsContract
+
+Date: 2026-12-18 · Status: proposed · Extends 0005, 0120
+
+**Context.** Sync must add, replace and delete MP3s in the music folder. A spike compared four ways on the emulator and on the owner's Galaxy S24 (Android 17): all files access, MediaStore write requests (two kinds) and a write grant on the folder from the system picker.
+
+**Decision.** The app writes only through the write grant on the music folder it already picks (ADR 0005), with `DocumentsContract` in `SafLibraryWriter` behind the `LibraryWriter` port in `:core:sync`. Every create, delete and rename is checked to be inside the folder. No all files access, no MediaStore write requests, no `java.io.File`. The picker in `MainActivity` stays read only until slice 4 asks for the write flag.
+
+**Consequences.** Android itself keeps a faulty app inside the folder; all files access does not. MediaStore requests need a dialog per batch and a cut-off write leaves half a song. On the phone: 100 replaces took 22.9 s (with the spike's extra checks), 100 deletes 7.1 s, MediaStore rows were right 100 of 100, and the same `song.id` was kept. Odd names are stored as asked, except `?`, which Android changes to `_`: the writer refuses that name.
