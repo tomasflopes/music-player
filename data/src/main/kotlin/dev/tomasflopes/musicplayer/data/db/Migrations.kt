@@ -122,6 +122,35 @@ object Migrations {
             }
         }
 
+    /**
+     * Library sync (ADR 0128): what the last sync recorded per published song, and the phone-only review rows. Two
+     * tables and an index; no foreign key to `song` (as ADR 0037).
+     */
+    val MIGRATION_7_8: Migration =
+        object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `synced_file` (`path` TEXT NOT NULL, `path_key` TEXT NOT NULL, " +
+                        "`size` INTEGER NOT NULL, `modified_ms` INTEGER NOT NULL, `first_seen_ms` INTEGER NOT NULL, " +
+                        "`synced_at` INTEGER NOT NULL, `downloaded` INTEGER NOT NULL DEFAULT 0, " +
+                        "`date_applied` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`path`))",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_synced_file_path_key` ON `synced_file` (`path_key`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `phone_only_review` (`path` TEXT NOT NULL, `state` TEXT NOT NULL, " +
+                        "`marked_at` INTEGER NOT NULL, PRIMARY KEY(`path`))",
+                )
+            }
+        }
+
     val ALL: Array<Migration> =
-        arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+        arrayOf(
+            MIGRATION_1_2,
+            MIGRATION_2_3,
+            MIGRATION_3_4,
+            MIGRATION_4_5,
+            MIGRATION_5_6,
+            MIGRATION_6_7,
+            MIGRATION_7_8,
+        )
 }

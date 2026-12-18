@@ -10,6 +10,8 @@ android {
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
     // Generated MP3s and their reference, shared with :tools:analyser's ffmpeg test (ADR 0053).
     sourceSets.getByName("androidTest").assets.srcDir(rootProject.file("testdata/analysis"))
+    // The model fixtures bring JUnit 5 jars, which repeat their licence files.
+    packaging.resources.excludes += listOf("META-INF/LICENSE*.md", "META-INF/NOTICE*.md")
 }
 
 ksp {
@@ -42,6 +44,7 @@ dependencies {
     androidTestImplementation(libs.room.testing)
     androidTestImplementation(libs.androidx.work.testing)
     androidTestImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(testFixtures(projects.core.model))
     androidTestImplementation(testFixtures(projects.core.tags))
     androidTestImplementation(testFixtures(projects.core.analysis))
 }

@@ -9,6 +9,7 @@ import dev.tomasflopes.musicplayer.data.db.dao.ArtistImageDao
 import dev.tomasflopes.musicplayer.data.db.dao.FolderDao
 import dev.tomasflopes.musicplayer.data.db.dao.ListeningStatsDao
 import dev.tomasflopes.musicplayer.data.db.dao.MixDao
+import dev.tomasflopes.musicplayer.data.db.dao.PhoneOnlyReviewDao
 import dev.tomasflopes.musicplayer.data.db.dao.PlayEventDao
 import dev.tomasflopes.musicplayer.data.db.dao.PlaylistAddEventDao
 import dev.tomasflopes.musicplayer.data.db.dao.PlaylistDao
@@ -19,6 +20,7 @@ import dev.tomasflopes.musicplayer.data.db.dao.SongDao
 import dev.tomasflopes.musicplayer.data.db.dao.SongFeatureDao
 import dev.tomasflopes.musicplayer.data.db.dao.SongScanDao
 import dev.tomasflopes.musicplayer.data.db.dao.SoundProfileDao
+import dev.tomasflopes.musicplayer.data.db.dao.SyncedFileDao
 import dev.tomasflopes.musicplayer.data.db.entity.AlbumEntity
 import dev.tomasflopes.musicplayer.data.db.entity.AnalysisFailureEntity
 import dev.tomasflopes.musicplayer.data.db.entity.ArtistEntity
@@ -27,6 +29,7 @@ import dev.tomasflopes.musicplayer.data.db.entity.ArtistImageOverrideEntity
 import dev.tomasflopes.musicplayer.data.db.entity.FolderEntity
 import dev.tomasflopes.musicplayer.data.db.entity.MixEntity
 import dev.tomasflopes.musicplayer.data.db.entity.MixSeedEntity
+import dev.tomasflopes.musicplayer.data.db.entity.PhoneOnlyReviewEntity
 import dev.tomasflopes.musicplayer.data.db.entity.PlayEventEntity
 import dev.tomasflopes.musicplayer.data.db.entity.PlaylistAddEventEntity
 import dev.tomasflopes.musicplayer.data.db.entity.PlaylistDismissedEntity
@@ -36,9 +39,10 @@ import dev.tomasflopes.musicplayer.data.db.entity.SearchEventEntity
 import dev.tomasflopes.musicplayer.data.db.entity.SongEntity
 import dev.tomasflopes.musicplayer.data.db.entity.SongFeatureEntity
 import dev.tomasflopes.musicplayer.data.db.entity.SoundProfileEntity
+import dev.tomasflopes.musicplayer.data.db.entity.SyncedFileEntity
 
 @Database(
-    version = 7,
+    version = 8,
     exportSchema = true,
     entities = [
         SongEntity::class,
@@ -58,6 +62,8 @@ import dev.tomasflopes.musicplayer.data.db.entity.SoundProfileEntity
         AnalysisFailureEntity::class,
         MixEntity::class,
         MixSeedEntity::class,
+        SyncedFileEntity::class,
+        PhoneOnlyReviewEntity::class,
     ],
 )
 @TypeConverters(Converters::class)
@@ -93,6 +99,10 @@ abstract class MusicDatabase : RoomDatabase() {
     abstract fun listeningStatsDao(): ListeningStatsDao
 
     abstract fun soundProfileDao(): SoundProfileDao
+
+    abstract fun syncedFileDao(): SyncedFileDao
+
+    abstract fun phoneOnlyReviewDao(): PhoneOnlyReviewDao
 
     companion object {
         const val NAME = "music.db"

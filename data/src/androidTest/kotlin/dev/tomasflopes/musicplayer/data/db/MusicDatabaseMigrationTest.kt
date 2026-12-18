@@ -215,6 +215,30 @@ class MusicDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migration7To8KeepsRowsAndAddsEmptyUsableSyncTables() {
+        helper.createDatabase(db, 7).use { v7 ->
+            v7.execSQL("INSERT INTO mix (id, name, created_at, updated_at) VALUES (1, 'Run', 1, 1)")
+        }
+
+        helper.runMigrationsAndValidate(db, 8, true, Migrations.MIGRATION_7_8).use { v8 ->
+            v8.query("SELECT COUNT(*) FROM mix").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(1, it.getInt(0))
+            }
+            listOf("synced_file", "phone_only_review").forEach { table ->
+                v8.query("SELECT COUNT(*) FROM `$table`").use {
+                    assertTrue(it.moveToFirst())
+                    assertEquals(0, it.getInt(0))
+                }
+            }
+            v8.execSQL(
+                "INSERT INTO synced_file (path, path_key, size, modified_ms, first_seen_ms, synced_at) VALUES ('A/a.mp3', 'a/a.mp3', 1, 2, 3, 4)",
+            )
+            v8.execSQL("INSERT INTO phone_only_review (path, state, marked_at) VALUES ('A/b.mp3', 'PENDING', 1)")
+        }
+    }
+
     private fun foreignKeys(
         database: androidx.sqlite.db.SupportSQLiteDatabase,
         table: String,
