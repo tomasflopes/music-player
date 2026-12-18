@@ -1,0 +1,160 @@
+package dev.tomasflopes.musicplayer.core.sync
+
+import kotlinx.coroutines.runBlocking
+import java.text.Normalizer
+
+/** A writer on a fresh, empty folder plus a way to see what is really stored there. */
+interface WriterHarness {
+    val writer: LibraryWriter
+
+    /** Every file by the path it is stored under, partials included. */
+    fun files(): Map<String, ByteArray>
+}
+
+fun interface WriterHarnessFactory {
+    fun create(): WriterHarness
+}
+
+/** One named check; plain code, so JUnit 5 and the debug screen both run it. */
+class WriterCheck(
+    val name: String,
+    val run: () -> Unit,
+)
+
+/** What every [LibraryWriter] must do (ADRs 0121, 0122). */
+object LibraryWriterContract {
+    private fun b(s: String) = s.toByteArray()
+
+    private fun WriterHarness.put(
+        path: String,
+        text: String,
+        version: Long = 1,
+    ) = runBlocking {
+        writer.writePartial(path, version, false) { it.write(b(text)) }
+        writer.commit(path, version, b(text).size.toLong())
+    }
+
+    private fun Map<String, ByteArray>.text() = mapValues { String(it.value) }
+
+    private inline fun <reified T : Throwable> raises(block: () -> Unit) {
+        val thrown = runCatching(block).exceptionOrNull()
+        check(thrown is T) { "expected ${T::class.simpleName}, got $thrown" }
+    }
+
+    fun checks(factory: WriterHarnessFactory): List<WriterCheck> =
+        listOf(
+            WriterCheck("a new path gets its exact bytes") {
+                val h = factory.create()
+                h.put("A/B/x.mp3", "hello")
+                check(h.files().text() == mapOf("A/B/x.mp3" to "hello")) { "got ${h.files().text()}" }
+            },
+            WriterCheck("commit replaces an existing song, and only that song") {
+                val h = factory.create()
+                h.put("a.mp3", "old")
+                h.put("b.mp3", "other")
+                h.put("a.mp3", "newer!", version = 2)
+                check(h.files().text() == mapOf("a.mp3" to "newer!", "b.mp3" to "other")) { "got ${h.files().text()}" }
+            },
+            WriterCheck("resume appends") {
+                val h = factory.create()
+                runBlocking {
+                    h.writer.writePartial("a.mp3", 3, false) { it.write(b("abc")) }
+                    h.writer.writePartial("a.mp3", 3, true) { it.write(b("def")) }
+                    h.writer.commit("a.mp3", 3, 6)
+                }
+                check(h.files().text() == mapOf("a.mp3" to "abcdef")) { "got ${h.files().text()}" }
+            },
+            WriterCheck("commit with a wrong size throws and leaves the partial and the old song") {
+                val h = factory.create()
+                h.put("a.mp3", "old")
+                runBlocking { h.writer.writePartial("a.mp3", 2, false) { it.write(b("xyz")) } }
+                raises<WriteRefusedException> { runBlocking { h.writer.commit("a.mp3", 2, 10) } }
+                check(runBlocking { h.writer.partials() } == listOf(PartialFile("a.mp3", 2, 3))) { "partial changed" }
+                check(h.files().text()["a.mp3"] == "old") { "old song changed" }
+            },
+            WriterCheck("a name with ? throws and leaves nothing behind") {
+                val h = factory.create()
+                raises<WriteRefusedException> {
+                    runBlocking {
+                        h.writer.writePartial(
+                            "d/what?.mp3",
+                            1,
+                            false,
+                        ) { it.write(b("x")) }
+                    }
+                }
+                check(h.files().isEmpty()) { "left ${h.files().keys}" }
+            },
+            WriterCheck("a folder that exists in another case is reused") {
+                val h = factory.create()
+                h.put("HH/a.mp3", "1")
+                h.put("hh/b.mp3", "2")
+                check(h.files().keys == setOf("HH/a.mp3", "HH/b.mp3")) { "got ${h.files().keys}" }
+            },
+            WriterCheck("delete of a missing file does nothing, delete removes only that file") {
+                val h = factory.create()
+                h.put("a.mp3", "1")
+                h.put("b.mp3", "2")
+                runBlocking { h.writer.delete("zz/none.mp3") }
+                check(h.files().size == 2) { "missing delete changed files" }
+                runBlocking { h.writer.delete("a.mp3") }
+                check(h.files().text() == mapOf("b.mp3" to "2")) { "got ${h.files().text()}" }
+            },
+            WriterCheck("partials reports path, version and size, and discard removes only that partial") {
+                val h = factory.create()
+                h.put("keep.mp3", "k")
+                runBlocking {
+                    h.writer.writePartial("d/p.mp3", 5, false) { it.write(b("12345")) }
+                    h.writer.writePartial("d/q.mp3", 6, false) { it.write(b("12")) }
+                }
+                val found = runBlocking { h.writer.partials() }.toSet()
+                check(found == setOf(PartialFile("d/p.mp3", 5, 5), PartialFile("d/q.mp3", 6, 2))) { "got $found" }
+                runBlocking { h.writer.discardPartial("d/p.mp3", 5) }
+                check(
+                    runBlocking { h.writer.partials() } == listOf(PartialFile("d/q.mp3", 6, 2)),
+                ) { "discard removed too much" }
+                check(h.files().text()["keep.mp3"] == "k") { "song touched" }
+            },
+            WriterCheck("bad paths are refused before anything changes") {
+                val h = factory.create()
+                h.put("keep.mp3", "k")
+                for (bad in listOf("../x.mp3", "/x.mp3", "a//b.mp3", "x.mp3.partial")) {
+                    raises<IllegalArgumentException> {
+                        runBlocking {
+                            h.writer.writePartial(
+                                bad,
+                                1,
+                                false,
+                            ) { it.write(1) }
+                        }
+                    }
+                    raises<IllegalArgumentException> { runBlocking { h.writer.commit(bad, 1, 1) } }
+                    raises<IllegalArgumentException> { runBlocking { h.writer.discardPartial(bad, 1) } }
+                    raises<IllegalArgumentException> { runBlocking { h.writer.delete(bad) } }
+                }
+                check(h.files().text() == mapOf("keep.mp3" to "k")) { "got ${h.files().text()}" }
+            },
+            WriterCheck("odd names round trip exactly") {
+                val h = factory.create()
+                val names =
+                    listOf(
+                        "a#b.mp3",
+                        "a%b.mp3",
+                        "a+b.mp3",
+                        "a[b].mp3",
+                        "a'b.mp3",
+                        Normalizer.normalize("caf\u00e9 nfc.mp3", Normalizer.Form.NFC),
+                        Normalizer.normalize("caf\u00e9 nfd.mp3", Normalizer.Form.NFD),
+                        "x.mP3",
+                        "n".repeat(142) + ".mp3",
+                    )
+                check(names.last().toByteArray().size == 146)
+                names.forEach { h.put("odd/$it", it) }
+                val stored = h.files().keys
+                val missing = names.filter { "odd/$it" !in stored }
+                check(
+                    missing.isEmpty(),
+                ) { "not stored as asked: ${missing.map { it.take(20) }}; stored ${stored.map { it.take(30) }}" }
+            },
+        )
+}
