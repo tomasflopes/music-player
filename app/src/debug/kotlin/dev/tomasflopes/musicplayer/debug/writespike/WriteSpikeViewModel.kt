@@ -4,10 +4,11 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Environment
+import android.os.Process
 import android.provider.MediaStore
+import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.ExistingWorkPolicy
@@ -24,11 +25,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
-import kotlin.coroutines.resume
 
 private const val BACKGROUND_DELAY_SECONDS = 20L
 private const val WRITE = Intent.FLAG_GRANT_WRITE_URI_PERMISSION
@@ -41,6 +40,7 @@ data class WriteSpikeUiState(
     /** The button label when the chosen candidate still needs a screen. */
     val needs: String = "",
     val canProbe: Boolean = false,
+    val canStop: Boolean = false,
     val running: Boolean = false,
     val progress: String = "",
     val report: String = "",
@@ -68,6 +68,7 @@ class WriteSpikeViewModel
             )
         val state: StateFlow<WriteSpikeUiState> = mutableState.asStateFlow()
         private var job: Job? = null
+        private val prefs = context.getSharedPreferences("write-spike", Context.MODE_PRIVATE)
 
         private val chosen get() = all.first { it.id == mutableState.value.chosen }
 
@@ -88,7 +89,14 @@ class WriteSpikeViewModel
                     "write ${tree.grant()?.isWritePermission == true}\n" +
                     all.joinToString("\n") { "${it.id}: ${describe(it.access())}" }
             val needs = (chosen.access() as? AccessState.NeedsScreen)?.label.orEmpty()
-            mutableState.update { it.copy(access = access, needs = needs, canProbe = chosen is RenameProbe) }
+            mutableState.update {
+                it.copy(
+                    access = access,
+                    needs = needs,
+                    canProbe = chosen is RenameProbe,
+                    canStop = chosen is StoppableCandidate,
+                )
+            }
         }
 
         private fun describe(state: AccessState) =
@@ -105,6 +113,25 @@ class WriteSpikeViewModel
         fun deleteBulk() = launch { runners.create(::progress).deleteBulk(chosen) }
 
         fun history() = launch { runners.create(::progress).history(chosen, probe) }
+
+        fun sameSize() = launch { runners.create(::progress).sameSize(chosen, probe) }
+
+        /** The record for the check is on disk before the screen says to kill. */
+        fun holdInside() =
+            launch {
+                val candidate = chosen
+                runners.create(::progress).holdInside(candidate, probe) { held ->
+                    prefs.edit(commit = true) { putString(candidate.id, held.toString()) }
+                    record("${candidate.id}: holding inside a replace, kill pid ${Process.myPid()}; $held")
+                    progress("holding: kill pid ${Process.myPid()}")
+                }
+            }
+
+        fun afterKill() =
+            launch {
+                val held = prefs.getString(chosen.id, null) ?: return@launch "${chosen.id}: nothing was held"
+                runners.create(::progress).afterKill(chosen, probe, Held.parse(held))
+            }
 
         fun broken() = launch { runners.create(::progress).broken(chosen) }
 
@@ -136,9 +163,7 @@ class WriteSpikeViewModel
         fun scan() =
             launch {
                 val folder = File(Environment.getExternalStorageDirectory(), SpikeFolder.PATH)
-                suspendCancellableCoroutine { done ->
-                    MediaScannerConnection.scanFile(context, arrayOf(folder.path), null) { _, _ -> done.resume(Unit) }
-                }
+                context.scan(folder.path)
                 val byPath = rows.all().associateBy { it.path }
                 val files = disk.files().sorted()
                 val owners = files.groupBy { byPath[it]?.let { row -> "owner ${row.owner}" } ?: "no MediaStore row" }

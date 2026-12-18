@@ -4,10 +4,12 @@ package dev.tomasflopes.musicplayer.debug.writespike
 
 import android.os.Process
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -19,6 +21,11 @@ private const val NAMES = "names/"
 private const val QUESTION_NAME = "names/04 Que é isto?.mp3"
 private const val HISTORY_PATH = "names/01 Plain.mp3"
 private const val BACKGROUND_FILES = 10
+private const val SAME_SIZE_ROUNDS = 3
+private const val DURATION_SLACK_MS = 100
+
+/** Content no player can read, so MediaStore has no duration for it. */
+private val NO_DURATION = listOf("13 ", "14 ")
 private val POLL = 100.milliseconds
 private val DELETE_POLL = 20.milliseconds
 private val RESCAN_LIMIT = 60.seconds
@@ -143,6 +150,99 @@ class SpikeRunner(
             line("same song.id after delete and add: ${if (again.song?.id == before.id) "PASS" else "FAIL"}")
         }
 
+    /** Replaces one file with content of one size: only the modified time can tell the app's scan. */
+    suspend fun sameSize(
+        candidate: WriteCandidate,
+        probe: LibraryProbe,
+    ): String =
+        test(candidate, "same-size replace") {
+            val before = checkNotNull(probe.song(HISTORY_PATH)) { "Not in the library: pick Music and scan" }
+            line("before: $before")
+            val body = audioOf(disk.read(HISTORY_PATH))
+            screen(candidate, WriteBatch(WriteBatch.Kind.REPLACE, listOf(HISTORY_PATH))) ?: return@test
+            // Round 0 only reaches the new size.
+            for (round in 0..SAME_SIZE_ROUNDS) {
+                val name = if (round == 0) "the replace before round 1" else "round $round"
+                val run = stamp()
+                val content = content(HISTORY_PATH, run, body)
+                failIfAny(step(HISTORY_PATH) { candidate.replace(HISTORY_PATH, content) })
+                val title = titleOf(HISTORY_PATH, run)
+                val seen = await(probe, "the title of $name") { it?.title == title } ?: return@test
+                if (round == 0) continue
+                val song = checkNotNull(seen.song)
+                val file = disk.stat(HISTORY_PATH)
+                val wrong =
+                    listOfNotNull(
+                        "file_size ${song.fileSize}, file ${file.size}".takeIf { song.fileSize != file.size },
+                        "file_modified ${song.fileModified}, file ${file.modifiedSec}"
+                            .takeIf { song.fileModified != file.modifiedSec },
+                        // The audio never changes, so neither may the duration.
+                        "duration_ms ${song.durationMs}, before ${before.durationMs}".takeIf {
+                            song.durationMs <= 0 || abs(song.durationMs - before.durationMs) > DURATION_SLACK_MS
+                        },
+                    )
+                line("$name: ${if (wrong.isEmpty()) "PASS" else "FAIL: ${wrong.joinToString()}"}")
+            }
+        }
+
+    /** Stops inside a replace and never returns: the process has to be killed. */
+    suspend fun holdInside(
+        candidate: WriteCandidate,
+        probe: LibraryProbe,
+        held: (Held) -> Unit,
+    ): String =
+        test(candidate, "killed inside a replace") {
+            val stoppable = candidate as? StoppableCandidate ?: return@test line("not for this candidate")
+            val song = checkNotNull(probe.song(HISTORY_PATH)) { "Not in the library: pick Music and scan" }
+            val bytes = disk.read(HISTORY_PATH)
+            val content = rewritten(bytes, HISTORY_PATH, stamp())
+            val old = bytes.inputStream().fingerprint()
+            stoppable.replaceStopping(HISTORY_PATH, content) {
+                held(Held(song.id, old, content.fingerprint))
+                awaitCancellation()
+            }
+        }
+
+    suspend fun afterKill(
+        candidate: WriteCandidate,
+        probe: LibraryProbe,
+        held: Held,
+    ): String =
+        test(candidate, "killed inside a replace, after the restart") {
+            val partial = "$HISTORY_PATH.partial"
+            val left = disk.files().toSet()
+            listOf("target" to HISTORY_PATH, ".partial" to partial).forEach { (label, path) ->
+                line("$label: ${if (path in left) describe(disk.fingerprint(path), held) else "nothing"}")
+            }
+            line("song row: ${probe.song(HISTORY_PATH)}")
+            val body = audioOf(disk.read(if (HISTORY_PATH in left) HISTORY_PATH else partial))
+            val run = stamp()
+            val content = content(HISTORY_PATH, run, body)
+            screen(candidate, WriteBatch(WriteBatch.Kind.REPLACE, listOf(HISTORY_PATH))) ?: return@test
+            val step = step(HISTORY_PATH) { candidate.replace(HISTORY_PATH, content) }
+            val problems = problems(listOf(step), mapOf(HISTORY_PATH to content), left)
+            line("ends right: ${if (problems.isEmpty()) "PASS" else "FAIL: $problems"}")
+            line("no .partial: ${if (partial in disk.files()) "FAIL" else "PASS"}")
+            val title = titleOf(HISTORY_PATH, run)
+            val seen = await(probe, "the new title") { it?.title == title } ?: return@test
+            line("after: ${seen.song}")
+            val same = seen.song?.id == held.songId && seen.song.inLibrary
+            line("same song.id: ${if (same) "PASS" else "FAIL"} (before the kill ${held.songId})")
+        }
+
+    private fun describe(
+        found: Fingerprint,
+        held: Held,
+    ): String {
+        val which =
+            when (found) {
+                held.old -> "old"
+                held.new -> "new"
+                else -> "other"
+            }
+        return "${found.size} bytes, $which content"
+    }
+
     suspend fun renameProbe(candidate: WriteCandidate): String =
         test(candidate, "rename over target (not timed)") {
             val probe = candidate as? RenameProbe ?: return@test line("not for this candidate")
@@ -245,12 +345,18 @@ class SpikeRunner(
     private fun failIfAny(step: Step) = check(step.error == null) { "${step.path}: ${step.error}" }
 
     /** Path to what is wrong with it: its own error, the content on disk, or a file nobody asked for. */
-    private suspend fun problems(
+    private suspend fun StringBuilder.problems(
         steps: List<Step>,
         expected: Map<String, BytesContent?>,
         before: Set<String>,
     ): Map<String, String> {
         val after = disk.files().toSet()
+        // Before any content is read back: opening a file makes Android scan it, which would repair its row.
+        val rows =
+            steps
+                .filter { it.error == null && expected.getValue(it.path) != null && it.path in after }
+                .associate { it.path to rowProblem(it.path) }
+        if (rows.isNotEmpty()) line("MediaStore row right: ${rows.count { it.value == null }} of ${rows.size}")
         val found = linkedMapOf<String, String>()
         steps.forEach { step ->
             val want = expected.getValue(step.path)
@@ -259,12 +365,28 @@ class SpikeRunner(
                     step.error != null -> step.error
                     want == null -> "still there".takeIf { step.path in after }
                     step.path !in after -> "missing under this name"
-                    else -> "wrong content".takeUnless { disk.fingerprint(step.path) == want.fingerprint }
+                    else -> {
+                        val content = "wrong content".takeUnless { disk.fingerprint(step.path) == want.fingerprint }
+                        listOfNotNull(content, rows[step.path]).joinToString("; ").ifEmpty { null }
+                    }
                 }
             if (wrong != null) found[step.path] = wrong
         }
         (after - before - expected.keys).forEach { found[it] = "unexpected file $it" }
         return found
+    }
+
+    private suspend fun rowProblem(path: String): String? {
+        val row = index.row(path) ?: return "MediaStore: no row"
+        val file = disk.stat(path)
+        val name = path.substringAfterLast('/').removePrefix("N")
+        val needsDuration = NO_DURATION.none(name::startsWith)
+        return listOfNotNull(
+            "IS_PENDING 1".takeIf { row.pending },
+            "size ${row.size}, file ${file.size}".takeIf { row.size != file.size },
+            "DATE_MODIFIED ${row.modifiedSec}, file ${file.modifiedSec}".takeIf { row.modifiedSec != file.modifiedSec },
+            "duration ${row.durationMs}".takeIf { needsDuration && (row.durationMs ?: 0) <= 0 },
+        ).joinToString().ifEmpty { null }?.let { "MediaStore: $it" }
     }
 
     /** Names test: screen, run, one line per name. */

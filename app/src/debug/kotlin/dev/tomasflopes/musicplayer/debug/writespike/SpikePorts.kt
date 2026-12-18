@@ -12,7 +12,26 @@ interface SpikeDisk {
 
     /** Size and hash of a file, read as a stream. */
     suspend fun fingerprint(path: String): Fingerprint
+
+    /** Size and modified time from a query: opening a file would make Android scan it. */
+    suspend fun stat(path: String): FileStat
 }
+
+data class FileStat(
+    val size: Long,
+    val modifiedMs: Long,
+) {
+    /** As MediaStore counts it. */
+    val modifiedSec get() = modifiedMs / 1000
+}
+
+/** What MediaStore holds for one file, pending rows included. */
+data class IndexedRow(
+    val pending: Boolean,
+    val size: Long?,
+    val modifiedSec: Long?,
+    val durationMs: Long?,
+)
 
 data class ConsentResult(
     val granted: Boolean,
@@ -37,6 +56,8 @@ interface MediaIndex {
 
     /** Time until MediaStore shows each path with that size (null: no row), or null after a time limit. */
     suspend fun await(expected: Map<String, Long?>): Duration?
+
+    suspend fun row(path: String): IndexedRow?
 }
 
 interface BackgroundWork {
@@ -59,6 +80,9 @@ data class SongSnapshot(
     val mediaStoreId: Long,
     val inLibrary: Boolean,
     val plays: Int,
+    val fileSize: Long = 0,
+    val fileModified: Long = 0,
+    val durationMs: Long = 0,
 )
 
 fun interface LibraryProbe {

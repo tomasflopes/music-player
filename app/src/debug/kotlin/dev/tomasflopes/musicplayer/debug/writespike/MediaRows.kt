@@ -1,8 +1,10 @@
 package dev.tomasflopes.musicplayer.debug.writespike
 
+import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
 import android.net.Uri
+import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.MediaStore.Files.FileColumns
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -48,6 +50,37 @@ class MediaRows
                 "${FileColumns.RELATIVE_PATH} = ? AND ${FileColumns.DISPLAY_NAME} = ?",
                 arrayOf(full.substringBeforeLast('/') + "/", full.substringAfterLast('/')),
             ).firstOrNull { it.path == path }
+        }
+
+        /** One file's row, pending or not; null when there is none. */
+        fun state(path: String): IndexedRow? {
+            val full = folder.check(path)
+            val columns =
+                arrayOf(FileColumns.IS_PENDING, FileColumns.SIZE, FileColumns.DATE_MODIFIED, FileColumns.DURATION)
+            val args =
+                Bundle().apply {
+                    putString(
+                        ContentResolver.QUERY_ARG_SQL_SELECTION,
+                        "${FileColumns.RELATIVE_PATH} = ? AND ${FileColumns.DISPLAY_NAME} = ?",
+                    )
+                    putStringArray(
+                        ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS,
+                        arrayOf(full.substringBeforeLast('/') + "/", full.substringAfterLast('/')),
+                    )
+                    putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
+                }
+            return checkNotNull(resolver.query(files, columns, args, null)).use {
+                if (!it.moveToFirst()) return@use null
+
+                fun long(column: Int) = if (it.isNull(column)) null else it.getLong(column)
+                var column = 0
+                IndexedRow(
+                    pending = it.getInt(column++) != 0,
+                    size = long(column++),
+                    modifiedSec = long(column++),
+                    durationMs = long(column),
+                )
+            }
         }
 
         /** Reads the row again, right before a write or a delete: throws if it is not inside the folder. */

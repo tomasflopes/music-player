@@ -21,7 +21,7 @@ class SafCandidate
         @ApplicationContext context: Context,
         private val folder: SpikeFolder,
         private val tree: SafTree,
-    ) : WriteCandidate {
+    ) : StoppableCandidate {
         override val id = "saf"
         private val resolver = context.contentResolver
 
@@ -47,9 +47,16 @@ class SafCandidate
         override suspend fun replace(
             path: String,
             content: SpikeContent,
+        ) = replaceStopping(path, content) {}
+
+        override suspend fun replaceStopping(
+            path: String,
+            content: SpikeContent,
+            between: suspend () -> Unit,
         ) = withContext(Dispatchers.IO) {
             val partial = writePartial(path, content)
             remove(path)
+            between()
             rename(partial, path)
         }
 
