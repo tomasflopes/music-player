@@ -1,6 +1,6 @@
 # 0124: A scan requested while one runs queues exactly one more
 
-Date: 2026-12-18 · Status: proposed · Amends 0005
+Date: 2026-12-18 · Status: proposed
 
 **Context.** `WorkManagerScanController` enqueued `library-scan` with `KEEP`, so a request made while a scan ran was dropped. A scan takes about 13 s on the phone. A song changed in that window was seen only at the next scan, found in the write spike's phone run.
 
