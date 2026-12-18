@@ -72,15 +72,26 @@ class ProfileImporter
         suspend fun importFrom(
             uri: Uri,
             onProgress: (Float) -> Unit = {},
+        ): ProfileImportResult {
+            val (input, size) =
+                withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri) to sizeOf(uri) }
+            return importFrom(input ?: throw ProfileImportException("The file cannot be opened."), size, onProgress)
+        }
+
+        /** Imports the export in [input] (closed afterwards). [totalBytes] only scales [onProgress]. */
+        suspend fun importFrom(
+            input: InputStream,
+            totalBytes: Long,
+            onProgress: (Float) -> Unit = {},
         ): ProfileImportResult =
             withContext(Dispatchers.IO) {
                 val root =
                     settings.musicRoot.first()
-                        ?: throw ProfileImportException("Choose your music folder first, then import the file.")
-                val total = sizeOf(uri)
-                val input =
-                    context.contentResolver.openInputStream(uri)
-                        ?: throw ProfileImportException("The file cannot be opened.")
+                        ?: run {
+                            input.close()
+                            throw ProfileImportException("Choose your music folder first, then import the file.")
+                        }
+                val total = totalBytes.coerceAtLeast(1L)
                 val counting =
                     CountingInputStream(input) { read -> onProgress((read.toFloat() / total).coerceAtMost(1f)) }
                 try {

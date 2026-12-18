@@ -72,7 +72,10 @@ object DataModule {
     fun scanController(
         @ApplicationContext context: Context,
         bus: ScanProgressBus,
-    ): LibraryScanController = WorkManagerScanController(WorkManager.getInstance(context), bus)
+    ): WorkManagerScanController = WorkManagerScanController(WorkManager.getInstance(context), bus)
+
+    @Provides
+    fun scanControllerPort(controller: WorkManagerScanController): LibraryScanController = controller
 
     @Provides
     fun musicRootResolver(): MusicRootResolver = TreeUriMusicRootResolver()

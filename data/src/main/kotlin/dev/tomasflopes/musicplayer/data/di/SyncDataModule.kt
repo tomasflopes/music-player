@@ -1,28 +1,53 @@
 package dev.tomasflopes.musicplayer.data.di
 
 import android.content.Context
+import android.net.ConnectivityManager
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStoreFile
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
+import dev.tomasflopes.musicplayer.core.sync.FreeSpace
+import dev.tomasflopes.musicplayer.core.sync.LibraryRefresh
 import dev.tomasflopes.musicplayer.core.sync.LibraryWriter
 import dev.tomasflopes.musicplayer.core.sync.MediaIndexer
+import dev.tomasflopes.musicplayer.core.sync.NetworkCheck
 import dev.tomasflopes.musicplayer.core.sync.PhoneInventory
 import dev.tomasflopes.musicplayer.core.sync.PhoneSongRemover
+import dev.tomasflopes.musicplayer.core.sync.ProfileStaging
 import dev.tomasflopes.musicplayer.core.sync.RecentlyAddedDates
 import dev.tomasflopes.musicplayer.core.sync.ReviewStore
 import dev.tomasflopes.musicplayer.core.sync.SongDownloader
 import dev.tomasflopes.musicplayer.core.sync.SongDownloaderFactory
+import dev.tomasflopes.musicplayer.core.sync.SyncMetaStore
+import dev.tomasflopes.musicplayer.core.sync.SyncSettingsStore
+import dev.tomasflopes.musicplayer.core.sync.SyncStatusStore
+import dev.tomasflopes.musicplayer.core.sync.SyncTokenStore
 import dev.tomasflopes.musicplayer.core.sync.SyncedFileStore
+import dev.tomasflopes.musicplayer.data.analysis.ProfileImporter
 import dev.tomasflopes.musicplayer.data.db.MusicDatabase
+import dev.tomasflopes.musicplayer.data.scan.WorkManagerScanController
 import dev.tomasflopes.musicplayer.data.sync.AndroidMediaIndexer
+import dev.tomasflopes.musicplayer.data.sync.AndroidNetworkCheck
+import dev.tomasflopes.musicplayer.data.sync.DataStoreSyncMetaStore
+import dev.tomasflopes.musicplayer.data.sync.DataStoreSyncSettingsStore
+import dev.tomasflopes.musicplayer.data.sync.DataStoreSyncStatusStore
+import dev.tomasflopes.musicplayer.data.sync.FileProfileStaging
+import dev.tomasflopes.musicplayer.data.sync.KeystoreSyncTokenStore
 import dev.tomasflopes.musicplayer.data.sync.MediaStoreFilesInventory
 import dev.tomasflopes.musicplayer.data.sync.RoomRecentlyAddedDates
 import dev.tomasflopes.musicplayer.data.sync.RoomReviewStore
 import dev.tomasflopes.musicplayer.data.sync.RoomSyncedFileStore
 import dev.tomasflopes.musicplayer.data.sync.SafLibraryWriter
+import dev.tomasflopes.musicplayer.data.sync.StatFsFreeSpace
+import dev.tomasflopes.musicplayer.data.sync.SyncPreferences
+import dev.tomasflopes.musicplayer.data.sync.WorkManagerLibraryRefresh
+import javax.inject.Singleton
 
 /** Phone side of sync (ADRs 0121, 0123). Nothing in `:app` main injects these yet. */
 @Module
@@ -69,4 +94,51 @@ object SyncDataModule {
         db: MusicDatabase,
         settings: SettingsRepository,
     ): RecentlyAddedDates = RoomRecentlyAddedDates(db, settings)
+
+    @Provides
+    @Singleton
+    @SyncPreferences
+    fun syncPreferences(
+        @ApplicationContext context: Context,
+    ): DataStore<Preferences> = PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("sync") }
+
+    @Provides
+    fun syncSettingsStore(
+        @SyncPreferences store: DataStore<Preferences>,
+    ): SyncSettingsStore = DataStoreSyncSettingsStore(store)
+
+    @Provides
+    fun syncMetaStore(
+        @SyncPreferences store: DataStore<Preferences>,
+    ): SyncMetaStore = DataStoreSyncMetaStore(store)
+
+    @Provides
+    fun syncStatusStore(
+        @SyncPreferences store: DataStore<Preferences>,
+    ): SyncStatusStore = DataStoreSyncStatusStore(store)
+
+    @Provides
+    fun syncTokenStore(
+        @SyncPreferences store: DataStore<Preferences>,
+    ): SyncTokenStore = KeystoreSyncTokenStore(store)
+
+    @Provides
+    fun networkCheck(
+        @ApplicationContext context: Context,
+    ): NetworkCheck = AndroidNetworkCheck(context.getSystemService(ConnectivityManager::class.java))
+
+    @Provides
+    fun freeSpace(
+        @ApplicationContext context: Context,
+        settings: SettingsRepository,
+    ): FreeSpace = StatFsFreeSpace(context, settings)
+
+    @Provides
+    fun libraryRefresh(controller: WorkManagerScanController): LibraryRefresh = WorkManagerLibraryRefresh(controller)
+
+    @Provides
+    fun profileStaging(
+        @ApplicationContext context: Context,
+        importer: ProfileImporter,
+    ): ProfileStaging = FileProfileStaging(context.filesDir, importer)
 }
