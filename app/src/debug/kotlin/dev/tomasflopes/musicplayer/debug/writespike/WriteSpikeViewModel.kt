@@ -151,7 +151,7 @@ class WriteSpikeViewModel
 
         fun writerContract() = launch { contract.run(::progress) }
 
-        /** 100 replaces for the writer and for `saf`, in bulk/ with 100 files and again with 1,200. */
+        /** 100 replaces (and for `library-writer` 100 adds) for the writer and for `saf`, in bulk/ with 100 files and again with 1,200. */
         fun largeFolder() =
             launch {
                 val out = StringBuilder("## large folder\n")
@@ -165,6 +165,9 @@ class WriteSpikeViewModel
 
                 suspend fun round(label: String) {
                     both.forEach { out.appendLine("### $label\n${runners.create(::progress).replaceBulk(it)}") }
+                    both.filter { it.id == "library-writer" }.forEach {
+                        out.appendLine("### $label, 100 adds\n${runners.create(::progress).addBulk(it)}")
+                    }
                 }
                 round("100 files in bulk/")
                 progress("adding 1,100 files")
