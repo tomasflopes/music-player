@@ -145,18 +145,27 @@ object LibraryWriterContract {
                 }
                 check(h.files().text() == mapOf("keep.mp3" to "k")) { "got ${h.files().text()}" }
             },
-            WriterCheck("a large folder costs a replace no more children queries than a small one") {
-                fun queries(others: Int): Int {
+            WriterCheck("a commit replaces a song stored in another case") {
+                val h = factory.create()
+                h.put("d/Song.mp3", "old")
+                h.put("d/song.mp3", "newer!", version = 2)
+                check(h.files().text() == mapOf("d/song.mp3" to "newer!")) { "got ${h.files().text()}" }
+            },
+            WriterCheck("a large folder costs an add or a replace no children queries") {
+                fun queries(others: Int): Pair<Int, Int> {
                     val h = factory.create()
                     h.put("d/a.mp3", "old")
                     h.fill("d", others)
                     val before = h.childrenQueries()
+                    h.put("d/new.mp3", "added")
+                    val added = h.childrenQueries() - before
                     h.put("d/a.mp3", "newer!", version = 2)
-                    return h.childrenQueries() - before
+                    return added to h.childrenQueries() - before - added
                 }
-                val small = queries(1)
-                val large = queries(LARGE_FOLDER)
-                check(large <= small) { "$large queries with $LARGE_FOLDER other files, $small with 1" }
+                val (added, replaced) = queries(LARGE_FOLDER)
+                check(
+                    added == 0 && replaced == 0,
+                ) { "with $LARGE_FOLDER other files: $added queries to add, $replaced to replace" }
             },
             WriterCheck("odd names round trip exactly") {
                 val h = factory.create()

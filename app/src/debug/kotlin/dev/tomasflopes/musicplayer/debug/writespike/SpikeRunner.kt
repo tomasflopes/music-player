@@ -17,6 +17,7 @@ import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
 private const val BULK = "bulk/"
+private const val NEW_FILES = 100
 private const val NAMES = "names/"
 private const val QUESTION_NAME = "names/04 Que é isto?.mp3"
 private const val HISTORY_PATH = "names/01 Plain.mp3"
@@ -86,6 +87,26 @@ class SpikeRunner(
         test(candidate, "replace bulk") {
             val contents = sharedBody(bulk())
             timed(candidate, WriteBatch.Kind.REPLACE, contents) { candidate.replace(it, contents.getValue(it)) }
+        }
+
+    /** 100 adds of new names in bulk/, removed again so the next round starts from the same files. */
+    suspend fun addBulk(candidate: WriteCandidate): String =
+        test(candidate, "add bulk") {
+            val body = audioOf(disk.read(bulk().first()))
+            val added =
+                (1..NEW_FILES).associate {
+                    "${BULK}new-$it.mp3" to
+                        content(
+                            "${BULK}new-$it.mp3",
+                            stamp(),
+                            body,
+                        )
+                }
+            try {
+                timed(candidate, WriteBatch.Kind.REPLACE, added) { candidate.add(it, added.getValue(it)) }
+            } finally {
+                added.keys.forEach { path -> runCatching { candidate.delete(path) } }
+            }
         }
 
     suspend fun deleteBulk(candidate: WriteCandidate): String =

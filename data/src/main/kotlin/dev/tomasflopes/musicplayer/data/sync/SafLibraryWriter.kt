@@ -29,8 +29,8 @@ data class StoredFile(
  * [LibraryWriter] over the persisted write grant on the picked music folder (ADR 0121), with `DocumentsContract`
  * only. [base] is an optional sub-folder of the tree where everything happens (used by the debug screen);
  * [beforeRename] is a test seam that runs inside [commit] between the delete and the rename; [onListing] is one that
- * runs for every query of a folder's children. Documents are found by id; a folder is listed only when the exact id
- * is missing, to find the same name in another case.
+ * runs for every query of a folder's children. Documents are found by id; a folder is listed only by [listing],
+ * [clear] and the debug screen.
  */
 class SafLibraryWriter(
     private val resolver: ContentResolver,
@@ -76,7 +76,7 @@ class SafLibraryWriter(
             val scope = scope()
             val dir = resolveDir(scope, path.split('/').dropLast(1), create = true)!!
             val name = SyncPaths.partialName(path.substringAfterLast('/'), version)
-            val old = find(scope, dir, name, otherCase = false)
+            val old = find(scope, dir, name)
             val appending = resume && old != null
             // A leftover would make createDocument pick "name (1)".
             if (old != null && !appending) remove(scope, old.id)
@@ -108,7 +108,7 @@ class SafLibraryWriter(
             val dir = resolveDir(scope, path.split('/').dropLast(1), create = false)
             val name = path.substringAfterLast('/')
             val partial =
-                dir?.let { find(scope, it, SyncPaths.partialName(name, version), otherCase = false) }
+                dir?.let { find(scope, it, SyncPaths.partialName(name, version)) }
                     ?: refuse(path, "no partial for $path")
             if (partial.size != expectedSize) {
                 refuse(path, "partial is ${partial.size} bytes, expected $expectedSize")
@@ -131,7 +131,7 @@ class SafLibraryWriter(
             val scope = scope()
             val dir = resolveDir(scope, path.split('/').dropLast(1), create = false)
             val name = SyncPaths.partialName(path.substringAfterLast('/'), version)
-            dir?.let { find(scope, it, name, otherCase = false) }?.let { remove(scope, it.id) }
+            dir?.let { find(scope, it, name) }?.let { remove(scope, it.id) }
         }
     }
 
@@ -246,22 +246,15 @@ class SafLibraryWriter(
     }
 
     /**
-     * The file, or with [dir] the folder, called [name], found by its id. Only when that id is missing and [otherCase] is set, the one [parent]
-     * is listed for the same name in another case. A partial is named by this writer, so it skips that.
+     * The file, or with [dir] the folder, called [name], found by its id. Emulated storage is case-insensitive, so a
+     * missing id means no such name exists in any case: the folder is never listed.
      */
     private fun find(
         scope: Scope,
         parent: String,
         name: String,
-        otherCase: Boolean = true,
         dir: Boolean = false,
-    ): Node? =
-        lookup(scope, "$parent/$name")?.takeIf { it.isDir == dir }
-            ?: if (otherCase) {
-                children(scope, parent).firstOrNull { it.isDir == dir && it.name.equals(name, ignoreCase = true) }
-            } else {
-                null
-            }
+    ): Node? = lookup(scope, "$parent/$name")?.takeIf { it.isDir == dir }
 
     /** One document by id; null when it does not exist. Nothing else is swallowed. */
     private fun lookup(
