@@ -159,6 +159,11 @@ class SongDownloader(
     }
 }
 
+/** A downloader needs the source of one sync, so Hilt provides this and the sync builds the downloader (ADR 0127). */
+fun interface SongDownloaderFactory {
+    fun create(source: LibrarySource): SongDownloader
+}
+
 /** Deletes one phone-only song the owner picked in the review list (ADR 0120) and refreshes its path. */
 class PhoneSongRemover(
     private val writer: LibraryWriter,
