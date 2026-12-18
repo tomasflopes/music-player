@@ -76,6 +76,8 @@ class AllFilesCandidate
             val target = file(path)
             check(file("$path.partial").renameTo(target)) { "File.renameTo returned false" }
             // A rename leaves the row pending, without size or duration, until something scans the file.
+            // Without this the scan after a replace keeps the old row's DATE_MODIFIED.
+            check(target.setLastModified(System.currentTimeMillis())) { "setLastModified returned false" }
             context.scan(target.path)
         }
 
