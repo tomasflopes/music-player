@@ -1,0 +1,11 @@
+# 0128: A sync run writes nothing before its confirmations pass and scans once after its last write
+
+Date: 2026-12-18 · Status: proposed · Extends 0120, 0122, 0126, 0127
+
+**Context.** `LibrarySync` (`:core:sync`) turns the planner's decision into writes. A wrong run can fill the phone or hide the library, so the order of its steps is the safety.
+
+**Decision.** Steps: (1) write access, else stop; (2) fetch the whole manifest, never with an ETag (2.2 s, once or twice a week, and the planner needs the full list); (3) recover partials; (4) list the phone, read the records and kept paths, plan; (5) confirmation gate; (6) free space against `bytesToFetch + spareBytes`; (7) bookkeeping (pending review rows, stale kept rows, forgotten records, records of unchanged songs); (8) downloads then replaces, one at a time, each recorded at once; (9) fetch `profiles.jsonl` into staging; (10) one library scan if a song was committed; (11) apply first-seen dates, always; (12) import the profiles, then save their ETag.
+**Confirmations.** `NeedsConfirmation` (first sync, or more than 200 replaces) and the shrink override carry the manifest's key (its ETag, or `generated:<generatedAt>`). A confirmation counts only for the manifest fetched in the same run, so a newer manifest asks again. Before the gate nothing is written except the recovery of partials an earlier run left.
+**Stops.** A failed manifest, a refusal (empty, shrunk, colliding paths), no space, or no write access writes nothing. Unreachable, unauthorized and interrupted during a download stop the run with `Lost`; the partial stays for recovery. Other per-song failures, `Changed` and refused names are tallied and the run goes on. `Changed` never commits, so the old song and its record stay.
+**Order.** Profiles are saved before the scan and imported after it and after the dates, because the import matches `song` rows. An import failure is a tally entry, not a failed run, and the ETag is kept only after a good import. Cancellation requests one scan if anything was committed and rethrows. The engine never deletes a song.
+**Consequences.** Both stores write in one transaction per batch. A later slice builds the worker and screens on these outcomes.
