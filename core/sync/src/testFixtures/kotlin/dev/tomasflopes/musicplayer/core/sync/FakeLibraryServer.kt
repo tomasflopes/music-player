@@ -115,13 +115,29 @@ class FakeLibraryServer(
         object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val h = request.headers
-                log += ServedRequest(request.method.orEmpty(), request.path.orEmpty(), h["Authorization"], h["Range"], h["If-Range"], h["If-None-Match"])
+                log +=
+                    ServedRequest(
+                        request.method.orEmpty(),
+                        request.path.orEmpty(),
+                        h["Authorization"],
+                        h["Range"],
+                        h["If-Range"],
+                        h["If-None-Match"],
+                    )
                 if (h["Authorization"] != "Bearer $token") return MockResponse().setResponseCode(401)
                 val segments = request.requestUrl?.pathSegments.orEmpty()
                 return synchronized(this@FakeLibraryServer) {
                     when {
-                        segments == listOf("manifest.json") -> document(h, manifestText, manifestVersion, "application/json", manifestHeadersDelayMs)
-                        segments == listOf("profiles.jsonl") -> document(h, profilesText, profilesVersion, "application/x-ndjson", 0)
+                        segments ==
+                            listOf(
+                                "manifest.json",
+                            )
+                        -> document(h, manifestText, manifestVersion, "application/json", manifestHeadersDelayMs)
+                        segments ==
+                            listOf(
+                                "profiles.jsonl",
+                            )
+                        -> document(h, profilesText, profilesVersion, "application/x-ndjson", 0)
                         segments.size > 1 && segments[0] == "music" -> song(h, segments.drop(1).joinToString("/"))
                         else -> MockResponse().setResponseCode(404)
                     }
@@ -154,7 +170,14 @@ class FakeLibraryServer(
         val size = entry.bytes.size
         val date = HttpDates.format(entry.modifiedMs)
         val etag = "\"s${entry.version}\""
-        val start = h["Range"]?.let { Regex("bytes=(\\d+)-").matchEntire(it)?.groupValues?.get(1)?.toLong() }
+        val start =
+            h["Range"]?.let {
+                Regex("bytes=(\\d+)-")
+                    .matchEntire(it)
+                    ?.groupValues
+                    ?.get(1)
+                    ?.toLong()
+            }
         val ifRange = h["If-Range"]
         val rangeApplies = start != null && (ifRange == null || ifRange == date || ifRange == etag)
         val base =

@@ -80,7 +80,11 @@ object LibrarySourceContract {
                 library()
                 val m = manifestOf(source)
                 check(m.value.files.map { it.path } == listOf("A/empty.mp3", "A/one.mp3")) { "got ${m.value.files}" }
-                check(m.value.files.last().size == big.size.toLong()) { "size" }
+                check(
+                    m.value.files
+                        .last()
+                        .size == big.size.toLong(),
+                ) { "size" }
             },
             case("the same ETag is not modified, a new publish is not") {
                 library()
@@ -93,11 +97,15 @@ object LibrarySourceContract {
             },
             case("a manifest the codec rejects is a format error") {
                 publishRaw("{ not a manifest")
-                check(runBlocking { source.manifest(null) }.failure() is SourceFailure.BadManifest) { "not BadManifest" }
+                check(
+                    runBlocking { source.manifest(null) }.failure() is SourceFailure.BadManifest,
+                ) { "not BadManifest" }
             },
             case("a wrong token is unauthorized, for the manifest and for a song") {
                 library()
-                check(runBlocking { wrongTokenSource.manifest(null) }.failure() == SourceFailure.Unauthorized) { "manifest" }
+                check(
+                    runBlocking { wrongTokenSource.manifest(null) }.failure() == SourceFailure.Unauthorized,
+                ) { "manifest" }
                 check(wrongTokenSource.get("A/one.mp3", 0, T0).failure() == SourceFailure.Unauthorized) { "song" }
             },
             case("a whole song: start 0, size, last modified, bytes") {

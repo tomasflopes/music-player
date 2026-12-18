@@ -82,7 +82,9 @@ class FakeLibrarySource : LibrarySource {
     ): SourceResult<T> {
         songCalls += SongCall(path, from, modifiedMs)
         failure?.let { return SourceResult.Failed(it) }
-        val song = songs[java.text.Normalizer.normalize(path, java.text.Normalizer.Form.NFC)] ?: return SourceResult.Failed(SourceFailure.NotFound)
+        val song =
+            songs[java.text.Normalizer.normalize(path, java.text.Normalizer.Form.NFC)]
+                ?: return SourceResult.Failed(SourceFailure.NotFound)
         val size = song.bytes.size.toLong()
         val ranged = from > 0 && !ignoreRange && song.modifiedMs / MS == modifiedMs / MS
         if (ranged && from >= size) return SourceResult.Failed(SourceFailure.RangeNotSatisfiable(size))
