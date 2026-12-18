@@ -27,6 +27,8 @@ android {
 
 dependencies {
     implementation(projects.core.model)
+    implementation(projects.core.sync)
+    debugImplementation(testFixtures(projects.core.sync))
     implementation(projects.core.taste)
     implementation(projects.core.search)
     implementation(projects.core.artistimage)
