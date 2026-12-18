@@ -33,9 +33,20 @@ class HttpLibrarySource(
 ) : LibrarySource {
     private val base = address.baseUrl.toHttpUrl()
 
+    init {
+        require(base.isHttps || isLoopback(base.host)) { "Plain http is allowed only to a loopback host; use https" }
+    }
+
+    /** Never follows a redirect, whatever the caller's client does (ADR 0127). */
+    private val streamClient =
+        client
+            .newBuilder()
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .build()
+
     /** The manifest answers fast or the sync stops (ADR 0126); songs and profiles only need a live connection. */
-    private val manifestClient = client.newBuilder().callTimeout(MANIFEST_TIMEOUT_S, TimeUnit.SECONDS).build()
-    private val streamClient = client
+    private val manifestClient = streamClient.newBuilder().callTimeout(MANIFEST_TIMEOUT_S, TimeUnit.SECONDS).build()
 
     override suspend fun manifest(etag: String?): SourceResult<Fetched<Manifest>> =
         exchange(manifestClient, url("manifest.json"), etag) { response ->
@@ -132,9 +143,14 @@ class HttpLibrarySource(
             val call = client.newCall(request)
             val registration = currentCoroutineContext().job.invokeOnCompletion { call.cancel() }
             try {
-                call.execute().use { handle(it) }
-            } catch (e: IOException) {
-                failed(SourceFailure.Unreachable(e.message ?: e.javaClass.simpleName))
+                // Only the call itself is "unreachable"; what the caller's block throws passes through.
+                val response =
+                    try {
+                        call.execute()
+                    } catch (e: IOException) {
+                        return@withContext failed(SourceFailure.Unreachable(e.message ?: e.javaClass.simpleName))
+                    }
+                response.use { handle(it) }
             } finally {
                 registration.dispose()
             }
@@ -162,7 +178,10 @@ class HttpLibrarySource(
             failed(SourceFailure.Interrupted(e.message.orEmpty()))
         }
 
+    private fun isLoopback(host: String) = host == "localhost" || host == "::1" || LOOPBACK_V4.matches(host)
+
     private companion object {
+        val LOOPBACK_V4 = Regex("127(\\.\\d{1,3}){3}")
         const val MANIFEST_TIMEOUT_S = 15L
         const val OK = 200
         const val PARTIAL = 206

@@ -57,7 +57,7 @@ class SongDownloader(
         var refused: String? = null
         val result =
             source.song(file.path, from, file.modifiedMs) { body ->
-                if (!matches(file, body)) {
+                if (!matches(file, body) || !startsWhereAsked(body, from)) {
                     changed = true
                     return@song
                 }
@@ -127,6 +127,12 @@ class SongDownloader(
 
     private suspend fun partialBytes(file: ManifestFile): Long =
         writer.partials().firstOrNull { it.path == file.path && it.version == file.modifiedMs }?.size ?: 0
+
+    /** A 206 must continue exactly where the partial ends; a 200 (startsAt 0) restarts and is fine. */
+    private fun startsWhereAsked(
+        body: SongBody,
+        from: Long,
+    ) = body.startsAt == 0L || body.startsAt == from
 
     private fun matches(
         file: ManifestFile,
