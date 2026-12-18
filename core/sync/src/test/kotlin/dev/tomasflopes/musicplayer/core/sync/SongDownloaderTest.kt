@@ -64,7 +64,8 @@ class SongDownloaderTest {
         }
     }
 
-    private val source = FakeLibrarySource().also { it.songs[file.path] = FakeLibrarySource.Song(bytes, file.modifiedMs) }
+    private val source =
+        FakeLibrarySource().also { it.songs[file.path] = FakeLibrarySource.Song(bytes, file.modifiedMs) }
     private val disk = InMemoryLibraryWriter()
     private val writer = Spy(disk)
     private val indexer = RecordingIndexer()
@@ -72,7 +73,8 @@ class SongDownloaderTest {
 
     private fun stored() = disk.snapshot().mapValues { it.value.size }
 
-    private fun partial(upTo: Int) = runBlocking { disk.writePartial(file.path, file.modifiedMs, false) { it.write(bytes, 0, upTo) } }
+    private fun partial(upTo: Int) =
+        runBlocking { disk.writePartial(file.path, file.modifiedMs, false) { it.write(bytes, 0, upTo) } }
 
     @Test
     fun `a new download commits the exact bytes and refreshes`() {
@@ -89,11 +91,9 @@ class SongDownloaderTest {
         partial(60_000)
         val out = runBlocking { downloader.download(file, from = 60_000) }
         assertTrue(out is DownloadOutcome.Done)
-        assertEquals(SongCallOf(60_000), source.songCalls.single().from)
+        assertEquals(60_000L, source.songCalls.single().from)
         assertTrue(disk.snapshot().getValue(file.path).contentEquals(bytes))
     }
-
-    private fun SongCallOf(from: Long) = from
 
     @Test
     fun `a 200 to a resume restarts from 0`() {

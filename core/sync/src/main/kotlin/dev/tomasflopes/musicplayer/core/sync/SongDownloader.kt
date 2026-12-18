@@ -1,9 +1,9 @@
 package dev.tomasflopes.musicplayer.core.sync
 
+import kotlinx.coroutines.ensureActive
 import java.io.InputStream
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.coroutineContext
-import kotlinx.coroutines.ensureActive
 
 sealed interface DownloadOutcome {
     /** The song is committed. [index] says whether the MediaStore refresh worked; a failure does not fail the song. */
@@ -112,18 +112,9 @@ class SongDownloader(
     ): DownloadOutcome =
         try {
             writer.commit(file.path, file.modifiedMs, size)
-            DownloadOutcome.Done(size, refresh(file.path))
+            DownloadOutcome.Done(size, indexer.refreshSafely(file.path))
         } catch (e: WriteRefusedException) {
             discarded(file, DownloadOutcome.Refused(e.message.orEmpty()))
-        }
-
-    private suspend fun refresh(path: String): IndexResult =
-        try {
-            indexer.refresh(path)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            IndexResult.Failed(e.message ?: e.javaClass.simpleName)
         }
 
     private suspend fun discarded(
@@ -169,12 +160,17 @@ class PhoneSongRemover(
 ) {
     suspend fun remove(path: String): IndexResult {
         writer.delete(path)
-        return try {
-            indexer.refresh(path)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            IndexResult.Failed(e.message ?: e.javaClass.simpleName)
-        }
+        return indexer.refreshSafely(path)
     }
 }
+
+/** The indexer is an OS boundary: any failure is a result, not a crash. */
+@Suppress("TooGenericExceptionCaught")
+private suspend fun MediaIndexer.refreshSafely(path: String): IndexResult =
+    try {
+        refresh(path)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        IndexResult.Failed(e.message ?: e.javaClass.simpleName)
+    }
