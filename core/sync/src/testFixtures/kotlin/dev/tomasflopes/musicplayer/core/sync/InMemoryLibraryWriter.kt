@@ -1,0 +1,100 @@
+package dev.tomasflopes.musicplayer.core.sync
+
+import java.io.ByteArrayOutputStream
+import java.io.OutputStream
+
+/** A FAT-like folder: names ignore case, `?` becomes `_`, and a rename cannot overwrite. */
+class InMemoryLibraryWriter : LibraryWriter {
+    private val files = LinkedHashMap<String, ByteArray>()
+    private val dirs = LinkedHashSet<String>()
+
+    /** Every file by the path it is stored under, partials included. */
+    fun snapshot(): Map<String, ByteArray> = files.mapValues { it.value.copyOf() }
+
+    private fun stored(name: String) = name.replace('?', '_')
+
+    private fun findFile(path: String): String? = files.keys.firstOrNull { it.equals(path, ignoreCase = true) }
+
+    /** Resolves folders to their stored spelling, creating missing ones when [create]. */
+    private fun place(
+        path: String,
+        create: Boolean,
+    ): String? {
+        val segs = path.split('/')
+        var dir = ""
+        for (seg in segs.dropLast(1)) {
+            val want = if (dir.isEmpty()) stored(seg) else "$dir/${stored(seg)}"
+            val existing = dirs.firstOrNull { it.equals(want, ignoreCase = true) }
+            if (existing != null) {
+                dir = existing
+            } else if (create) {
+                dirs += want
+                dir = want
+            } else {
+                return null
+            }
+        }
+        val name = stored(segs.last())
+        return if (dir.isEmpty()) name else "$dir/$name"
+    }
+
+    override suspend fun access(): WriteAccess = WriteAccess.Ready
+
+    override suspend fun writePartial(
+        path: String,
+        version: Long,
+        resume: Boolean,
+        body: suspend (OutputStream) -> Unit,
+    ) {
+        SyncPaths.check(path)
+        val partial = SyncPaths.partialPath(path, version)
+        if (stored(partial) != partial) throw WriteRefusedException(path, "name not stored as asked: $path")
+        val at = place(partial, create = true)!!
+        val key = findFile(at)
+        val out = ByteArrayOutputStream()
+        if (resume && key != null) out.write(files.getValue(key))
+        body(out)
+        if (key != null) files.remove(key)
+        files[at] = out.toByteArray()
+    }
+
+    override suspend fun commit(
+        path: String,
+        version: Long,
+        expectedSize: Long,
+    ) {
+        SyncPaths.check(path)
+        val partialKey =
+            place(SyncPaths.partialPath(path, version), create = false)?.let(::findFile)
+                ?: throw WriteRefusedException(path, "no partial")
+        val bytes = files.getValue(partialKey)
+        if (bytes.size.toLong() !=
+            expectedSize
+        ) {
+            throw WriteRefusedException(path, "size ${bytes.size}, expected $expectedSize")
+        }
+        val target = place(path, create = false)!!
+        findFile(target)?.let { files.remove(it) }
+        check(findFile(target) == null) { "rename cannot overwrite" }
+        files.remove(partialKey)
+        files[target] = bytes
+    }
+
+    override suspend fun discardPartial(
+        path: String,
+        version: Long,
+    ) {
+        SyncPaths.check(path)
+        place(SyncPaths.partialPath(path, version), create = false)?.let(::findFile)?.let { files.remove(it) }
+    }
+
+    override suspend fun delete(path: String) {
+        SyncPaths.check(path)
+        place(path, create = false)?.let(::findFile)?.let { files.remove(it) }
+    }
+
+    override suspend fun partials(): List<PartialFile> =
+        files.mapNotNull { (p, b) ->
+            SyncPaths.parsePartial(p)?.let { (path, v) -> PartialFile(path, v, b.size.toLong()) }
+        }
+}
