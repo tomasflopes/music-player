@@ -2,6 +2,7 @@ package dev.tomasflopes.musicplayer.debug.writespike
 
 import android.content.Context
 import android.content.IntentSender
+import android.provider.DocumentsContract.Document
 import android.provider.MediaStore
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -33,6 +34,16 @@ class SafSpikeDisk
 
         override suspend fun fingerprint(path: String): Fingerprint =
             withContext(Dispatchers.IO) { open(path).use { it.fingerprint() } }
+
+        override suspend fun stat(path: String): FileStat =
+            withContext(Dispatchers.IO) {
+                val columns = arrayOf(Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED)
+                val uri = tree.uri(folder.check(path))
+                checkNotNull(context.contentResolver.query(uri, columns, null, null, null)).use {
+                    check(it.moveToFirst()) { "No document: $path" }
+                    FileStat(size = it.getLong(0), modifiedMs = it.getLong(1))
+                }
+            }
 
         private fun open(path: String) =
             checkNotNull(context.contentResolver.openInputStream(tree.uri(folder.check(path))))
@@ -80,6 +91,8 @@ class MediaStoreSpikeIndex
                 null
             }
 
+        override suspend fun row(path: String) = withContext(Dispatchers.IO) { rows.state(path) }
+
         private companion object {
             val LIMIT = 120.seconds
             val POLL = 100.milliseconds
@@ -121,7 +134,8 @@ class DbLibraryProbe
                 db
                     .query(
                         "SELECT id, title, date_added, media_store_id, in_library, " +
-                            "(SELECT COUNT(*) FROM play_event WHERE song_id = song.id) " +
+                            "(SELECT COUNT(*) FROM play_event WHERE song_id = song.id), " +
+                            "file_size, file_modified, duration_ms " +
                             "FROM song WHERE volume_name = ? AND path = ?",
                         arrayOf(MediaStore.VOLUME_EXTERNAL_PRIMARY, folder.check(path)),
                     ).use {
@@ -133,7 +147,10 @@ class DbLibraryProbe
                             dateAdded = it.getLong(column++),
                             mediaStoreId = it.getLong(column++),
                             inLibrary = it.getInt(column++) != 0,
-                            plays = it.getInt(column),
+                            plays = it.getInt(column++),
+                            fileSize = it.getLong(column++),
+                            fileModified = it.getLong(column++),
+                            durationMs = it.getLong(column),
                         )
                     }
             }

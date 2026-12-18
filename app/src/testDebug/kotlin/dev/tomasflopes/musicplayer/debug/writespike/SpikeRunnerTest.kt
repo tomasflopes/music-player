@@ -20,6 +20,8 @@ private class FakeDisk(
     override suspend fun read(path: String) = content.getValue(path)
 
     override suspend fun fingerprint(path: String) = content.getValue(path).inputStream().fingerprint()
+
+    override suspend fun stat(path: String) = FileStat(content.getValue(path).size.toLong(), 5_900)
 }
 
 private class FakeIndex(
@@ -28,6 +30,11 @@ private class FakeIndex(
     override suspend fun count() = disk.content.size
 
     override suspend fun await(expected: Map<String, Long?>) = 7.milliseconds
+
+    var spoil: (IndexedRow) -> IndexedRow? = { it }
+
+    override suspend fun row(path: String) =
+        disk.content[path]?.let { spoil(IndexedRow(false, it.size.toLong(), 5, 1_000)) }
 }
 
 private class FakeCandidate(
@@ -89,11 +96,12 @@ class SpikeRunnerTest {
     private val time = TestTimeSource()
     private val disk = FakeDisk((1..5).associate { "bulk/00$it.mp3" to byteArrayOf(it.toByte()) }.toMutableMap())
     private val candidate = FakeCandidate(disk, time)
+    private val index = FakeIndex(disk)
     private val runner =
         SpikeRunner(
             disk = disk,
             consent = { error("no screen expected") },
-            index = FakeIndex(disk),
+            index = index,
             work = NoBackgroundWork,
             clock = time,
             pid = { 42 },
@@ -110,6 +118,143 @@ class SpikeRunnerTest {
             assertTrue("failures 1" in report, report)
             assertTrue(candidate.calls == 5)
         }
+
+    @Test
+    fun `right bytes with a wrong MediaStore row are a failure`() =
+        runTest {
+            index.spoil = { it.copy(pending = true, size = null, modifiedSec = 0, durationMs = 0) }
+
+            val report = runner.replaceBulk(candidate)
+
+            assertTrue("MediaStore row right: 0 of 5" in report, report)
+            assertTrue("failures 5" in report, report)
+            assertTrue("IS_PENDING 1, size null, file " in report, report)
+            assertTrue("DATE_MODIFIED 0, file 5, duration 0" in report, report)
+        }
+
+    @Test
+    fun `a missing row is a failure in the names test and the known bad files need no duration`() =
+        runTest {
+            disk.content.clear()
+            disk.content["names/14 Empty.mp3"] = byteArrayOf()
+            index.spoil = { it.copy(durationMs = null) }
+
+            val report = runner.names(candidate)
+
+            assertTrue("names/14 Empty.mp3: ok" in report, report)
+            assertTrue("names/N14 Empty.mp3: ok" in report, report)
+            index.spoil = { null }
+            disk.content["names/01 Plain.mp3"] = byteArrayOf(1)
+
+            val missing = runner.names(candidate)
+
+            assertTrue("names/01 Plain.mp3: MediaStore: no row" in missing, missing)
+        }
+
+    @Test
+    fun `background checks the rows`() =
+        runTest {
+            val report = runner.background(candidate)
+
+            assertTrue("MediaStore row right: 5 of 5" in report, report)
+        }
+
+    /** A library that follows the disk: the title and size of what was written last. */
+    private fun libraryProbe(
+        follow: (Int) -> Boolean = { true },
+        id: () -> Long = { 1 },
+    ): LibraryProbe {
+        var seen = SongSnapshot(1, "v1", 2, 3, true, 1, 1, 5, 1_000)
+        return LibraryProbe {
+            val written = candidate.contents.lastOrNull()
+            if (written != null && follow(candidate.contents.size)) {
+                val title = titleOf(HISTORY, candidate.contents.size.toLong())
+                seen = seen.copy(id = id(), title = title, fileSize = written.size, fileModified = 5)
+            }
+            seen
+        }
+    }
+
+    private fun TestScope.counting(): SpikeRunner {
+        var stamps = 0L
+        return SpikeRunner(
+            disk = disk,
+            consent = { error("no screen expected") },
+            index = index,
+            work = NoBackgroundWork,
+            clock = testScheduler.timeSource,
+            stamp = { ++stamps },
+            pid = { 42 },
+        )
+    }
+
+    @Test
+    fun `same size replace passes three rounds after the first one`() =
+        runTest {
+            disk.content[HISTORY] = byteArrayOf(1)
+
+            val report = counting().sameSize(candidate, libraryProbe())
+
+            assertTrue("round 3: PASS" in report, report)
+            assertTrue(candidate.contents.size == 4)
+        }
+
+    @Test
+    fun `same size replace names the round whose title never arrives`() =
+        runTest {
+            disk.content[HISTORY] = byteArrayOf(1)
+
+            val report = counting().sameSize(candidate, libraryProbe(follow = { it < 3 }))
+
+            assertTrue("round 1: PASS" in report, report)
+            assertTrue("FAIL: timed out waiting for the title of round 2" in report, report)
+        }
+
+    @Test
+    fun `same size replace fails a stale row`() =
+        runTest {
+            disk.content[HISTORY] = byteArrayOf(1)
+            val probe = libraryProbe()
+            val stale = LibraryProbe { probe.song(it)?.copy(fileSize = 0, durationMs = 0) }
+
+            val report = counting().sameSize(candidate, stale)
+
+            assertTrue("round 1: FAIL: file_size 0, file " in report, report)
+            assertTrue("duration_ms 0" in report, report)
+        }
+
+    @Test
+    fun `after a kill the leftover is reported and the next replace must end right`() =
+        runTest {
+            disk.content["$HISTORY.partial"] = byteArrayOf(9)
+            val gone = Fingerprint(1, "x")
+            val held = Held(1, gone, gone)
+            val cleaning =
+                object : WriteCandidate by candidate {
+                    override suspend fun replace(
+                        path: String,
+                        content: SpikeContent,
+                    ) {
+                        disk.content.remove("$path.partial")
+                        candidate.replace(path, content)
+                    }
+                }
+
+            val report = counting().afterKill(cleaning, libraryProbe(), held)
+
+            assertTrue("target: nothing" in report, report)
+            assertTrue(".partial: 1 bytes, other content" in report, report)
+            assertTrue("ends right: PASS" in report, report)
+            assertTrue("no .partial: PASS" in report, report)
+            assertTrue("same song.id: PASS" in report, report)
+        }
+
+    @Test
+    fun `a held record survives being written as text`() {
+        val held = Held(7, Fingerprint(1, "a"), Fingerprint(2, "b"))
+
+        assertTrue(Held.parse(held.toString()) == held)
+    }
 
     @Test
     fun `a wrong final name is a failure`() =

@@ -27,6 +27,15 @@ interface WriteCandidate {
     suspend fun delete(path: String)
 }
 
+/** Debug hook for the kill test: [between] runs between the two steps of a replace. */
+interface StoppableCandidate : WriteCandidate {
+    suspend fun replaceStopping(
+        path: String,
+        content: SpikeContent,
+        between: suspend () -> Unit,
+    )
+}
+
 /** The extra, untimed question for candidates that hold a per-file grant: does a rename over the target work? */
 interface RenameProbe {
     /** Returns "ok" or throws. */

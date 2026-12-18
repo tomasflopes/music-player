@@ -49,6 +49,11 @@ fun WriteSpikeScreen(
                 Action("Scan test files", idle, viewModel::scan)
                 Action("Names", idle, viewModel::names)
                 Action("History", idle, viewModel::history)
+                Action("Same-size replace", idle, viewModel::sameSize)
+                if (state.canStop) {
+                    Action("Kill test: hold", idle, viewModel::holdInside)
+                    Action("Kill test: check", idle, viewModel::afterKill)
+                }
                 Action("Broken replace", idle, viewModel::broken)
                 if (state.canProbe) Action("Rename probe", idle, viewModel::renameProbe)
                 Action("100 replaces", idle, viewModel::replaceBulk)
