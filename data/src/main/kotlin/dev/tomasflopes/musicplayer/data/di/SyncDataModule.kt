@@ -6,6 +6,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
+import androidx.work.WorkManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -14,6 +15,7 @@ import dagger.hilt.components.SingletonComponent
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.core.sync.FreeSpace
 import dev.tomasflopes.musicplayer.core.sync.LibraryRefresh
+import dev.tomasflopes.musicplayer.core.sync.LibrarySync
 import dev.tomasflopes.musicplayer.core.sync.LibraryWriter
 import dev.tomasflopes.musicplayer.core.sync.MediaIndexer
 import dev.tomasflopes.musicplayer.core.sync.NetworkCheck
@@ -24,7 +26,10 @@ import dev.tomasflopes.musicplayer.core.sync.RecentlyAddedDates
 import dev.tomasflopes.musicplayer.core.sync.ReviewStore
 import dev.tomasflopes.musicplayer.core.sync.SongDownloader
 import dev.tomasflopes.musicplayer.core.sync.SongDownloaderFactory
+import dev.tomasflopes.musicplayer.core.sync.SyncConfig
+import dev.tomasflopes.musicplayer.core.sync.SyncController
 import dev.tomasflopes.musicplayer.core.sync.SyncMetaStore
+import dev.tomasflopes.musicplayer.core.sync.SyncPlanner
 import dev.tomasflopes.musicplayer.core.sync.SyncSettingsStore
 import dev.tomasflopes.musicplayer.core.sync.SyncStatusStore
 import dev.tomasflopes.musicplayer.core.sync.SyncTokenStore
@@ -47,6 +52,7 @@ import dev.tomasflopes.musicplayer.data.sync.SafLibraryWriter
 import dev.tomasflopes.musicplayer.data.sync.StatFsFreeSpace
 import dev.tomasflopes.musicplayer.data.sync.SyncPreferences
 import dev.tomasflopes.musicplayer.data.sync.WorkManagerLibraryRefresh
+import dev.tomasflopes.musicplayer.data.sync.WorkManagerSyncController
 import javax.inject.Singleton
 
 /** Phone side of sync (ADRs 0121, 0123). Nothing in `:app` main injects these yet. */
@@ -141,4 +147,48 @@ object SyncDataModule {
         @ApplicationContext context: Context,
         importer: ProfileImporter,
     ): ProfileStaging = FileProfileStaging(context.filesDir, importer)
+
+    @Provides
+    fun syncConfig(): SyncConfig = SyncConfig()
+
+    @Provides
+    @Suppress("LongParameterList")
+    fun librarySync(
+        writer: LibraryWriter,
+        inventory: PhoneInventory,
+        downloaders: SongDownloaderFactory,
+        config: SyncConfig,
+        store: SyncedFileStore,
+        reviews: ReviewStore,
+        dates: RecentlyAddedDates,
+        refresh: LibraryRefresh,
+        staging: ProfileStaging,
+        meta: SyncMetaStore,
+        freeSpace: FreeSpace,
+    ): LibrarySync =
+        LibrarySync(
+            writer,
+            inventory,
+            downloaders,
+            SyncPlanner(config),
+            config,
+            store,
+            reviews,
+            dates,
+            refresh,
+            staging,
+            meta,
+            freeSpace,
+            System::currentTimeMillis,
+        )
+
+    @Provides
+    @Singleton
+    fun syncController(
+        @ApplicationContext context: Context,
+        settings: SyncSettingsStore,
+        tokens: SyncTokenStore,
+        network: NetworkCheck,
+        status: SyncStatusStore,
+    ): SyncController = WorkManagerSyncController(WorkManager.getInstance(context), settings, tokens, network, status)
 }
