@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- NetworkKinds reads the active network's capabilities (ADR 0028). The app declares it too; the manifests merge. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -6,4 +7,11 @@
     <!-- SyncWorker runs as a data-sync foreground service: a first sync outlasts background work's limit (ADR 0133). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+    <application>
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
+    </application>
 </manifest>

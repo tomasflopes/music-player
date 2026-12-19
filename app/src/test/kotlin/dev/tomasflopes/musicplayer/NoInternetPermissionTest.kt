@@ -54,6 +54,8 @@ class NoInternetPermissionTest {
                 "android.permission.WAKE_LOCK",
                 "android.permission.FOREGROUND_SERVICE",
                 "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+                // SyncWorker, a data-sync foreground service (ADR 0133).
+                "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
                 "android.permission.RECEIVE_BOOT_COMPLETED",
                 "android.permission.POST_NOTIFICATIONS",
             )
