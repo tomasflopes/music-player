@@ -45,6 +45,7 @@ dependencies {
     androidTestImplementation(libs.androidx.work.testing)
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(testFixtures(projects.core.model))
+    androidTestImplementation(testFixtures(projects.core.sync))
     androidTestImplementation(testFixtures(projects.core.tags))
     androidTestImplementation(testFixtures(projects.core.analysis))
 }

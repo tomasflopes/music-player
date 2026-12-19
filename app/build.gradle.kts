@@ -60,6 +60,8 @@ dependencies {
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(libs.androidx.work.testing)
+    androidTestImplementation(testFixtures(projects.core.sync))
     androidTestImplementation(libs.media3.session)
     androidTestImplementation(libs.hilt.android)
     kspAndroidTest(libs.hilt.compiler)

@@ -24,6 +24,12 @@
             </intent-filter>
         </activity>
 
+        <!-- SyncWorker's foreground service type (ADR 0132). -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
+
         <!-- WorkManager starts from MusicPlayerApp (Hilt worker factory), not from the default initializer. -->
         <provider
             android:name="androidx.startup.InitializationProvider"
