@@ -1,6 +1,6 @@
 # 0126: Sync runs only when the owner taps "Sync now"
 
-Date: 2026-12-18 · Status: proposed · Extends 0117, 0120
+Date: 2026-12-18 · Status: proposed · Extends 0117, 0120 · Amended by 0133 (constraints)
 
 **Context.** The first plan was a background sync every 6 hours. The mini is reached only through Tailscale, which is usually off on the phone, and music is added once or twice a week (owner, 2026-12-16).
 

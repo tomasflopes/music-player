@@ -41,6 +41,11 @@ class SyncFiles
                 ?.trim()
                 ?.takeIf { it.isNotEmpty() }
 
+        /** The pushed file is deleted once its token is in the encrypted store. */
+        fun deleteToken() {
+            token.delete()
+        }
+
         fun tokenStatus(): String = token()?.let { "present, ${it.length} characters" } ?: "absent"
 
         /** One run: a header (time, model, API, fingerprint, commit) and [block]. */

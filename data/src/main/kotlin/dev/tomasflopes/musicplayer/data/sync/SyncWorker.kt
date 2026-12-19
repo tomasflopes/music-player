@@ -43,7 +43,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * One sync run (ADR 0132). No WorkManager constraints: the worker checks network and storage itself and saves one
+ * One sync run (ADR 0133). No WorkManager constraints: the worker checks network and storage itself and saves one
  * message per cause. It never retries, and never deletes a song.
  */
 @HiltWorker
