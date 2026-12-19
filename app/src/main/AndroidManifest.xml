@@ -24,7 +24,7 @@
             </intent-filter>
         </activity>
 
-        <!-- SyncWorker's foreground service type (ADR 0132). -->
+        <!-- SyncWorker's foreground service type (ADR 0133). -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"

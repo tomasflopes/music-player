@@ -80,7 +80,7 @@ class SyncTestRunner
 
         private fun baseUrl(t: Target) = if (t.kind == TargetKind.FAKE) fake().server.baseUrl else t.miniUrl
 
-        private fun address(t: Target): ServerAddress =
+        fun address(t: Target): ServerAddress =
             if (t.kind == TargetKind.FAKE) {
                 ServerAddress(fake().server.baseUrl, fake().server.token)
             } else {

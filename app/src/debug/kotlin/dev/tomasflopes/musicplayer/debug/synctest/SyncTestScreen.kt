@@ -30,6 +30,7 @@ fun SyncTestScreen(
     grant: () -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
+    val worker by viewModel.worker.collectAsState()
     val idle = !state.running
     Surface(Modifier.fillMaxSize()) {
         Column(
@@ -71,6 +72,18 @@ fun SyncTestScreen(
                 Action("Local network", idle, viewModel::localNetwork)
                 Action("Cancel", state.running, viewModel::cancel)
             }
+            Text("Worker", style = MaterialTheme.typography.titleSmall)
+            Text("Token saved: ${if (worker.tokenSaved) "yes" else "no"}")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Action("Use for Library sync", true, viewModel::useForSync)
+                Action("Sync now", !worker.running, viewModel::syncNow)
+                Action("Confirm", worker.canConfirm && !worker.running, viewModel::confirmPending)
+                Action("Allow shrink", worker.canAllowShrink && !worker.running, viewModel::allowShrinkPending)
+                Action("Cancel", worker.running, viewModel::cancelSync)
+            }
+            Text(worker.message)
+            if (worker.progress.isNotEmpty()) Text(worker.progress)
+            if (worker.lastRun.isNotEmpty()) Text("Last run: ${worker.lastRun}")
             if (state.running) Text("Running")
             Mono(state.report)
         }
