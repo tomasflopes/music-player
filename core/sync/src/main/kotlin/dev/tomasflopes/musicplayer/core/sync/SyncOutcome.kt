@@ -91,6 +91,8 @@ sealed interface SyncOutcome {
         val summary: PlanSummary,
         val reasons: Set<ConfirmReason>,
         val manifestKey: String,
+        /** This run had already been allowed to shrink, so the confirmation must carry that too (ADR 0134). */
+        val shrinkAllowed: Boolean = false,
     ) : SyncOutcome
 
     data class Stopped(

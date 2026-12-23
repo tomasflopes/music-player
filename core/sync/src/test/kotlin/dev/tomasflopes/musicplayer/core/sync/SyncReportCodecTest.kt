@@ -26,6 +26,7 @@ class SyncReportCodecTest {
             available = 16,
             detail = "d",
             message = "m",
+            profilesFailed = true,
         )
 
     @Test
@@ -49,6 +50,20 @@ class SyncReportCodecTest {
         val shrink = PendingDecision.AllowShrink(10, 20, "k")
         assertEquals(confirm, SyncReportCodec.decodePending(SyncReportCodec.encode(confirm)))
         assertEquals(shrink, SyncReportCodec.decodePending(SyncReportCodec.encode(shrink)))
+    }
+
+    @Test
+    fun `an allowed shrink round trips, and old json has neither new field`() {
+        val confirm = PendingDecision.Confirm(PlanSummary(1, 2, 3, 4, 5, 6), emptySet(), "k", shrinkAllowed = true)
+        assertEquals(confirm, SyncReportCodec.decodePending(SyncReportCodec.encode(confirm)))
+        val old =
+            "{\"type\":\"confirm\",\"key\":\"k\",\"alreadyHere\":1,\"toDownload\":2,\"toReplace\":3," +
+                "\"phoneOnly\":4,\"kept\":5,\"bytes\":6,\"reasons\":[]}"
+        assertEquals(confirm.copy(shrinkAllowed = false), SyncReportCodec.decodePending(old))
+        assertEquals(
+            LastRun(1, SyncReport(ReportKind.COMPLETED)),
+            SyncReportCodec.decodeLastRun("{\"at\":1,\"report\":{\"kind\":\"COMPLETED\"}}"),
+        )
     }
 
     @Test

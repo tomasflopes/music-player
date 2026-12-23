@@ -120,7 +120,7 @@ class LibrarySync(
                         if (plan.replaces.size > config.confirmReplacesAbove) add(ConfirmReason.MANY_REPLACES)
                     }
                 finishWrites()
-                return SyncOutcome.NeedsConfirmation(summary, reasons, key)
+                return SyncOutcome.NeedsConfirmation(summary, reasons, key, request.allowShrinkFor == key)
             }
             val available = freeSpace.bytesAvailable()
             val needed = plan.bytesToFetch + config.spareBytes

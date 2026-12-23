@@ -23,6 +23,7 @@ sealed interface PendingDecision {
         val summary: PlanSummary,
         val reasons: Set<ConfirmReason>,
         override val manifestKey: String,
+        val shrinkAllowed: Boolean = false,
     ) : PendingDecision
 
     data class AllowShrink(
@@ -50,6 +51,7 @@ enum class ReportKind {
     REFUSED_SHRUNK,
     REFUSED_COLLIDE,
     LOST,
+    CANCELLED,
     CRASHED,
 }
 
@@ -79,6 +81,7 @@ data class SyncReport(
     /** A short reason for [ReportKind.MANIFEST_ERROR], or the exception class for [ReportKind.CRASHED]. */
     val detail: String? = null,
     val message: String? = null,
+    val profilesFailed: Boolean = false,
 ) {
     companion object {
         fun crashed(e: Throwable) =
@@ -112,6 +115,7 @@ data class SyncReport(
                 changed = o.tally.changed.size,
                 refused = o.tally.refused.size,
                 failed = o.tally.failed.size,
+                profilesFailed = o.tally.profiles is ProfilesResult.Failed,
             )
 
         private fun stopped(
@@ -144,6 +148,8 @@ data class SyncReport(
             }
 
         fun lost(last: SyncProgress?) = SyncReport(ReportKind.LOST, done = last?.done ?: 0, total = last?.total ?: 0)
+
+        fun cancelled(last: SyncProgress?) = lost(last).copy(kind = ReportKind.CANCELLED)
 
         private fun manifestFailed(f: SourceFailure): SyncReport =
             when (f) {

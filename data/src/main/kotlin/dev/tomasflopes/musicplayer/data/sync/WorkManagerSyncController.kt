@@ -6,6 +6,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import dev.tomasflopes.musicplayer.core.sync.NetworkCheck
+import dev.tomasflopes.musicplayer.core.sync.PendingDecision
 import dev.tomasflopes.musicplayer.core.sync.StartResult
 import dev.tomasflopes.musicplayer.core.sync.SyncController
 import dev.tomasflopes.musicplayer.core.sync.SyncPreflight
@@ -52,7 +53,12 @@ class WorkManagerSyncController(
     }
 
     override suspend fun confirm(manifestKey: String) {
-        enqueue(Data.Builder().putString(SyncWorker.CONFIRMED_MANIFEST, manifestKey).build())
+        val input = Data.Builder().putString(SyncWorker.CONFIRMED_MANIFEST, manifestKey)
+        val asked = statusStore.pending.first() as? PendingDecision.Confirm
+        if (asked?.manifestKey == manifestKey && asked.shrinkAllowed) {
+            input.putString(SyncWorker.ALLOW_SHRINK_FOR, manifestKey)
+        }
+        enqueue(input.build())
     }
 
     override suspend fun allowShrink(manifestKey: String) {

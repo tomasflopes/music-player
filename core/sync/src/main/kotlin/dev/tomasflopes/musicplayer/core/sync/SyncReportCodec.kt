@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.intOrNull
@@ -38,6 +39,7 @@ object SyncReportCodec {
                     put("kept", p.summary.kept)
                     put("bytes", p.summary.bytesToFetch)
                     put("reasons", JsonArray(p.reasons.map { JsonPrimitive(it.name) }))
+                    put("shrinkAllowed", p.shrinkAllowed)
                 }
             is PendingDecision.AllowShrink ->
                 buildJsonObject {
@@ -68,6 +70,7 @@ object SyncReportCodec {
                             .map { ConfirmReason.valueOf(it.jsonPrimitive.content) }
                             .toSet(),
                         key,
+                        o.flag("shrinkAllowed"),
                     )
                 "shrink" -> PendingDecision.AllowShrink(o.int("published"), o.int("lastSynced"), key)
                 else -> null
@@ -75,6 +78,8 @@ object SyncReportCodec {
         }
 
     private fun JsonObject.int(name: String) = getValue(name).jsonPrimitive.int
+
+    private fun JsonObject.flag(name: String) = this[name]?.jsonPrimitive?.booleanOrNull ?: false
 
     private fun report(r: SyncReport) =
         buildJsonObject {
@@ -84,6 +89,7 @@ object SyncReportCodec {
             if (r.available != 0L) put("available", r.available)
             r.detail?.let { put("detail", it) }
             r.message?.let { put("message", it) }
+            if (r.profilesFailed) put("profilesFailed", true)
         }
 
     private fun intFields(r: SyncReport) =
@@ -126,6 +132,7 @@ object SyncReportCodec {
             available = o["available"]?.jsonPrimitive?.longOrNull ?: 0,
             detail = o["detail"]?.jsonPrimitive?.content,
             message = o["message"]?.jsonPrimitive?.content,
+            profilesFailed = o.flag("profilesFailed"),
         )
     }
 
