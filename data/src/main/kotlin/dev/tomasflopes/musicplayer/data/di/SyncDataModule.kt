@@ -55,7 +55,7 @@ import dev.tomasflopes.musicplayer.data.sync.WorkManagerLibraryRefresh
 import dev.tomasflopes.musicplayer.data.sync.WorkManagerSyncController
 import javax.inject.Singleton
 
-/** Phone side of sync (ADRs 0121, 0123). Nothing in `:app` main injects these yet. */
+/** Phone side of sync (ADRs 0121, 0123). The Library sync screen in `:app` uses the controller, stores and writer. */
 @Module
 @InstallIn(SingletonComponent::class)
 object SyncDataModule {

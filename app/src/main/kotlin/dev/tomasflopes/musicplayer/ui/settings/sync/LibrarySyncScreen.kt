@@ -1,5 +1,9 @@
 package dev.tomasflopes.musicplayer.ui.settings.sync
 
+import android.net.Uri
+import android.provider.DocumentsContract
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +16,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +36,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
 import dev.tomasflopes.musicplayer.ui.components.SettingRow
@@ -47,15 +53,66 @@ fun LibrarySyncScreen(
     viewModel: LibrarySyncViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var replacing by remember { mutableStateOf(false) }
+    val picker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            viewModel.folderPicked(uri?.toString())
+        }
+    LifecycleResumeEffect(viewModel) {
+        viewModel.checkAccess()
+        onPauseOrDispose {}
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         BackTitleRow(onBack, title = "Library sync")
         state?.let { ui ->
             EnableRow(ui, viewModel::setEnabled)
             if (ui.enabled) {
-                ServerSettings(ui, viewModel)
-                RunSection(ui, viewModel::syncNow, viewModel::cancel)
+                ServerSettings(ui, viewModel, replacing) { replacing = it }
+                QuestionCard(ui.question, viewModel::answer)
+                WriteAndNotice(ui) { viewModel.allowWrite { picker.launch(folderDocument(it)) } }
+                RunSection(ui, viewModel::syncNow, viewModel::cancel) { action ->
+                    when (action) {
+                        MessageAction.OPEN_TAILSCALE -> viewModel.openTailscale()
+                        MessageAction.REPLACE_TOKEN -> replacing = true
+                    }
+                }
             }
         }
+    }
+}
+
+/** The picker starts at a folder's document URI; a tree URI does not open there. */
+private fun folderDocument(treeUri: String): Uri {
+    val tree = Uri.parse(treeUri)
+    return DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+}
+
+@Composable
+private fun QuestionCard(
+    question: QuestionUi?,
+    onAnswer: (QuestionUi) -> Unit,
+) {
+    if (question == null) return
+    Card(Modifier.fillMaxWidth().padding(horizontal = Spacing.s, vertical = Spacing.xs)) {
+        Column(Modifier.padding(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Text(question.title, style = MaterialTheme.typography.titleMedium)
+            Text(question.text, style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = { onAnswer(question) }) { Text(question.button) }
+        }
+    }
+}
+
+@Composable
+private fun WriteAndNotice(
+    ui: LibrarySyncUiState,
+    onAllow: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.s)) {
+        if (ui.needsWriteGrant) {
+            Text("Allow the app to write to your music folder.", style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = onAllow) { Text("Allow") }
+        }
+        ui.notice?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
     }
 }
 
@@ -84,13 +141,15 @@ private fun EnableRow(
 private fun ServerSettings(
     ui: LibrarySyncUiState,
     viewModel: LibrarySyncViewModel,
+    replacing: Boolean,
+    onReplacing: (Boolean) -> Unit,
 ) {
     var addressOpen by rememberSaveable { mutableStateOf(false) }
     SettingRow("Server address", ui.address ?: "Not set", { addressOpen = true }, enabled = !ui.running)
     if (addressOpen && !ui.running) {
         AddressDialog(ui.address.orEmpty(), viewModel::saveAddress) { addressOpen = false }
     }
-    TokenSection(ui, viewModel::saveToken, viewModel::clearToken)
+    TokenSection(ui, replacing, onReplacing, viewModel::saveToken, viewModel::clearToken)
     Row(
         Modifier.padding(horizontal = Spacing.s),
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
@@ -145,21 +204,22 @@ private fun AddressDialog(
 @Composable
 private fun TokenSection(
     ui: LibrarySyncUiState,
+    replacing: Boolean,
+    onReplacing: (Boolean) -> Unit,
     onSave: (String) -> Boolean,
     onClear: () -> Unit,
 ) {
-    var replacing by remember { mutableStateOf(false) }
     var asking by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.s, vertical = Spacing.xs)) {
         Text("Token", style = MaterialTheme.typography.titleMedium)
         if (ui.hasToken && !replacing) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Note("Token saved", Modifier.weight(1f))
-                TextButton(onClick = { replacing = true }, enabled = !ui.running) { Text("Replace") }
+                TextButton(onClick = { onReplacing(true) }, enabled = !ui.running) { Text("Replace") }
                 TextButton(onClick = { asking = true }, enabled = !ui.running) { Text("Clear") }
             }
         } else {
-            TokenField(!ui.running) { typed -> onSave(typed).also { if (it) replacing = false } }
+            TokenField(!ui.running) { typed -> onSave(typed).also { if (it) onReplacing(false) } }
         }
     }
     if (asking && !ui.running) {
@@ -213,6 +273,7 @@ private fun RunSection(
     ui: LibrarySyncUiState,
     onSync: () -> Unit,
     onCancel: () -> Unit,
+    onAction: (MessageAction) -> Unit,
 ) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = Spacing.s, vertical = Spacing.xs),
@@ -232,6 +293,14 @@ private fun RunSection(
             TextButton(onClick = onCancel) { Text("Cancel") }
         } else {
             ui.lastRun?.let { Note(it) }
+        }
+        ui.action?.let { action ->
+            val label =
+                when (action) {
+                    MessageAction.OPEN_TAILSCALE -> "Open Tailscale"
+                    MessageAction.REPLACE_TOKEN -> "Replace token"
+                }
+            TextButton(onClick = { onAction(action) }) { Text(label) }
         }
     }
 }
