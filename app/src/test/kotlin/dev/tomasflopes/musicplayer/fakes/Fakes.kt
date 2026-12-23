@@ -345,7 +345,7 @@ class FakeSettingsEntry(
     override val order: Int = 0,
 ) : SettingsEntry {
     @Composable
-    override fun Content() = Unit
+    override fun Content(onNavigate: (String) -> Unit) = Unit
 }
 
 class FakeScanController : LibraryScanController {

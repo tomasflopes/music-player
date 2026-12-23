@@ -35,7 +35,7 @@ class CrossfadeSettingsEntry
         override val order = ORDER
 
         @Composable
-        override fun Content() {
+        override fun Content(onNavigate: (String) -> Unit) {
             val viewModel: CrossfadeSettingsViewModel = hiltViewModel()
             val settings by viewModel.state.collectAsStateWithLifecycle()
             CrossfadeRow(settings, viewModel::onEnabled, viewModel::onDurationSeconds, viewModel::onStyle)

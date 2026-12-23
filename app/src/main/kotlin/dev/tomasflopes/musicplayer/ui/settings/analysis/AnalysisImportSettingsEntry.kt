@@ -31,7 +31,7 @@ class AnalysisImportSettingsEntry
         override val order = ORDER
 
         @Composable
-        override fun Content() {
+        override fun Content(onNavigate: (String) -> Unit) {
             val viewModel: AnalysisImportViewModel = hiltViewModel()
             val progress by viewModel.progress.collectAsStateWithLifecycle()
             val state by viewModel.state.collectAsStateWithLifecycle()

@@ -15,7 +15,7 @@ class AnalysisBenchmarkSettingsEntry
         override val order = ORDER
 
         @Composable
-        override fun Content() {
+        override fun Content(onNavigate: (String) -> Unit) {
             val context = LocalContext.current
             SettingRow(
                 title = "Analysis benchmark",

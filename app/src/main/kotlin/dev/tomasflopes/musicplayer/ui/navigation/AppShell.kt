@@ -54,6 +54,8 @@ import dev.tomasflopes.musicplayer.ui.playlists.SongPickerScreen
 import dev.tomasflopes.musicplayer.ui.search.SearchScreen
 import dev.tomasflopes.musicplayer.ui.settings.SettingsRoute
 import dev.tomasflopes.musicplayer.ui.settings.SettingsScreen
+import dev.tomasflopes.musicplayer.ui.settings.sync.LibrarySyncRoute
+import dev.tomasflopes.musicplayer.ui.settings.sync.LibrarySyncScreen
 import dev.tomasflopes.musicplayer.ui.shell.ShellState
 import dev.tomasflopes.musicplayer.ui.shell.ShellViewModel
 
@@ -236,7 +238,14 @@ private fun NavGraphBuilder.settingsDestination(
     onPickFolder: () -> Unit,
 ) {
     composable(SettingsRoute.ROUTE) {
-        SettingsScreen(onBack = { navController.popBackStack() }, onPickFolder = onPickFolder)
+        SettingsScreen(
+            onBack = { navController.popBackStack() },
+            onPickFolder = onPickFolder,
+            onNavigate = { navController.navigate(it) },
+        )
+    }
+    composable(LibrarySyncRoute.ROUTE) {
+        LibrarySyncScreen(onBack = { navController.popBackStack() })
     }
 }
 
