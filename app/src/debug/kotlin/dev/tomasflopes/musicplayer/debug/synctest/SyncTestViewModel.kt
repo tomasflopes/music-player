@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -46,6 +47,7 @@ data class WorkerUi(
     val canConfirm: Boolean = false,
     val canAllowShrink: Boolean = false,
     val running: Boolean = false,
+    val wifiOnly: Boolean = true,
 )
 
 data class SyncTestUiState(
@@ -73,8 +75,13 @@ class SyncTestViewModel
         private val blocked = MutableStateFlow<String?>(null)
 
         val worker: StateFlow<WorkerUi> =
-            combine(syncController.status, syncTokens.hasToken, blocked) { status, hasToken, note ->
-                workerUi(status, hasToken, note)
+            combine(
+                syncController.status,
+                syncTokens.hasToken,
+                blocked,
+                syncSettings.settings,
+            ) { status, hasToken, note, s ->
+                workerUi(status, hasToken, note).copy(wifiOnly = s.wifiOnly)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), WorkerUi())
 
         private val mutable = MutableStateFlow(SyncTestUiState(report = files.lastRun(), token = files.tokenStatus()))
@@ -163,7 +170,7 @@ class SyncTestViewModel
                         target.miniUrl
                     },
                 )
-                syncSettings.setWifiOnly(false)
+                // The network rule is left as the owner set it (default Wi-Fi only); the switch below changes it.
                 syncSettings.setEnabled(true)
                 mutable.update { it.copy(token = files.tokenStatus()) }
             }
@@ -177,6 +184,11 @@ class SyncTestViewModel
         }
 
         fun cancelSync() = syncController.cancel()
+
+        /** The emulator's network can count as metered, so the rule can be switched off here for a run. */
+        fun toggleWifiOnly() {
+            viewModelScope.launch { syncSettings.setWifiOnly(!syncSettings.settings.first().wifiOnly) }
+        }
 
         private var pendingNow: PendingDecision? = null
 
