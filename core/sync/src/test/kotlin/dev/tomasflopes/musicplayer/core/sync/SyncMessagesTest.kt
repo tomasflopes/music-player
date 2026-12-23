@@ -88,6 +88,27 @@ class SyncMessagesTest {
             SyncAction.NONE,
         )
         check(
+            SyncReport(ReportKind.LOST),
+            "The connection dropped. Tap Sync now to finish.",
+            SyncAction.RETRY,
+        )
+        check(
+            SyncReport(ReportKind.CANCELLED, done = 5, total = 9),
+            "Cancelled after 5 of 9 songs. Tap Sync now to finish.",
+            SyncAction.RETRY,
+        )
+        check(SyncReport(ReportKind.CANCELLED), "Sync cancelled.", SyncAction.RETRY)
+        val done = SyncReport(ReportKind.COMPLETED, new = 7, updated = 2, phoneOnly = 1)
+        val base = "+7 new, 2 updated, 1 only on this phone"
+        check(done.copy(recovered = 1), "$base, 1 finished from last time", SyncAction.NONE)
+        check(done.copy(changed = 1, refused = 1, failed = 1), "$base, 3 not synced", SyncAction.NONE)
+        check(done.copy(profilesFailed = true), "$base, sound profiles not updated", SyncAction.NONE)
+        check(
+            done.copy(recovered = 1, failed = 3, profilesFailed = true),
+            "$base, 1 finished from last time, 3 not synced, sound profiles not updated",
+            SyncAction.NONE,
+        )
+        check(
             SyncReport(ReportKind.CRASHED, detail = "IOException", message = "boom"),
             "Sync stopped: IOException: boom.",
             SyncAction.RETRY,
@@ -111,6 +132,14 @@ class SyncMessagesTest {
                     SyncOutcome.Stopped(StopReason.ManifestFailed(SourceFailure.HttpStatus(503)), RunTally()),
                 ).detail,
         )
+    }
+
+    @Test
+    fun `a failed profiles step reaches the report`() {
+        val summary = PlanSummary(0, 0, 0, 0, 0, 0)
+        val tally = RunTally(profiles = ProfilesResult.Failed("boom"))
+        assertEquals(true, SyncReport.of(SyncOutcome.Completed(summary, tally)).profilesFailed)
+        assertEquals(false, SyncReport.of(SyncOutcome.Completed(summary, RunTally())).profilesFailed)
     }
 
     @Test

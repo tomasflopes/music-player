@@ -10,6 +10,7 @@ import android.util.Log
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
@@ -86,7 +87,8 @@ class SyncWorker
                 status.save(LastRun(now(), SyncReport.of(outcome, lastProgress)), pendingOf(outcome))
                 Result.success()
             } catch (e: CancellationException) {
-                withContext(NonCancellable) { status.save(LastRun(now(), SyncReport.lost(lastProgress)), null) }
+                val report = stoppedReport(stopReason, lastProgress)
+                withContext(NonCancellable) { status.save(LastRun(now(), report), null) }
                 throw e
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
@@ -127,7 +129,12 @@ class SyncWorker
 
         private fun pendingOf(outcome: SyncOutcome): PendingDecision? {
             if (outcome is SyncOutcome.NeedsConfirmation) {
-                return PendingDecision.Confirm(outcome.summary, outcome.reasons, outcome.manifestKey)
+                return PendingDecision.Confirm(
+                    outcome.summary,
+                    outcome.reasons,
+                    outcome.manifestKey,
+                    outcome.shrinkAllowed,
+                )
             }
             val refused = (outcome as? SyncOutcome.Stopped)?.reason as? StopReason.Refused
             return if (refused?.reason == SyncDecision.Refused.Reason.SHRUNK) {
@@ -184,4 +191,15 @@ class SyncWorker
             private const val NOTIFICATION_ID = 0x5C1
             private const val TAG = "SyncWorker"
         }
+    }
+
+/** A cancel the app asked for (the screen or the notification) is not a lost connection (ADR 0134). */
+internal fun stoppedReport(
+    stopReason: Int,
+    last: SyncProgress?,
+): SyncReport =
+    if (stopReason == WorkInfo.STOP_REASON_CANCELLED_BY_APP) {
+        SyncReport.cancelled(last)
+    } else {
+        SyncReport.lost(last)
     }

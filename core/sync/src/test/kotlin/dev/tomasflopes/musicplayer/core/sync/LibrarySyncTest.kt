@@ -270,6 +270,27 @@ class LibrarySyncTest {
     }
 
     @Test
+    fun `an allowed shrink is carried into the confirmation, and a new manifest asks both again`() {
+        replaceSetup(201)
+        (1..100).forEach { store.rows["Z/$it.mp3"] = SyncRecord("Z/$it.mp3", 1, 1, 1, 1, true, true) }
+
+        fun shrunk(o: SyncOutcome) =
+            ((o as SyncOutcome.Stopped).reason as StopReason.Refused).reason == SyncDecision.Refused.Reason.SHRUNK
+        assertTrue(shrunk(run()))
+        val old = key()
+        val ask = run(SyncRequest(allowShrinkFor = old)) as SyncOutcome.NeedsConfirmation
+        assertEquals(setOf(ConfirmReason.MANY_REPLACES), ask.reasons)
+        assertTrue(ask.shrinkAllowed)
+        val answers = SyncRequest(ask.manifestKey, ask.manifestKey.takeIf { ask.shrinkAllowed })
+        serve("R/new.mp3")
+        assertTrue(shrunk(run(answers)))
+        server.songs.remove("R/new.mp3")
+        server.publish()
+        val now = key()
+        assertTrue(run(SyncRequest(now, now)) is SyncOutcome.Completed)
+    }
+
+    @Test
     fun `a replace the server cannot serve keeps the old song and record, the next run replaces it`() {
         serve("A/a.mp3")
         val old = bytes(10)

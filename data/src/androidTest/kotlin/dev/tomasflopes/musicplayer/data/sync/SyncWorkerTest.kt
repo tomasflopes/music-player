@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.Configuration
+import androidx.work.Data
 import androidx.work.ListenableWorker
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -21,6 +22,7 @@ import dev.tomasflopes.musicplayer.core.sync.FakeLibrarySource
 import dev.tomasflopes.musicplayer.core.sync.Fetched
 import dev.tomasflopes.musicplayer.core.sync.InMemoryLibraryWriter
 import dev.tomasflopes.musicplayer.core.sync.IndexResult
+import dev.tomasflopes.musicplayer.core.sync.LastRun
 import dev.tomasflopes.musicplayer.core.sync.LibraryRefresh
 import dev.tomasflopes.musicplayer.core.sync.LibrarySource
 import dev.tomasflopes.musicplayer.core.sync.LibrarySync
@@ -30,6 +32,7 @@ import dev.tomasflopes.musicplayer.core.sync.NetworkCheck
 import dev.tomasflopes.musicplayer.core.sync.NetworkState
 import dev.tomasflopes.musicplayer.core.sync.PendingDecision
 import dev.tomasflopes.musicplayer.core.sync.PhoneInventory
+import dev.tomasflopes.musicplayer.core.sync.PlanSummary
 import dev.tomasflopes.musicplayer.core.sync.ProfileStaging
 import dev.tomasflopes.musicplayer.core.sync.RecentlyAddedDates
 import dev.tomasflopes.musicplayer.core.sync.ReportKind
@@ -42,6 +45,7 @@ import dev.tomasflopes.musicplayer.core.sync.SyncMetaStore
 import dev.tomasflopes.musicplayer.core.sync.SyncPaths
 import dev.tomasflopes.musicplayer.core.sync.SyncPlanner
 import dev.tomasflopes.musicplayer.core.sync.SyncRecord
+import dev.tomasflopes.musicplayer.core.sync.SyncReport
 import dev.tomasflopes.musicplayer.core.sync.SyncTokenStore
 import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 import dev.tomasflopes.musicplayer.data.db.inMemoryDatabase
@@ -118,8 +122,10 @@ class SyncWorkerTest {
         settings.setWifiOnly(wifiOnly)
     }
 
+    private var confirmReplacesAbove = SyncConfig().confirmReplacesAbove
+
     private fun worker(input: Map<String, String> = emptyMap()): SyncWorker {
-        val config = SyncConfig(spareBytes = 1000)
+        val config = SyncConfig(spareBytes = 1000, confirmReplacesAbove = confirmReplacesAbove)
         val indexer =
             object : MediaIndexer {
                 override suspend fun refresh(path: String) = IndexResult.Indexed
@@ -277,6 +283,36 @@ class SyncWorkerTest {
     }
 
     @Test
+    fun anAllowedShrinkIsKeptInTheConfirmation() {
+        configure()
+        confirmReplacesAbove = 1
+        runBlocking {
+            RoomSyncedFileStore(db).record((1..20).map { SyncRecord("S/$it.mp3", 10, 1, 1, 1, true, true) })
+            listOf("S/1.mp3", "S/2.mp3").forEach { path ->
+                disk.writePartial(path, 1, false) { it.write(ByteArray(10)) }
+                disk.commit(path, 1, 10)
+            }
+        }
+        serve("S/1.mp3", "S/2.mp3")
+        run(mapOf("allowShrinkFor" to key()))
+        assertEquals(true, (pending() as PendingDecision.Confirm).shrinkAllowed)
+    }
+
+    @Test
+    fun confirmAfterAnAllowedShrinkSendsBothAnswers() {
+        configure()
+        val inputs = mutableListOf<Data>()
+        val (_, c) = controller(inputs)
+        val ask = PendingDecision.Confirm(PlanSummary(0, 0, 2, 0, 0, 0), emptySet(), "k", shrinkAllowed = true)
+        runBlocking {
+            status.save(LastRun(1, SyncReport(ReportKind.NEEDS_CONFIRMATION)), ask)
+            c.confirm("k")
+        }
+        assertEquals("k", inputs.first().getString(SyncWorker.CONFIRMED_MANIFEST))
+        assertEquals("k", inputs.first().getString(SyncWorker.ALLOW_SHRINK_FOR))
+    }
+
+    @Test
     fun unreachableAndUnauthorizedSaveTheirReports() {
         configure()
         serve("A/a.mp3")
@@ -316,7 +352,7 @@ class SyncWorkerTest {
         override fun doWork(): Result = Result.retry()
     }
 
-    private fun controller(): Pair<WorkManager, WorkManagerSyncController> {
+    private fun controller(inputs: MutableList<Data> = mutableListOf()): Pair<WorkManager, WorkManagerSyncController> {
         val config =
             Configuration
                 .Builder()
@@ -327,7 +363,10 @@ class SyncWorkerTest {
                             c: Context,
                             n: String,
                             p: WorkerParameters,
-                        ): ListenableWorker = HoldWorker(c, p)
+                        ): ListenableWorker {
+                            inputs += p.inputData
+                            return HoldWorker(c, p)
+                        }
                     },
                 ).build()
         WorkManagerTestInitHelper.initializeTestWorkManager(context, config)

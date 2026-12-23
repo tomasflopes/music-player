@@ -69,12 +69,33 @@ object SyncMessages {
                 )
             ReportKind.LOST ->
                 SyncMessage(
-                    "The connection dropped after ${r.done} of ${r.total} songs. Tap Sync now to finish.",
+                    if (r.total > 0) {
+                        "The connection dropped after ${r.done} of ${r.total} songs. Tap Sync now to finish."
+                    } else {
+                        "The connection dropped. Tap Sync now to finish."
+                    },
                     SyncAction.RETRY,
                 )
-            ReportKind.COMPLETED ->
-                SyncMessage("+${r.new} new, ${r.updated} updated, ${r.phoneOnly} only on this phone", SyncAction.NONE)
+            ReportKind.CANCELLED ->
+                SyncMessage(
+                    if (r.total > 0) {
+                        "Cancelled after ${r.done} of ${r.total} songs. Tap Sync now to finish."
+                    } else {
+                        "Sync cancelled."
+                    },
+                    SyncAction.RETRY,
+                )
+            ReportKind.COMPLETED -> SyncMessage(completed(r), SyncAction.NONE)
             ReportKind.CRASHED -> SyncMessage("Sync stopped: ${r.detail}: ${r.message}.", SyncAction.RETRY)
+        }
+
+    private fun completed(r: SyncReport) =
+        buildString {
+            append("+${r.new} new, ${r.updated} updated, ${r.phoneOnly} only on this phone")
+            if (r.recovered > 0) append(", ${r.recovered} finished from last time")
+            val notSynced = r.changed + r.refused + r.failed
+            if (notSynced > 0) append(", $notSynced not synced")
+            if (r.profilesFailed) append(", sound profiles not updated")
         }
 }
 
