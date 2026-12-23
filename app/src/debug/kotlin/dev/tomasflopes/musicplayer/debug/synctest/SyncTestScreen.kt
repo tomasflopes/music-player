@@ -76,6 +76,7 @@ fun SyncTestScreen(
             Text("Token saved: ${if (worker.tokenSaved) "yes" else "no"}")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Action("Use for Library sync", true, viewModel::useForSync)
+                Action("Wi-Fi only: ${if (worker.wifiOnly) "on" else "off"}", true, viewModel::toggleWifiOnly)
                 Action("Sync now", !worker.running, viewModel::syncNow)
                 Action("Confirm", worker.canConfirm && !worker.running, viewModel::confirmPending)
                 Action("Allow shrink", worker.canAllowShrink && !worker.running, viewModel::allowShrinkPending)
