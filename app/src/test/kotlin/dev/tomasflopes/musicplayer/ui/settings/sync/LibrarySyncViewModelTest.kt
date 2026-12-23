@@ -1,10 +1,16 @@
 package dev.tomasflopes.musicplayer.ui.settings.sync
 
+import dev.tomasflopes.musicplayer.core.model.ports.MusicRoot
+import dev.tomasflopes.musicplayer.core.sync.InMemoryLibraryWriter
+import dev.tomasflopes.musicplayer.core.sync.LastRun
+import dev.tomasflopes.musicplayer.core.sync.LibraryWriter
 import dev.tomasflopes.musicplayer.core.sync.ReportKind
 import dev.tomasflopes.musicplayer.core.sync.StartResult
 import dev.tomasflopes.musicplayer.core.sync.SyncReport
 import dev.tomasflopes.musicplayer.core.sync.SyncSettings
 import dev.tomasflopes.musicplayer.core.sync.SyncStatus
+import dev.tomasflopes.musicplayer.core.sync.WriteAccess
+import dev.tomasflopes.musicplayer.fakes.FakeSettingsRepository
 import dev.tomasflopes.musicplayer.fakes.FakeSyncController
 import dev.tomasflopes.musicplayer.fakes.FakeSyncSettingsStore
 import dev.tomasflopes.musicplayer.fakes.FakeSyncTokenStore
@@ -30,6 +36,26 @@ class LibrarySyncViewModelTest {
     private val settings = FakeSyncSettingsStore(SyncSettings(enabled = true))
     private val tokens = FakeSyncTokenStore()
     private val controller = FakeSyncController()
+    private val saved = MusicRoot("content://tree/music", "external_primary", "Music/")
+    private val library = FakeSettingsRepository().apply { root.value = saved }
+    private var access: WriteAccess = WriteAccess.NeedsWriteGrant(saved.treeUri)
+    private var held = false
+    private val taken = mutableListOf<String>()
+    private var tailscale = true
+    private val writer =
+        object : LibraryWriter by InMemoryLibraryWriter() {
+            override suspend fun access() = access
+        }
+
+    /** As Android does: a grant is kept only when it holds one, from before or from the picker. */
+    private val grant =
+        WriteGrant { uri ->
+            if (held) {
+                taken += uri
+                access = WriteAccess.Ready
+            }
+            held
+        }
 
     @BeforeEach
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -38,7 +64,16 @@ class LibrarySyncViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.viewModel(): LibrarySyncViewModel {
-        val model = LibrarySyncViewModel(settings, tokens, controller, Clock.systemUTC())
+        val model =
+            LibrarySyncViewModel(
+                settings,
+                tokens,
+                controller,
+                Clock.systemUTC(),
+                writer,
+                library,
+                grant,
+            ) { tailscale }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.state.collect {} }
         return model
     }
@@ -97,6 +132,71 @@ class LibrarySyncViewModelTest {
             model.setEnabled(true)
             assertEquals("https://mini", model.ui().address)
             assertFalse(model.ui().wifiOnly)
+        }
+
+    @Test
+    fun `a grant Android still holds needs no picker`() =
+        runTest {
+            val model = viewModel()
+            model.checkAccess()
+            assertTrue(model.ui().needsWriteGrant)
+            held = true
+            model.allowWrite { error("no picker") }
+            assertFalse(model.ui().needsWriteGrant)
+            assertEquals("Write access allowed. Tap Sync now.", model.ui().notice)
+        }
+
+    @Test
+    fun `the picker opens at the saved folder and takes only that one`() =
+        runTest {
+            val model = viewModel()
+            model.checkAccess()
+            var opened: String? = null
+            model.allowWrite { opened = it }
+            assertEquals(saved.treeUri, opened)
+            held = true
+            model.folderPicked(null)
+            assertNull(model.ui().notice)
+            model.folderPicked("content://tree/other")
+            assertEquals("That is a different folder. Choose Internal storage/Music.", model.ui().notice)
+            assertTrue(taken.isEmpty())
+            assertTrue(model.ui().needsWriteGrant)
+            model.folderPicked(saved.treeUri)
+            assertEquals(listOf(saved.treeUri), taken)
+            assertFalse(model.ui().needsWriteGrant)
+            assertEquals("Write access allowed. Tap Sync now.", model.ui().notice)
+            assertEquals(saved, library.root.value)
+        }
+
+    @Test
+    fun `access is checked again after a run`() =
+        runTest {
+            val model = viewModel()
+            model.checkAccess()
+            access = WriteAccess.Ready
+            controller.status.value = SyncStatus(last = LastRun(1, SyncReport(ReportKind.COMPLETED)))
+            assertFalse(model.ui().needsWriteGrant)
+        }
+
+    @Test
+    fun `the answer carries the key that was shown`() =
+        runTest {
+            val model = viewModel()
+            model.answer(QuestionUi("t", "x", "b", "shown", allowsShrink = false))
+            model.answer(QuestionUi("t", "x", "b", "shrunk", allowsShrink = true))
+            assertEquals(listOf("shown"), controller.confirmed)
+            assertEquals(listOf("shrunk"), controller.shrinkAllowed)
+        }
+
+    @Test
+    fun `a missing Tailscale is said`() =
+        runTest {
+            val model = viewModel()
+            model.openTailscale()
+            assertNull(model.ui().notice)
+            tailscale = false
+            model.openTailscale()
+            assertEquals("Tailscale isn't installed on this phone.", model.ui().notice)
         }
 
     @Test
