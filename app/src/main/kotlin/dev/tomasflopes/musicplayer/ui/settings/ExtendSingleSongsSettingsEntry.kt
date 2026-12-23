@@ -28,7 +28,7 @@ class ExtendSingleSongsSettingsEntry
         override val order = ORDER
 
         @Composable
-        override fun Content() {
+        override fun Content(onNavigate: (String) -> Unit) {
             val viewModel: ExtendSingleSongsSettingsViewModel = hiltViewModel()
             val enabled by viewModel.enabled.collectAsStateWithLifecycle()
             Row(

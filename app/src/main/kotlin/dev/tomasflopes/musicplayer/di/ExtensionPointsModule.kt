@@ -21,6 +21,7 @@ import dev.tomasflopes.musicplayer.ui.settings.CrossfadeSettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.ExtendSingleSongsSettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.analysis.AnalysisImportSettingsEntry
+import dev.tomasflopes.musicplayer.ui.settings.sync.LibrarySyncSettingsEntry
 
 /**
  * Where the extension points get their implementations: one `@IntoSet` line per new Home section or dynamic list
@@ -66,6 +67,11 @@ abstract class ExtensionPointsModule {
     @Binds
     @IntoSet
     abstract fun analysisImportEntry(entry: AnalysisImportSettingsEntry): SettingsEntry
+
+    /** Library sync: one row that opens its own screen (ADR 0135). */
+    @Binds
+    @IntoSet
+    abstract fun librarySyncEntry(entry: LibrarySyncSettingsEntry): SettingsEntry
 
     @Binds
     @IntoSet

@@ -30,6 +30,7 @@ import dev.tomasflopes.musicplayer.ui.home.isRunning
 fun SettingsScreen(
     onBack: () -> Unit,
     onPickFolder: () -> Unit,
+    onNavigate: (String) -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -45,7 +46,7 @@ fun SettingsScreen(
         SettingRow("Recently added window", daysLabel(state.recentlyAdded.days), { pickerOpen = true })
         SectionHeader("Artists")
         SettingRow("Artist photos from the internet", artistPhotoLabel(state.artistPhotos), { photosOpen = true })
-        viewModel.entries.forEach { entry -> key(entry.id) { entry.Content() } }
+        viewModel.entries.forEach { entry -> key(entry.id) { entry.Content(onNavigate) } }
     }
 
     if (photosOpen) {

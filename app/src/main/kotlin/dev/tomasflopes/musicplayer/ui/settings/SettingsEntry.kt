@@ -13,6 +13,7 @@ interface SettingsEntry {
     /** Position below the built-in rows; lower comes first, ties are broken by [id]. */
     val order: Int
 
+    /** [onNavigate] opens a route of the app's navigation graph; most entries ignore it. */
     @Composable
-    fun Content()
+    fun Content(onNavigate: (String) -> Unit)
 }

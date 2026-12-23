@@ -8,6 +8,7 @@ import dev.tomasflopes.musicplayer.core.sync.Manifest
 import dev.tomasflopes.musicplayer.core.sync.ManifestCodec
 import dev.tomasflopes.musicplayer.core.sync.ManifestFormatException
 import dev.tomasflopes.musicplayer.core.sync.ServerAddress
+import dev.tomasflopes.musicplayer.core.sync.ServerUrl
 import dev.tomasflopes.musicplayer.core.sync.SongBody
 import dev.tomasflopes.musicplayer.core.sync.SourceFailure
 import dev.tomasflopes.musicplayer.core.sync.SourceResult
@@ -34,7 +35,9 @@ class HttpLibrarySource(
     private val base = address.baseUrl.toHttpUrl()
 
     init {
-        require(base.isHttps || isLoopback(base.host)) { "Plain http is allowed only to a loopback host; use https" }
+        require(
+            base.isHttps || ServerUrl.isLoopback(base.host),
+        ) { "Plain http is allowed only to a loopback host; use https" }
     }
 
     /** Never follows a redirect, whatever the caller's client does (ADR 0127). */
@@ -178,10 +181,7 @@ class HttpLibrarySource(
             failed(SourceFailure.Interrupted(e.message.orEmpty()))
         }
 
-    private fun isLoopback(host: String) = host == "localhost" || host == "::1" || LOOPBACK_V4.matches(host)
-
     private companion object {
-        val LOOPBACK_V4 = Regex("127(\\.\\d{1,3}){3}")
         const val MANIFEST_TIMEOUT_S = 15L
         const val OK = 200
         const val PARTIAL = 206
