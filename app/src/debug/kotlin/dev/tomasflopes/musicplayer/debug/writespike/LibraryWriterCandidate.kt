@@ -6,6 +6,7 @@ import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.core.sync.LibraryWriter
 import dev.tomasflopes.musicplayer.core.sync.Manifest
 import dev.tomasflopes.musicplayer.core.sync.ManifestFile
+import dev.tomasflopes.musicplayer.core.sync.PartialJournal
 import dev.tomasflopes.musicplayer.core.sync.PartialRecovery
 import dev.tomasflopes.musicplayer.core.sync.RecoveryStep
 import dev.tomasflopes.musicplayer.core.sync.WriteAccess
@@ -16,6 +17,7 @@ import kotlinx.coroutines.runBlocking
 class LibraryWriterCandidate(
     resolver: ContentResolver,
     settings: SettingsRepository,
+    journal: PartialJournal,
     private val stamp: () -> Long = System::currentTimeMillis,
 ) : RecoverableCandidate {
     override val id = "library-writer"
@@ -23,7 +25,7 @@ class LibraryWriterCandidate(
     /** Set only while a [replaceStopping] runs; the writer calls it between its delete and its rename. */
     private var between: suspend () -> Unit = {}
     private val writer: LibraryWriter =
-        SafLibraryWriter(resolver, settings, SpikeFolder.NAME, beforeRename = { between() })
+        SafLibraryWriter(resolver, settings, journal, SpikeFolder.NAME, beforeRename = { between() })
 
     override fun access(): AccessState =
         when (runBlocking { writer.access() }) {

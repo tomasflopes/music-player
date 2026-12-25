@@ -66,6 +66,16 @@ interface SyncMetaStore {
     suspend fun profilesEtag(): String?
 
     suspend fun setProfilesEtag(etag: String?)
+
+    /** The `treeUri` of the music folder the sync records belong to (ADR 0137). */
+    suspend fun syncedRoot(): String?
+
+    suspend fun setSyncedRoot(root: String)
+}
+
+/** The `treeUri` of the music folder picked now. */
+fun interface CurrentMusicRoot {
+    suspend fun treeUri(): String?
 }
 
 fun interface FreeSpace {

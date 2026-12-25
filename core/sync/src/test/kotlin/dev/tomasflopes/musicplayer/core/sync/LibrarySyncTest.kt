@@ -133,12 +133,20 @@ class LibrarySyncTest {
             }
         }
     private var etag: String? = null
+    private var currentRoot = "tree:A"
+    private var syncedRoot: String? = "tree:A"
     private val meta =
         object : SyncMetaStore {
             override suspend fun profilesEtag() = etag
 
             override suspend fun setProfilesEtag(etag: String?) {
                 this@LibrarySyncTest.etag = etag
+            }
+
+            override suspend fun syncedRoot() = this@LibrarySyncTest.syncedRoot
+
+            override suspend fun setSyncedRoot(root: String) {
+                this@LibrarySyncTest.syncedRoot = root
             }
         }
     private val inventory =
@@ -172,6 +180,7 @@ class LibrarySyncTest {
             staging,
             meta,
             { free },
+            { currentRoot },
             { 1000L },
         )
 
@@ -525,5 +534,59 @@ class LibrarySyncTest {
         run(progress = { seen += it })
         assertTrue(seen.none { it.bytesTotal > 0 && it.bytesDone > it.bytesTotal })
         assertEquals(seen.last().bytesTotal, seen.last().bytesDone)
+    }
+
+    private fun syncedInA() {
+        serve("A/a.mp3")
+        onPhone("A/a.mp3", bytes(3000))
+        store.rows["A/old.mp3"] = SyncRecord("A/old.mp3", 1, 1, 1, 1, true, true)
+        reviews.kept += "mine.mp3"
+        log.clear()
+    }
+
+    @Test
+    fun `the same music folder asks nothing`() {
+        syncedInA()
+        assertTrue(run() is SyncOutcome.Completed)
+    }
+
+    @Test
+    fun `another music folder asks like a first sync and keeps the old rows until confirmed`() {
+        syncedInA()
+        currentRoot = "tree:B"
+        val ask = run() as SyncOutcome.NeedsConfirmation
+        assertEquals(setOf(ConfirmReason.FIRST_SYNC), ask.reasons)
+        assertEquals(0, ask.summary.kept)
+        assertEquals(setOf("A/old.mp3"), store.rows.keys)
+        assertEquals(setOf("mine.mp3"), reviews.kept)
+        assertEquals("tree:A", syncedRoot)
+
+        assertTrue(run(confirmed()) is SyncOutcome.Completed)
+        assertEquals(setOf("A/a.mp3"), store.rows.keys)
+        assertEquals(emptySet<String>(), reviews.kept)
+        assertEquals("tree:B", syncedRoot)
+        assertTrue(run() is SyncOutcome.Completed)
+
+        currentRoot = "tree:A"
+        assertTrue(run() is SyncOutcome.NeedsConfirmation)
+    }
+
+    @Test
+    fun `records without a synced folder ask, and a first sync sets it`() {
+        syncedInA()
+        syncedRoot = null
+        assertTrue(run() is SyncOutcome.NeedsConfirmation)
+        run(confirmed())
+        assertEquals("tree:A", syncedRoot)
+    }
+
+    @Test
+    fun `a partial recovered in another folder records nothing before the confirmation`() {
+        serve("A/a.mp3")
+        store.rows["A/old.mp3"] = SyncRecord("A/old.mp3", 1, 1, 1, 1, true, true)
+        currentRoot = "tree:B"
+        runBlocking { disk.inner.writePartial("A/a.mp3", 5_000, false) { it.write(bytes(3000)) } }
+        assertTrue(run() is SyncOutcome.NeedsConfirmation)
+        assertEquals(setOf("A/old.mp3"), store.rows.keys)
     }
 }

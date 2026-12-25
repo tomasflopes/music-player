@@ -13,12 +13,14 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
+import dev.tomasflopes.musicplayer.core.sync.CurrentMusicRoot
 import dev.tomasflopes.musicplayer.core.sync.FreeSpace
 import dev.tomasflopes.musicplayer.core.sync.LibraryRefresh
 import dev.tomasflopes.musicplayer.core.sync.LibrarySync
 import dev.tomasflopes.musicplayer.core.sync.LibraryWriter
 import dev.tomasflopes.musicplayer.core.sync.MediaIndexer
 import dev.tomasflopes.musicplayer.core.sync.NetworkCheck
+import dev.tomasflopes.musicplayer.core.sync.PartialJournal
 import dev.tomasflopes.musicplayer.core.sync.PhoneInventory
 import dev.tomasflopes.musicplayer.core.sync.PhoneSongRemover
 import dev.tomasflopes.musicplayer.core.sync.ProfileStaging
@@ -39,6 +41,7 @@ import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 import dev.tomasflopes.musicplayer.data.scan.WorkManagerScanController
 import dev.tomasflopes.musicplayer.data.sync.AndroidMediaIndexer
 import dev.tomasflopes.musicplayer.data.sync.AndroidNetworkCheck
+import dev.tomasflopes.musicplayer.data.sync.DataStorePartialJournal
 import dev.tomasflopes.musicplayer.data.sync.DataStoreSyncMetaStore
 import dev.tomasflopes.musicplayer.data.sync.DataStoreSyncSettingsStore
 import dev.tomasflopes.musicplayer.data.sync.DataStoreSyncStatusStore
@@ -53,17 +56,29 @@ import dev.tomasflopes.musicplayer.data.sync.StatFsFreeSpace
 import dev.tomasflopes.musicplayer.data.sync.SyncPreferences
 import dev.tomasflopes.musicplayer.data.sync.WorkManagerLibraryRefresh
 import dev.tomasflopes.musicplayer.data.sync.WorkManagerSyncController
+import kotlinx.coroutines.flow.first
 import javax.inject.Singleton
 
 /** Phone side of sync (ADRs 0121, 0123). The Library sync screen in `:app` uses the controller, stores and writer. */
 @Module
 @InstallIn(SingletonComponent::class)
+@Suppress("TooManyFunctions")
 object SyncDataModule {
     @Provides
     fun libraryWriter(
         @ApplicationContext context: Context,
         settings: SettingsRepository,
-    ): LibraryWriter = SafLibraryWriter(context.contentResolver, settings)
+        journal: PartialJournal,
+    ): LibraryWriter = SafLibraryWriter(context.contentResolver, settings, journal)
+
+    @Provides
+    fun partialJournal(
+        @SyncPreferences store: DataStore<Preferences>,
+    ): PartialJournal = DataStorePartialJournal(store)
+
+    @Provides
+    fun currentMusicRoot(settings: SettingsRepository): CurrentMusicRoot =
+        CurrentMusicRoot { settings.musicRoot.first()?.treeUri }
 
     @Provides
     fun phoneInventory(
@@ -165,6 +180,7 @@ object SyncDataModule {
         staging: ProfileStaging,
         meta: SyncMetaStore,
         freeSpace: FreeSpace,
+        musicRoot: CurrentMusicRoot,
     ): LibrarySync =
         LibrarySync(
             writer,
@@ -179,6 +195,7 @@ object SyncDataModule {
             staging,
             meta,
             freeSpace,
+            musicRoot,
             System::currentTimeMillis,
         )
 

@@ -5,6 +5,7 @@ import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.core.sync.LibraryWriterContract
+import dev.tomasflopes.musicplayer.core.sync.PartialJournal
 import dev.tomasflopes.musicplayer.core.sync.WriterHarness
 import dev.tomasflopes.musicplayer.data.sync.SafLibraryWriter
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +21,7 @@ class WriterContractRunner
         @ApplicationContext context: Context,
         private val settings: SettingsRepository,
         private val filler: SafFiller,
+        private val journal: PartialJournal,
     ) {
         private val resolver: ContentResolver = context.contentResolver
 
@@ -30,6 +32,7 @@ class WriterContractRunner
                     SafLibraryWriter(
                         resolver,
                         settings,
+                        journal,
                         "${SpikeFolder.NAME}/contract",
                         onListing = { queries.incrementAndGet() },
                     )

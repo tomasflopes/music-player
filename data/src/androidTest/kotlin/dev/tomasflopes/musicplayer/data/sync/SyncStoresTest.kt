@@ -9,6 +9,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.tomasflopes.musicplayer.core.sync.ConfirmReason
 import dev.tomasflopes.musicplayer.core.sync.LastRun
+import dev.tomasflopes.musicplayer.core.sync.PartialEntry
+import dev.tomasflopes.musicplayer.core.sync.PartialJournalContract
 import dev.tomasflopes.musicplayer.core.sync.PendingDecision
 import dev.tomasflopes.musicplayer.core.sync.PlanSummary
 import dev.tomasflopes.musicplayer.core.sync.ReportKind
@@ -132,5 +134,27 @@ class SyncStoresTest {
             assertEquals("\"e1\"", meta.profilesEtag())
             meta.setProfilesEtag(null)
             assertNull(meta.profilesEtag())
+        }
+
+    @Test
+    fun metaStoreKeepsTheSyncedRoot() =
+        runBlocking {
+            val meta = DataStoreSyncMetaStore(store)
+            assertNull(meta.syncedRoot())
+            meta.setSyncedRoot("content://tree/a")
+            assertEquals("content://tree/a", meta.syncedRoot())
+        }
+
+    @Test
+    fun partialJournalKeepsTheContract() = runBlocking { PartialJournalContract.check(DataStorePartialJournal(store)) }
+
+    @Test
+    fun partialJournalDropsAnUnreadableEntry() =
+        runBlocking {
+            store.edit { it[PARTIALS] = setOf("not json", """{"root":"a/"}""") }
+            val journal = DataStorePartialJournal(store)
+            assertEquals(emptyList<PartialEntry>(), journal.all("a/"))
+            journal.add("a/", "x.mp3", 1)
+            assertEquals(listOf(PartialEntry("x.mp3", 1)), journal.all("a/"))
         }
 }

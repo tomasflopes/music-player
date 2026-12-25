@@ -5,7 +5,10 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import dev.tomasflopes.musicplayer.core.sync.LastRun
+import dev.tomasflopes.musicplayer.core.sync.PartialEntry
+import dev.tomasflopes.musicplayer.core.sync.PartialJournal
 import dev.tomasflopes.musicplayer.core.sync.PendingDecision
 import dev.tomasflopes.musicplayer.core.sync.SyncMetaStore
 import dev.tomasflopes.musicplayer.core.sync.SyncReportCodec
@@ -16,6 +19,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import org.json.JSONException
+import org.json.JSONObject
 import javax.inject.Qualifier
 
 /** The `sync` DataStore file: sync keeps its state out of `settings`. */
@@ -29,6 +34,8 @@ internal val SYNC_WIFI_ONLY = booleanPreferencesKey("sync_wifi_only")
 internal val PROFILES_ETAG = stringPreferencesKey("profiles_etag")
 internal val LAST_RUN = stringPreferencesKey("last_run")
 internal val PENDING = stringPreferencesKey("pending")
+internal val SYNCED_ROOT = stringPreferencesKey("synced_root")
+internal val PARTIALS = stringSetPreferencesKey("partials")
 
 class DataStoreSyncSettingsStore(
     private val store: DataStore<Preferences>,
@@ -67,6 +74,58 @@ class DataStoreSyncMetaStore(
     override suspend fun setProfilesEtag(etag: String?) {
         store.edit { if (etag == null) it.remove(PROFILES_ETAG) else it[PROFILES_ETAG] = etag }
     }
+
+    override suspend fun syncedRoot(): String? = store.data.first()[SYNCED_ROOT]
+
+    override suspend fun setSyncedRoot(root: String) {
+        store.edit { it[SYNCED_ROOT] = root }
+    }
+}
+
+/** One JSON object per partial in a string set (ADR 0136). An unreadable entry is dropped. */
+class DataStorePartialJournal(
+    private val store: DataStore<Preferences>,
+) : PartialJournal {
+    override suspend fun all(root: String): List<PartialEntry> =
+        store.data
+            .first()[PARTIALS]
+            .orEmpty()
+            .mapNotNull(::decode)
+            .filter { it.first == root }
+            .map { it.second }
+
+    override suspend fun add(
+        root: String,
+        path: String,
+        version: Long,
+    ) = change { it + (root to PartialEntry(path, version)) }
+
+    override suspend fun remove(
+        root: String,
+        path: String,
+        version: Long,
+    ) = change { it - (root to PartialEntry(path, version)) }
+
+    private suspend fun change(edit: (Set<Pair<String, PartialEntry>>) -> Set<Pair<String, PartialEntry>>) {
+        store.edit { prefs ->
+            val now = prefs[PARTIALS].orEmpty().mapNotNullTo(LinkedHashSet(), ::decode)
+            prefs[PARTIALS] = edit(now).mapTo(LinkedHashSet(), ::encode)
+        }
+    }
+
+    private fun encode(entry: Pair<String, PartialEntry>): String =
+        JSONObject()
+            .put("root", entry.first)
+            .put("path", entry.second.path)
+            .put("version", entry.second.version)
+            .toString()
+
+    private fun decode(text: String): Pair<String, PartialEntry>? =
+        try {
+            JSONObject(text).let { it.getString("root") to PartialEntry(it.getString("path"), it.getLong("version")) }
+        } catch (ignored: JSONException) {
+            null
+        }
 }
 
 /** The last run and the pending decision, as JSON from [SyncReportCodec]. Unreadable text reads as none. */

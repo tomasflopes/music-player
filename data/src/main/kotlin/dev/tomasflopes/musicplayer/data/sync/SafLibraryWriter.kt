@@ -8,9 +8,11 @@ import android.provider.DocumentsContract.Document
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.core.sync.LibraryWriter
 import dev.tomasflopes.musicplayer.core.sync.PartialFile
+import dev.tomasflopes.musicplayer.core.sync.PartialJournal
 import dev.tomasflopes.musicplayer.core.sync.SyncPaths
 import dev.tomasflopes.musicplayer.core.sync.WriteAccess
 import dev.tomasflopes.musicplayer.core.sync.WriteRefusedException
+import dev.tomasflopes.musicplayer.core.sync.partials
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -29,12 +31,13 @@ data class StoredFile(
  * [LibraryWriter] over the persisted write grant on the picked music folder (ADR 0121), with `DocumentsContract`
  * only. [base] is an optional sub-folder of the tree where everything happens (used by the debug screen);
  * [beforeRename] is a test seam that runs inside [commit] between the delete and the rename; [onListing] is one that
- * runs for every query of a folder's children. Documents are found by id; a folder is listed only by [listing],
- * [clear] and the debug screen.
+ * runs for every query of a folder's children. Documents are found by id, partials through [journal]; a folder is
+ * listed only by [listing], [clear] and the debug screen.
  */
 class SafLibraryWriter(
     private val resolver: ContentResolver,
     private val settings: SettingsRepository,
+    private val journal: PartialJournal,
     private val base: String = "",
     private val beforeRename: suspend () -> Unit = {},
     private val onListing: () -> Unit = {},
@@ -74,6 +77,8 @@ class SafLibraryWriter(
         SyncPaths.check(path)
         withContext(Dispatchers.IO) {
             val scope = scope()
+            // Before the file exists, so no partial can be on disk without an entry.
+            journal.add(prefix(scope), path, version)
             val dir = resolveDir(scope, path.split('/').dropLast(1), create = true)!!
             val name = SyncPaths.partialName(path.substringAfterLast('/'), version)
             val old = find(scope, dir, name)
@@ -119,6 +124,7 @@ class SafLibraryWriter(
             val renamed = DocumentsContract.renameDocument(resolver, uriOf(scope, partial.id), name)
             val final = displayName(renamed ?: uriOf(scope, partial.id))
             if (final != name) refuse(path, "stored as '$final', asked for '$name'")
+            journal.remove(prefix(scope), path, version)
         }
     }
 
@@ -132,6 +138,7 @@ class SafLibraryWriter(
             val dir = resolveDir(scope, path.split('/').dropLast(1), create = false)
             val name = SyncPaths.partialName(path.substringAfterLast('/'), version)
             dir?.let { find(scope, it, name) }?.let { remove(scope, it.id) }
+            journal.remove(prefix(scope), path, version)
         }
     }
 
@@ -145,8 +152,12 @@ class SafLibraryWriter(
     }
 
     override suspend fun partials(): List<PartialFile> =
-        listing().mapNotNull { file ->
-            SyncPaths.parsePartial(file.path)?.let { (path, version) -> PartialFile(path, version, file.size) }
+        withContext(Dispatchers.IO) {
+            val scope = scope()
+            val prefix = prefix(scope)
+            journal.partials(prefix, rootReadable = { lookup(scope, scope.treeId) != null }) { partial ->
+                lookup(scope, prefix + partial)?.takeUnless { it.isDir }?.size
+            }
         }
 
     /** Every file under the writer's folder, partials included. For tests and the debug screen. */
@@ -173,8 +184,11 @@ class SafLibraryWriter(
         require(base.isNotEmpty()) { "clear needs a base folder" }
         withContext(Dispatchers.IO) {
             val scope = scope()
-            val root = resolveDir(scope, emptyList(), create = false) ?: return@withContext
-            children(scope, root).forEach { remove(scope, it.id) }
+            resolveDir(scope, emptyList(), create = false)?.let { root ->
+                children(scope, root).forEach { remove(scope, it.id) }
+            }
+            val prefix = prefix(scope)
+            journal.all(prefix).forEach { journal.remove(prefix, it.path, it.version) }
         }
     }
 

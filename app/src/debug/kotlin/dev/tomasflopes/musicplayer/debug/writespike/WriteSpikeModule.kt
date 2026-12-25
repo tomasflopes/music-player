@@ -8,6 +8,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
+import dev.tomasflopes.musicplayer.core.sync.PartialJournal
 
 /** The candidates of the write spike (debug builds only). */
 @Module
@@ -22,5 +23,6 @@ object WriteSpikeModule {
     fun libraryWriter(
         @ApplicationContext context: Context,
         settings: SettingsRepository,
-    ): WriteCandidate = LibraryWriterCandidate(context.contentResolver, settings)
+        journal: PartialJournal,
+    ): WriteCandidate = LibraryWriterCandidate(context.contentResolver, settings, journal)
 }

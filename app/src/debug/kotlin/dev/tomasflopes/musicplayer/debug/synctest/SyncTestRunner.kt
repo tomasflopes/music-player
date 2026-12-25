@@ -12,6 +12,7 @@ import dev.tomasflopes.musicplayer.core.sync.LibrarySourceFactory
 import dev.tomasflopes.musicplayer.core.sync.Manifest
 import dev.tomasflopes.musicplayer.core.sync.ManifestCodec
 import dev.tomasflopes.musicplayer.core.sync.ManifestFile
+import dev.tomasflopes.musicplayer.core.sync.PartialJournal
 import dev.tomasflopes.musicplayer.core.sync.PartialRecovery
 import dev.tomasflopes.musicplayer.core.sync.PhoneSongRemover
 import dev.tomasflopes.musicplayer.core.sync.RecoveryStep
@@ -53,12 +54,13 @@ class SyncTestRunner
     constructor(
         @ApplicationContext private val context: Context,
         settings: SettingsRepository,
+        journal: PartialJournal,
         private val sources: LibrarySourceFactory,
         private val rows: MediaRows,
         private val disk: SafSpikeDisk,
         private val files: SyncFiles,
     ) {
-        private val writer = SafLibraryWriter(context.contentResolver, settings, SpikeFolder.NAME)
+        private val writer = SafLibraryWriter(context.contentResolver, settings, journal, SpikeFolder.NAME)
         private val indexer = AndroidMediaIndexer(context, settings, SpikeFolder.NAME)
         private val remover = PhoneSongRemover(writer, indexer)
         private var fakeLibrary: FakeLibrary? = null

@@ -23,6 +23,7 @@ class LibrarySync(
     private val staging: ProfileStaging,
     private val meta: SyncMetaStore,
     private val freeSpace: FreeSpace,
+    private val musicRoot: CurrentMusicRoot,
     private val now: () -> Long,
 ) {
     suspend fun run(
@@ -67,6 +68,10 @@ class LibrarySync(
         var total = 0
         var bytesDone = 0L
         var bytesTotal = 0L
+        var root: String? = null
+
+        /** The records belong to another music folder (ADR 0137): until confirmed they are neither used nor touched. */
+        var otherRoot = false
 
         suspend fun execute(): SyncOutcome =
             try {
@@ -83,23 +88,15 @@ class LibrarySync(
 
         private suspend fun proceed(): SyncOutcome {
             store.all().forEach { known[fold(it.path)] = it }
+            root = musicRoot.treeUri()
+            val synced = meta.syncedRoot()
+            otherRoot = root != synced && (synced != null || known.isNotEmpty())
             emit(SyncPhase.RECOVERING)
             recover()?.let { return stop(it) }
 
             emit(SyncPhase.PLANNING)
             val plan =
-                when (
-                    val d =
-                        planner.plan(
-                            SyncInput(
-                                manifest = manifest,
-                                local = inventory.list(),
-                                synced = known.values.map { SyncedFile(it.path, it.size, it.modifiedMs) },
-                                kept = reviews.kept(),
-                                allowShrink = request.allowShrinkFor == key,
-                            ),
-                        )
-                ) {
+                when (val d = decide()) {
                     is SyncDecision.Refused ->
                         return stop(StopReason.Refused(d.reason, d.published, d.lastSynced, key))
                     is SyncDecision.Plan -> d
@@ -114,13 +111,8 @@ class LibrarySync(
                     bytesToFetch = plan.bytesToFetch,
                 )
             if (plan.needsConfirmation && request.confirmedManifest != key) {
-                val reasons =
-                    buildSet {
-                        if (known.isEmpty()) add(ConfirmReason.FIRST_SYNC)
-                        if (plan.replaces.size > config.confirmReplacesAbove) add(ConfirmReason.MANY_REPLACES)
-                    }
                 finishWrites()
-                return SyncOutcome.NeedsConfirmation(summary, reasons, key, request.allowShrinkFor == key)
+                return SyncOutcome.NeedsConfirmation(summary, reasons(plan), key, request.allowShrinkFor == key)
             }
             val available = freeSpace.bytesAvailable()
             val needed = plan.bytesToFetch + config.spareBytes
@@ -136,6 +128,29 @@ class LibrarySync(
             if (profilesChanged) importProfiles(profilesEtag)
             return SyncOutcome.Completed(summary, tally)
         }
+
+        /** Another music folder's records and kept songs say nothing about this one. */
+        private suspend fun decide(): SyncDecision =
+            planner.plan(
+                SyncInput(
+                    manifest = manifest,
+                    local = inventory.list(),
+                    synced =
+                        if (otherRoot) {
+                            emptyList()
+                        } else {
+                            known.values.map { SyncedFile(it.path, it.size, it.modifiedMs) }
+                        },
+                    kept = if (otherRoot) emptySet() else reviews.kept(),
+                    allowShrink = request.allowShrinkFor == key,
+                ),
+            )
+
+        private fun reasons(plan: SyncDecision.Plan) =
+            buildSet {
+                if (otherRoot || known.isEmpty()) add(ConfirmReason.FIRST_SYNC)
+                if (plan.replaces.size > config.confirmReplacesAbove) add(ConfirmReason.MANY_REPLACES)
+            }
 
         private suspend fun stop(reason: StopReason): SyncOutcome {
             finishWrites()
@@ -171,6 +186,12 @@ class LibrarySync(
         }
 
         private suspend fun bookkeep(plan: SyncDecision.Plan) {
+            if (otherRoot) {
+                reviews.forget((reviews.kept() + reviews.pending()).toList())
+                store.forget(known.values.map { it.path })
+                known.clear()
+                otherRoot = false
+            }
             reviews.replacePending(plan.phoneOnly.map { it.path }, now())
             reviews.forget(plan.staleKept)
             store.forget(plan.forget)
@@ -193,6 +214,8 @@ class LibrarySync(
             store.forget(respelled(records))
             store.record(records)
             records.forEach { known[fold(it.path)] = it }
+            // Last: a crash before this asks again.
+            root?.let { meta.setSyncedRoot(it) }
         }
 
         private suspend fun downloadAll(plan: SyncDecision.Plan): StopReason? {
@@ -221,7 +244,8 @@ class LibrarySync(
                     committed++
                     // Recovered partials are not in the plan's bytesToFetch, so they don't count towards it.
                     if (kind != Kind.RECOVER) bytesDone += file.size
-                    record(file, kind)
+                    // Nothing is recorded for a new folder before its confirmation.
+                    if (!otherRoot) record(file, kind)
                 }
                 Changed -> tally = tally.copy(changed = tally.changed + file.path)
                 is DownloadOutcome.Refused ->

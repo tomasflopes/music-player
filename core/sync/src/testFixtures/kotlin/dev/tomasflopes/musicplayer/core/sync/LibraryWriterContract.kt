@@ -182,6 +182,17 @@ object LibraryWriterContract {
                     added == 0 && replaced == 0,
                 ) { "with $LARGE_FOLDER other files: $added queries to add, $replaced to replace" }
             },
+            WriterCheck("partials asks for no folder's children") {
+                val h = factory.create()
+                h.put("d/a.mp3", "old")
+                h.fill("d", LARGE_FOLDER)
+                runBlocking { h.writer.writePartial("d/new.mp3", 1, false) { it.write(b("ab")) } }
+                val before = h.childrenQueries()
+                val found = runBlocking { h.writer.partials() }
+                val queries = h.childrenQueries() - before
+                check(found == listOf(PartialFile("d/new.mp3", 1, 2))) { "got $found" }
+                check(queries == 0) { "$queries children queries" }
+            },
             WriterCheck("odd names round trip exactly") {
                 val h = factory.create()
                 val names =

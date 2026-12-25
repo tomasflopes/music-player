@@ -164,6 +164,10 @@ class SyncWorkerTest {
                 override suspend fun profilesEtag(): String? = null
 
                 override suspend fun setProfilesEtag(etag: String?) = Unit
+
+                override suspend fun syncedRoot(): String? = null
+
+                override suspend fun setSyncedRoot(root: String) = Unit
             }
         val engine =
             LibrarySync(
@@ -179,6 +183,7 @@ class SyncWorkerTest {
                 staging,
                 meta,
                 { free },
+                { null },
                 { 1000L },
             )
         val factory =

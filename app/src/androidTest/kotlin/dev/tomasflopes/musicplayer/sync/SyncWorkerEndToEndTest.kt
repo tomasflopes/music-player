@@ -142,8 +142,13 @@ class SyncWorkerEndToEndTest {
                     override suspend fun profilesEtag(): String? = null
 
                     override suspend fun setProfilesEtag(etag: String?) = Unit
+
+                    override suspend fun syncedRoot(): String? = null
+
+                    override suspend fun setSyncedRoot(root: String) = Unit
                 },
                 { Long.MAX_VALUE },
+                { null },
                 { 1000L },
             )
         val settingsStore =

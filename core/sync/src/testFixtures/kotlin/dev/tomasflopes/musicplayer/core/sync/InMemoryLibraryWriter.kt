@@ -4,7 +4,13 @@ import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 
 /** A FAT-like folder: names ignore case, `?` becomes `_`, and a rename cannot overwrite. */
-class InMemoryLibraryWriter : LibraryWriter {
+class InMemoryLibraryWriter(
+    private val journal: PartialJournal = InMemoryPartialJournal(),
+) : LibraryWriter {
+    /** Test seams: inside [commit] between the delete and the rename, and an unreadable music root. */
+    var beforeRename: () -> Unit = {}
+    var rootReadable = true
+
     private val files = LinkedHashMap<String, ByteArray>()
     private val dirs = LinkedHashSet<String>()
 
@@ -49,6 +55,7 @@ class InMemoryLibraryWriter : LibraryWriter {
         SyncPaths.check(path)
         val partial = SyncPaths.partialPath(path, version)
         if (stored(partial) != partial) throw WriteRefusedException(path, "name not stored as asked: $path")
+        journal.add(ROOT, path, version)
         val at = place(partial, create = true)!!
         val key = findFile(at)
         val out = ByteArrayOutputStream()
@@ -80,8 +87,10 @@ class InMemoryLibraryWriter : LibraryWriter {
         val target = place(path, create = false)!!
         findFile(target)?.let { files.remove(it) }
         check(findFile(target) == null) { "rename cannot overwrite" }
+        beforeRename()
         files.remove(partialKey)
         files[target] = bytes
+        journal.remove(ROOT, path, version)
     }
 
     override suspend fun discardPartial(
@@ -90,6 +99,7 @@ class InMemoryLibraryWriter : LibraryWriter {
     ) {
         SyncPaths.check(path)
         place(SyncPaths.partialPath(path, version), create = false)?.let(::findFile)?.let { files.remove(it) }
+        journal.remove(ROOT, path, version)
     }
 
     override suspend fun delete(path: String) {
@@ -98,7 +108,9 @@ class InMemoryLibraryWriter : LibraryWriter {
     }
 
     override suspend fun partials(): List<PartialFile> =
-        files.mapNotNull { (p, b) ->
-            SyncPaths.parsePartial(p)?.let { (path, v) -> PartialFile(path, v, b.size.toLong()) }
-        }
+        journal.partials(ROOT, { rootReadable }) { p -> findFile(p)?.let { files.getValue(it).size.toLong() } }
+
+    companion object {
+        const val ROOT = "memory/"
+    }
 }
