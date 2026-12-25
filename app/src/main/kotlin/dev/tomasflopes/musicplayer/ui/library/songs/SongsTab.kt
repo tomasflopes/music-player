@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.ui.components.EmptyState
 import dev.tomasflopes.musicplayer.ui.components.SongMenuButton
 import dev.tomasflopes.musicplayer.ui.components.SongRow
@@ -19,7 +20,7 @@ import dev.tomasflopes.musicplayer.ui.selection.SelectionState
 fun SongsTab(viewModel: SongsViewModel = hiltViewModel()) {
     val songs by viewModel.songs.collectAsStateWithLifecycle()
     val list = songs
-    val selection = remember { SelectionState() }
+    val selection = remember { SelectionState<SongId>() }
     Column(Modifier.fillMaxSize()) {
         SelectionBar(selection, list?.items.orEmpty())
         when {

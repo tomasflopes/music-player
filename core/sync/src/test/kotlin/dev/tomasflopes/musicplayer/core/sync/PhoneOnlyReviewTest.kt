@@ -49,8 +49,17 @@ class PhoneOnlyReviewTest {
                 return IndexResult.Indexed
             }
         }
+    private var otherFolder = false
     private val review =
-        PhoneOnlyReview(writer, PhoneSongRemover(writer, indexer), reviews, synced, refresh) { status.first().running }
+        PhoneOnlyReview(
+            writer,
+            PhoneSongRemover(writer, indexer),
+            reviews,
+            synced,
+            refresh,
+            { status.first().running },
+            { otherFolder },
+        )
 
     private fun onPhone(vararg paths: String) =
         runBlocking {
@@ -86,6 +95,15 @@ class PhoneOnlyReviewTest {
         assertEquals(DeleteResult(blocked = DeleteBlock.NO_WRITE_ACCESS), delete("a.mp3"))
         assertEquals(setOf("a.mp3"), files())
         assertEquals(0, scans)
+    }
+
+    @Test
+    fun `a list made for another music folder deletes nothing`() {
+        onPhone("a.mp3")
+        otherFolder = true
+        assertEquals(DeleteResult(blocked = DeleteBlock.OTHER_FOLDER), delete("a.mp3"))
+        assertEquals(setOf("a.mp3"), files())
+        assertEquals(setOf("a.mp3"), pending())
     }
 
     @Test

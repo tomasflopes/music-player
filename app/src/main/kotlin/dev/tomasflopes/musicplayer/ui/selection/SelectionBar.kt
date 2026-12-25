@@ -36,7 +36,7 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
  */
 @Composable
 fun SelectionBar(
-    selection: SelectionState,
+    selection: SelectionState<SongId>,
     songs: List<Song>,
     modifier: Modifier = Modifier,
     onPlayNext: ((List<SongId>) -> Unit)? = null,
@@ -85,7 +85,7 @@ fun SelectionBar(
 }
 
 /** Hands the ticked songs of [songs] to [action], then ends the selection. */
-private fun SelectionState.finish(
+private fun SelectionState<SongId>.finish(
     songs: List<Song>,
     action: (List<SongId>) -> Unit,
 ) {

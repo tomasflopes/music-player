@@ -18,6 +18,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.Song
+import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.ui.components.AlbumHeader
 import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
@@ -57,7 +58,7 @@ private fun ReadyContent(
     ready: AlbumUiState.Ready,
     viewModel: AlbumViewModel,
 ) {
-    val selection = remember { SelectionState() }
+    val selection = remember { SelectionState<SongId>() }
     SelectionBar(selection, ready.songs)
     LazyColumn(Modifier.fillMaxSize()) {
         item(key = "header") { AlbumHeader(ready.album, ready.cover) }
@@ -94,7 +95,7 @@ private fun ReadyContent(
 private fun TrackRow(
     song: Song,
     viewModel: AlbumViewModel,
-    selection: SelectionState,
+    selection: SelectionState<SongId>,
     onClick: () -> Unit,
 ) {
     SongRow(

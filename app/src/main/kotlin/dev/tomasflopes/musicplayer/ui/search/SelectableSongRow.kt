@@ -2,6 +2,7 @@ package dev.tomasflopes.musicplayer.ui.search
 
 import androidx.compose.runtime.Composable
 import dev.tomasflopes.musicplayer.core.model.Song
+import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.ui.components.SongMenuButton
 import dev.tomasflopes.musicplayer.ui.components.SongRow
 import dev.tomasflopes.musicplayer.ui.selection.SelectionState
@@ -10,7 +11,7 @@ import dev.tomasflopes.musicplayer.ui.selection.SelectionState
 @Composable
 internal fun SelectableSongRow(
     song: Song,
-    selection: SelectionState,
+    selection: SelectionState<SongId>,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     onPlay: () -> Unit,

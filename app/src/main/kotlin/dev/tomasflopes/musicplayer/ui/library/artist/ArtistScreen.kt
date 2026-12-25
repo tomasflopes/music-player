@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.Song
+import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.radio.RadioViewModel
 import dev.tomasflopes.musicplayer.ui.components.AlbumRow
@@ -72,7 +73,7 @@ private fun ReadyContent(
 ) {
     var changingPhoto by rememberSaveable { mutableStateOf(false) }
     if (changingPhoto) ChangePhotoSheet(ready.artist, onDismiss = { changingPhoto = false })
-    val selection = remember { SelectionState() }
+    val selection = remember { SelectionState<SongId>() }
     SelectionBar(selection, ready.songs + ready.featuredOn)
     LazyColumn(Modifier.fillMaxSize()) {
         item(key = "photo") { ArtistPhotoHeader(ready.artist, onChangePhoto = { changingPhoto = true }) }
@@ -134,7 +135,7 @@ private fun StartArtistRadioButton(
 private fun SongEntryRow(
     song: Song,
     viewModel: ArtistViewModel,
-    selection: SelectionState,
+    selection: SelectionState<SongId>,
     onClick: () -> Unit,
 ) {
     SongRow(

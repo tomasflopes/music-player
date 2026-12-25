@@ -109,10 +109,18 @@ object SyncDataModule {
         synced: SyncedFileStore,
         refresh: LibraryRefresh,
         sync: SyncController,
+        meta: SyncMetaStore,
+        root: CurrentMusicRoot,
     ): PhoneOnlyReview =
-        PhoneOnlyReview(writer, PhoneSongRemover(writer, indexer), reviews, synced, refresh) {
-            sync.status.first().running
-        }
+        PhoneOnlyReview(
+            writer,
+            PhoneSongRemover(writer, indexer),
+            reviews,
+            synced,
+            refresh,
+            syncRunning = { sync.status.first().running },
+            otherFolder = { root.treeUri() != meta.syncedRoot() },
+        )
 
     @Provides
     fun syncedFileStore(db: MusicDatabase): SyncedFileStore = RoomSyncedFileStore(db)

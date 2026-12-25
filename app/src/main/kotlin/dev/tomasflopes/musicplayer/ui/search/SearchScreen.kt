@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.Song
+import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.SearchItemType
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
 import dev.tomasflopes.musicplayer.ui.components.AlbumRow
@@ -128,7 +129,7 @@ private fun SearchContent(
 ) {
     val focus = remember { FocusRequester() }
     AutofocusOnceSettled(focusRequest, transition, focus)
-    val selection = remember { SelectionState() }
+    val selection = remember { SelectionState<SongId>() }
     LaunchedEffect(query) { selection.clear() }
     val keyboard = LocalSoftwareKeyboardController.current
     val hideOnScroll = remember(keyboard) { HideKeyboardOnScroll { keyboard?.hide() } }
@@ -186,7 +187,7 @@ private fun SearchProgress(visible: Boolean) {
 private fun ResultsList(
     sections: SearchSections,
     actions: SearchActions,
-    selection: SelectionState,
+    selection: SelectionState<SongId>,
     hideOnScroll: HideKeyboardOnScroll,
 ) {
     LazyColumn(Modifier.fillMaxSize().nestedScroll(hideOnScroll)) {
@@ -278,7 +279,7 @@ private fun TopResult(
 private fun SeeAllList(
     state: SearchUiState.SeeAll,
     actions: SearchActions,
-    selection: SelectionState,
+    selection: SelectionState<SongId>,
     hideOnScroll: HideKeyboardOnScroll,
 ) {
     Column(Modifier.fillMaxSize()) {

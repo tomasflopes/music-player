@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
 import dev.tomasflopes.musicplayer.ui.components.EmptyState
 import dev.tomasflopes.musicplayer.ui.components.PlayShuffleButtons
@@ -57,7 +58,7 @@ private fun ReadyContent(
     SaveAsPlaylistButton(ready.title, enabled = ready.songs.isNotEmpty()) {
         saveList(it, ready.songs.map { song -> song.id }, ready.playSource)
     }
-    val selection = remember { SelectionState() }
+    val selection = remember { SelectionState<SongId>() }
     SelectionBar(
         selection,
         ready.songs,

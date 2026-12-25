@@ -11,6 +11,7 @@ import javax.inject.Inject
 /** The Library sync screen's route, under Settings. */
 object LibrarySyncRoute {
     const val ROUTE = "settings/library-sync"
+    const val REVIEW = "settings/library-sync/review"
 }
 
 /** "Library sync" in Settings: what it is doing, and the way to its screen (ADR 0135). */

@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
 import dev.tomasflopes.musicplayer.ui.components.SettingRow
+import dev.tomasflopes.musicplayer.ui.settings.review.ReviewViewModel
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private const val EXPLANATION = "Copies new and changed songs from the mini to this phone. It never deletes a song."
@@ -50,8 +51,11 @@ private const val TOKEN_ERROR = "That doesn't look like a token."
 @Composable
 fun LibrarySyncScreen(
     onBack: () -> Unit,
+    onOpenReview: () -> Unit,
     viewModel: LibrarySyncViewModel = hiltViewModel(),
+    review: ReviewViewModel = hiltViewModel(),
 ) {
+    val reviewState by review.state.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     var replacing by remember { mutableStateOf(false) }
     val picker =
@@ -76,6 +80,7 @@ fun LibrarySyncScreen(
                         MessageAction.REPLACE_TOKEN -> replacing = true
                     }
                 }
+                reviewState?.rowValue?.let { SettingRow("Only on this phone", it, onOpenReview) }
             }
         }
     }
@@ -219,7 +224,8 @@ private fun TokenSection(
                 TextButton(onClick = { asking = true }, enabled = !ui.running) { Text("Clear") }
             }
         } else {
-            TokenField(!ui.running) { typed -> onSave(typed).also { if (it) onReplacing(false) } }
+            val cancel = if (ui.hasToken) ({ onReplacing(false) }) else null
+            TokenField(!ui.running, cancel) { typed -> onSave(typed).also { if (it) onReplacing(false) } }
         }
     }
     if (asking && !ui.running) {
@@ -241,6 +247,7 @@ private fun TokenSection(
 @Composable
 private fun TokenField(
     enabled: Boolean,
+    onCancel: (() -> Unit)?,
     onSave: (String) -> Boolean,
 ) {
     var typed by remember { mutableStateOf("") }
@@ -265,6 +272,12 @@ private fun TokenField(
             onClick = { if (onSave(typed)) typed = "" else error = true },
             enabled = enabled,
         ) { Text("Save") }
+        onCancel?.let { cancel ->
+            TextButton(onClick = {
+                typed = ""
+                cancel()
+            }) { Text("Cancel") }
+        }
     }
 }
 

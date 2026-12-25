@@ -14,7 +14,7 @@ class SelectionStateTest {
 
     @Test
     fun `nothing is selected at first`() {
-        val selection = SelectionState()
+        val selection = SelectionState<SongId>()
 
         assertFalse(selection.active)
         assertEquals(0, selection.count)
@@ -22,7 +22,7 @@ class SelectionStateTest {
 
     @Test
     fun `a long press starts a selection with that song`() {
-        val selection = SelectionState()
+        val selection = SelectionState<SongId>()
 
         selection.start(a.id)
 
@@ -32,7 +32,7 @@ class SelectionStateTest {
 
     @Test
     fun `toggling adds and removes, and the selection ends when the last song leaves`() {
-        val selection = SelectionState()
+        val selection = SelectionState<SongId>()
         selection.start(a.id)
 
         selection.toggle(b.id)
@@ -45,7 +45,7 @@ class SelectionStateTest {
 
     @Test
     fun `selected songs come back in the order of the list, not the order they were tapped`() {
-        val selection = SelectionState()
+        val selection = SelectionState<SongId>()
         selection.start(c.id)
         selection.toggle(a.id)
 
@@ -54,7 +54,7 @@ class SelectionStateTest {
 
     @Test
     fun `songs that left the list are not returned`() {
-        val selection = SelectionState()
+        val selection = SelectionState<SongId>()
         selection.start(a.id)
         selection.toggle(b.id)
 
@@ -63,7 +63,7 @@ class SelectionStateTest {
 
     @Test
     fun `clear ends the selection`() {
-        val selection = SelectionState()
+        val selection = SelectionState<SongId>()
         selection.start(a.id)
 
         selection.clear()
@@ -74,7 +74,7 @@ class SelectionStateTest {
 
     @Test
     fun `a tap on a row selects while a selection is active and plays otherwise`() {
-        val selection = SelectionState()
+        val selection = SelectionState<SongId>()
         var played = 0
         selection.onTap(a.id) { played++ }
         selection.start(b.id)
