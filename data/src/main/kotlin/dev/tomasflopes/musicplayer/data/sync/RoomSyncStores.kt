@@ -3,21 +3,22 @@ package dev.tomasflopes.musicplayer.data.sync
 import androidx.room.withTransaction
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.core.sync.RecentlyAddedDates
+import dev.tomasflopes.musicplayer.core.sync.ReviewItem
 import dev.tomasflopes.musicplayer.core.sync.ReviewStore
+import dev.tomasflopes.musicplayer.core.sync.SyncPaths
 import dev.tomasflopes.musicplayer.core.sync.SyncRecord
 import dev.tomasflopes.musicplayer.core.sync.SyncedFileStore
 import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 import dev.tomasflopes.musicplayer.data.db.entity.PhoneOnlyReviewEntity
 import dev.tomasflopes.musicplayer.data.db.entity.SyncedFileEntity
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import java.text.Normalizer
+import kotlinx.coroutines.flow.map
 import java.util.Locale
 
 /** SQLite caps bound variables per statement; stay well under the oldest limit (999). */
 private const val CHUNK = 500
 private const val MS_PER_SECOND = 1000L
-
-internal fun pathKey(path: String): String = Normalizer.normalize(path, Normalizer.Form.NFC).lowercase(Locale.ROOT)
 
 class RoomSyncedFileStore(
     private val db: MusicDatabase,
@@ -34,7 +35,7 @@ class RoomSyncedFileStore(
             records.map {
                 SyncedFileEntity(
                     it.path,
-                    pathKey(it.path),
+                    SyncPaths.key(it.path),
                     it.size,
                     it.modifiedMs,
                     it.firstSeenMs,
@@ -56,6 +57,13 @@ class RoomReviewStore(
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ReviewStore {
     private val dao = db.phoneOnlyReviewDao()
+
+    override fun observe(): Flow<List<ReviewItem>> =
+        dao.observe().map { rows -> rows.map { ReviewItem(it.path, it.state == KEPT, it.markedAt) } }
+
+    override suspend fun reopen(paths: List<String>) {
+        db.withTransaction { paths.chunked(CHUNK).forEach { dao.reopen(it) } }
+    }
 
     override suspend fun kept(): Set<String> = dao.inState(KEPT).mapTo(HashSet()) { it.path }
 

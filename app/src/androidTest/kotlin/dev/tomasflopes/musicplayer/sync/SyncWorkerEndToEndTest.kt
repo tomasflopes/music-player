@@ -10,6 +10,7 @@ import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
 import dev.tomasflopes.musicplayer.core.sync.FakeLibraryServer
 import dev.tomasflopes.musicplayer.core.sync.InMemoryLibraryWriter
+import dev.tomasflopes.musicplayer.core.sync.InMemoryReviewStore
 import dev.tomasflopes.musicplayer.core.sync.IndexResult
 import dev.tomasflopes.musicplayer.core.sync.LastRun
 import dev.tomasflopes.musicplayer.core.sync.LibraryRefresh
@@ -22,7 +23,6 @@ import dev.tomasflopes.musicplayer.core.sync.PhoneInventory
 import dev.tomasflopes.musicplayer.core.sync.ProfileStaging
 import dev.tomasflopes.musicplayer.core.sync.RecentlyAddedDates
 import dev.tomasflopes.musicplayer.core.sync.ReportKind
-import dev.tomasflopes.musicplayer.core.sync.ReviewStore
 import dev.tomasflopes.musicplayer.core.sync.SongDownloader
 import dev.tomasflopes.musicplayer.core.sync.SyncConfig
 import dev.tomasflopes.musicplayer.core.sync.SyncMetaStore
@@ -81,21 +81,7 @@ class SyncWorkerEndToEndTest {
             override suspend fun forget(paths: List<String>) = paths.forEach { rows.remove(it) }
         }
 
-    private val reviews =
-        object : ReviewStore {
-            override suspend fun kept() = emptySet<String>()
-
-            override suspend fun pending() = emptySet<String>()
-
-            override suspend fun replacePending(
-                paths: List<String>,
-                now: Long,
-            ) = Unit
-
-            override suspend fun keep(paths: List<String>) = Unit
-
-            override suspend fun forget(paths: List<String>) = Unit
-        }
+    private val reviews = InMemoryReviewStore()
 
     private fun worker(input: Map<String, String> = emptyMap()): SyncWorker {
         val config = SyncConfig(spareBytes = 1000)

@@ -126,6 +126,17 @@ object LibraryWriterContract {
                 runBlocking { h.writer.delete("a.mp3") }
                 check(h.files().text() == mapOf("b.mp3" to "2")) { "got ${h.files().text()}" }
             },
+            WriterCheck("exists says whether the file is there") {
+                val h = factory.create()
+                h.put("d/a.mp3", "1")
+
+                fun exists(p: String) = runBlocking { h.writer.exists(p) }
+                check(exists("d/a.mp3")) { "not found" }
+                check(!exists("d/b.mp3") && !exists("zz/a.mp3") && !exists("d")) { "found what is not a file there" }
+                val before = h.childrenQueries()
+                runBlocking { h.writer.delete("d/a.mp3") }
+                check(!exists("d/a.mp3") && h.childrenQueries() == before) { "still there, or listed" }
+            },
             WriterCheck("partials reports path, version and size, and discard removes only that partial") {
                 val h = factory.create()
                 h.put("keep.mp3", "k")
@@ -157,6 +168,7 @@ object LibraryWriterContract {
                     raises<IllegalArgumentException> { runBlocking { h.writer.commit(bad, 1, 1) } }
                     raises<IllegalArgumentException> { runBlocking { h.writer.discardPartial(bad, 1) } }
                     raises<IllegalArgumentException> { runBlocking { h.writer.delete(bad) } }
+                    raises<IllegalArgumentException> { runBlocking { h.writer.exists(bad) } }
                 }
                 check(h.files().text() == mapOf("keep.mp3" to "k")) { "got ${h.files().text()}" }
             },

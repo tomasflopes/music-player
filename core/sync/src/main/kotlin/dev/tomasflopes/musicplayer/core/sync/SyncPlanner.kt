@@ -3,7 +3,6 @@ package dev.tomasflopes.musicplayer.core.sync
 import dev.tomasflopes.musicplayer.core.sync.SyncDecision.Plan
 import dev.tomasflopes.musicplayer.core.sync.SyncDecision.Refused
 import java.text.Normalizer
-import java.util.Locale
 
 /** Compares the published list with the phone and says what a sync should do. */
 class SyncPlanner(
@@ -19,7 +18,7 @@ class SyncPlanner(
             when {
                 files.isEmpty() -> Refused.Reason.EMPTY_MANIFEST
                 shrunk && !input.allowShrink -> Refused.Reason.SHRUNK
-                files.distinctBy { fold(it.path) }.size < files.size -> Refused.Reason.PATHS_COLLIDE
+                files.distinctBy { SyncPaths.key(it.path) }.size < files.size -> Refused.Reason.PATHS_COLLIDE
                 else -> return null
             }
         return Refused(reason, files.size, input.synced.size)
@@ -75,7 +74,7 @@ class SyncPlanner(
     ): Map<String, String> {
         val matches = HashMap<String, String>()
         val free = candidates.sorted().toMutableList()
-        for (key in listOf(::nfc, ::fold)) {
+        for (key in listOf(::nfc, SyncPaths::key)) {
             val byKey = free.groupByTo(HashMap(), key)
             for (path in wanted) {
                 if (path in matches) continue
@@ -87,6 +86,4 @@ class SyncPlanner(
     }
 
     private fun nfc(path: String) = Normalizer.normalize(path, Normalizer.Form.NFC)
-
-    private fun fold(path: String) = nfc(path).lowercase(Locale.ROOT)
 }

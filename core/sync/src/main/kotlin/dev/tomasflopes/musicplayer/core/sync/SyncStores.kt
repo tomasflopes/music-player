@@ -1,5 +1,6 @@
 package dev.tomasflopes.musicplayer.core.sync
 
+import kotlinx.coroutines.flow.Flow
 import java.io.InputStream
 
 /** What the last sync recorded for one published song. [path] is the manifest's spelling. */
@@ -24,7 +25,20 @@ interface SyncedFileStore {
     suspend fun forget(paths: List<String>)
 }
 
+/** A phone-only song on the review list. [path] is relative to the music root, spelled as stored on the phone. */
+data class ReviewItem(
+    val path: String,
+    val kept: Boolean,
+    val markedAt: Long,
+)
+
 interface ReviewStore {
+    /** Every row, sorted by path. */
+    fun observe(): Flow<List<ReviewItem>>
+
+    /** `KEPT` becomes pending again; a path with no row is ignored. */
+    suspend fun reopen(paths: List<String>)
+
     suspend fun kept(): Set<String>
 
     suspend fun pending(): Set<String>

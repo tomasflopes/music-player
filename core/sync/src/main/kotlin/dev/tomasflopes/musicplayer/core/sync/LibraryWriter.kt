@@ -1,6 +1,8 @@
 package dev.tomasflopes.musicplayer.core.sync
 
 import java.io.OutputStream
+import java.text.Normalizer
+import java.util.Locale
 
 /** Where the app writes songs under the music root (ADR 0121). Paths are relative to it, with `/`. */
 interface LibraryWriter {
@@ -31,6 +33,9 @@ interface LibraryWriter {
 
     /** Deletes a song. Used only by the review list (ADR 0120). Missing file: does nothing. */
     suspend fun delete(path: String)
+
+    /** Whether a file is at [path], found without listing its folder. */
+    suspend fun exists(path: String): Boolean
 
     suspend fun partials(): List<PartialFile>
 }
@@ -64,6 +69,9 @@ interface PhoneInventory {
 
 object SyncPaths {
     const val PARTIAL = ".partial"
+
+    /** Two paths with the same key are the same file to phone storage: NFC, ignoring case. */
+    fun key(path: String): String = Normalizer.normalize(path, Normalizer.Form.NFC).lowercase(Locale.ROOT)
 
     /** Throws for a path no writer may touch. Every [LibraryWriter] calls this first. */
     fun check(path: String) {

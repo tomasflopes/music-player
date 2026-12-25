@@ -67,36 +67,9 @@ class LibrarySyncTest {
         }
     }
 
-    private class Reviews : ReviewStore {
-        val pending = mutableSetOf<String>()
-        val kept = mutableSetOf<String>()
-
-        override suspend fun kept() = kept.toSet()
-
-        override suspend fun pending() = pending.toSet()
-
-        override suspend fun replacePending(
-            paths: List<String>,
-            now: Long,
-        ) {
-            pending.clear()
-            pending += paths
-        }
-
-        override suspend fun keep(paths: List<String>) {
-            kept += paths
-            pending -= paths.toSet()
-        }
-
-        override suspend fun forget(paths: List<String>) {
-            pending -= paths.toSet()
-            kept -= paths.toSet()
-        }
-    }
-
     private val disk = Disk()
     private val store = RecStore()
-    private val reviews = Reviews()
+    private val reviews = InMemoryReviewStore()
     private var free = Long.MAX_VALUE
     private var importFails = false
     private var scans = 0
@@ -447,11 +420,11 @@ class LibrarySyncTest {
         onPhone("X/only.mp3", bytes(10))
         onPhone("X/kept.mp3", bytes(10))
         store.rows["A/a.mp3"] = SyncRecord("A/a.mp3", 3000, 5_000, 5_000, 1, true, true)
-        reviews.kept += setOf("X/kept.mp3", "X/gone.mp3")
-        reviews.pending += "A/a.mp3"
+        runBlocking { reviews.keep(listOf("X/kept.mp3", "X/gone.mp3")) }
+        runBlocking { reviews.replacePending(listOf("A/a.mp3"), 1) }
         run()
-        assertEquals(setOf("X/only.mp3"), reviews.pending)
-        assertEquals(setOf("X/kept.mp3"), reviews.kept)
+        assertEquals(setOf("X/only.mp3"), runBlocking { reviews.pending() })
+        assertEquals(setOf("X/kept.mp3"), runBlocking { reviews.kept() })
     }
 
     @Test
@@ -540,7 +513,7 @@ class LibrarySyncTest {
         serve("A/a.mp3")
         onPhone("A/a.mp3", bytes(3000))
         store.rows["A/old.mp3"] = SyncRecord("A/old.mp3", 1, 1, 1, 1, true, true)
-        reviews.kept += "mine.mp3"
+        runBlocking { reviews.keep(listOf("mine.mp3")) }
         log.clear()
     }
 
@@ -558,12 +531,12 @@ class LibrarySyncTest {
         assertEquals(setOf(ConfirmReason.FIRST_SYNC), ask.reasons)
         assertEquals(0, ask.summary.kept)
         assertEquals(setOf("A/old.mp3"), store.rows.keys)
-        assertEquals(setOf("mine.mp3"), reviews.kept)
+        assertEquals(setOf("mine.mp3"), runBlocking { reviews.kept() })
         assertEquals("tree:A", syncedRoot)
 
         assertTrue(run(confirmed()) is SyncOutcome.Completed)
         assertEquals(setOf("A/a.mp3"), store.rows.keys)
-        assertEquals(emptySet<String>(), reviews.kept)
+        assertEquals(emptySet<String>(), runBlocking { reviews.kept() })
         assertEquals("tree:B", syncedRoot)
         assertTrue(run() is SyncOutcome.Completed)
 

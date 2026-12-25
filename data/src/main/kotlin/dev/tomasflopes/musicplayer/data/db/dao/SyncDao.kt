@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Upsert
 import dev.tomasflopes.musicplayer.data.db.entity.PhoneOnlyReviewEntity
 import dev.tomasflopes.musicplayer.data.db.entity.SyncedFileEntity
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface SyncedFileDao {
@@ -28,6 +29,12 @@ interface SyncedFileDao {
 
 @Dao
 interface PhoneOnlyReviewDao {
+    @Query("SELECT * FROM phone_only_review ORDER BY path")
+    fun observe(): Flow<List<PhoneOnlyReviewEntity>>
+
+    @Query("UPDATE phone_only_review SET state = 'PENDING' WHERE state = 'KEPT' AND path IN (:paths)")
+    suspend fun reopen(paths: List<String>)
+
     @Query("SELECT * FROM phone_only_review WHERE state = :state")
     suspend fun inState(state: String): List<PhoneOnlyReviewEntity>
 

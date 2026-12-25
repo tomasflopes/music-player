@@ -22,6 +22,7 @@ import dev.tomasflopes.musicplayer.core.sync.MediaIndexer
 import dev.tomasflopes.musicplayer.core.sync.NetworkCheck
 import dev.tomasflopes.musicplayer.core.sync.PartialJournal
 import dev.tomasflopes.musicplayer.core.sync.PhoneInventory
+import dev.tomasflopes.musicplayer.core.sync.PhoneOnlyReview
 import dev.tomasflopes.musicplayer.core.sync.PhoneSongRemover
 import dev.tomasflopes.musicplayer.core.sync.ProfileStaging
 import dev.tomasflopes.musicplayer.core.sync.RecentlyAddedDates
@@ -98,11 +99,20 @@ object SyncDataModule {
         indexer: MediaIndexer,
     ): SongDownloaderFactory = SongDownloaderFactory { source -> SongDownloader(source, writer, indexer) }
 
+    /** The one [PhoneSongRemover] is built here, so only the review list can delete a song. */
     @Provides
-    fun phoneSongRemover(
+    @Suppress("LongParameterList")
+    fun phoneOnlyReview(
         writer: LibraryWriter,
         indexer: MediaIndexer,
-    ): PhoneSongRemover = PhoneSongRemover(writer, indexer)
+        reviews: ReviewStore,
+        synced: SyncedFileStore,
+        refresh: LibraryRefresh,
+        sync: SyncController,
+    ): PhoneOnlyReview =
+        PhoneOnlyReview(writer, PhoneSongRemover(writer, indexer), reviews, synced, refresh) {
+            sync.status.first().running
+        }
 
     @Provides
     fun syncedFileStore(db: MusicDatabase): SyncedFileStore = RoomSyncedFileStore(db)

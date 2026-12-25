@@ -1,8 +1,6 @@
 package dev.tomasflopes.musicplayer.core.sync
 
 import dev.tomasflopes.musicplayer.core.sync.DownloadOutcome.Changed
-import java.text.Normalizer
-import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -87,7 +85,7 @@ class LibrarySync(
         ) = onProgress(SyncProgress(phase, done, total, bytesDone, bytesTotal, path))
 
         private suspend fun proceed(): SyncOutcome {
-            store.all().forEach { known[fold(it.path)] = it }
+            store.all().forEach { known[SyncPaths.key(it.path)] = it }
             root = musicRoot.treeUri()
             val synced = meta.syncedRoot()
             otherRoot = root != synced && (synced != null || known.isNotEmpty())
@@ -195,11 +193,11 @@ class LibrarySync(
             reviews.replacePending(plan.phoneOnly.map { it.path }, now())
             reviews.forget(plan.staleKept)
             store.forget(plan.forget)
-            plan.forget.forEach { known.remove(fold(it)) }
+            plan.forget.forEach { known.remove(SyncPaths.key(it)) }
             val at = now()
             val records =
                 plan.unchanged.map { m ->
-                    val old = known[fold(m.file.path)]
+                    val old = known[SyncPaths.key(m.file.path)]
                     SyncRecord(
                         m.file.path,
                         m.file.size,
@@ -213,7 +211,7 @@ class LibrarySync(
             // A case-only rename on the mini is the same song: drop the old spelling's record (SQLite keys are exact).
             store.forget(respelled(records))
             store.record(records)
-            records.forEach { known[fold(it.path)] = it }
+            records.forEach { known[SyncPaths.key(it.path)] = it }
             // Last: a crash before this asks again.
             root?.let { meta.setSyncedRoot(it) }
         }
@@ -265,7 +263,7 @@ class LibrarySync(
             file: ManifestFile,
             kind: Kind,
         ) {
-            val old = known[fold(file.path)]
+            val old = known[SyncPaths.key(file.path)]
             val record =
                 SyncRecord(
                     file.path,
@@ -278,7 +276,7 @@ class LibrarySync(
                 )
             store.forget(respelled(listOf(record)))
             store.record(listOf(record))
-            known[fold(file.path)] = record
+            known[SyncPaths.key(file.path)] = record
             tally =
                 when (kind) {
                     Kind.DOWNLOAD -> tally.copy(downloaded = tally.downloaded + 1)
@@ -289,7 +287,7 @@ class LibrarySync(
 
         /** Paths of existing records that the new [records] replace under another spelling. */
         private fun respelled(records: List<SyncRecord>): List<String> =
-            records.mapNotNull { r -> known[fold(r.path)]?.path?.takeIf { it != r.path } }
+            records.mapNotNull { r -> known[SyncPaths.key(r.path)]?.path?.takeIf { it != r.path } }
 
         /** Saves profiles.jsonl; true when it changed and an import is pending. */
         @Suppress("TooGenericExceptionCaught")
@@ -332,6 +330,4 @@ class LibrarySync(
                 }
         }
     }
-
-    private fun fold(path: String) = Normalizer.normalize(path, Normalizer.Form.NFC).lowercase(Locale.ROOT)
 }

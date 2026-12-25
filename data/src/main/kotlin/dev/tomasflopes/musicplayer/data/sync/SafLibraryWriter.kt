@@ -34,6 +34,7 @@ data class StoredFile(
  * runs for every query of a folder's children. Documents are found by id, partials through [journal]; a folder is
  * listed only by [listing], [clear] and the debug screen.
  */
+@Suppress("TooManyFunctions")
 class SafLibraryWriter(
     private val resolver: ContentResolver,
     private val settings: SettingsRepository,
@@ -148,6 +149,15 @@ class SafLibraryWriter(
             val scope = scope()
             val dir = resolveDir(scope, path.split('/').dropLast(1), create = false)
             dir?.let { find(scope, it, path.substringAfterLast('/')) }?.let { remove(scope, it.id) }
+        }
+    }
+
+    override suspend fun exists(path: String): Boolean {
+        SyncPaths.check(path)
+        return withContext(Dispatchers.IO) {
+            val scope = scope()
+            val dir = resolveDir(scope, path.split('/').dropLast(1), create = false)
+            dir != null && find(scope, dir, path.substringAfterLast('/')) != null
         }
     }
 

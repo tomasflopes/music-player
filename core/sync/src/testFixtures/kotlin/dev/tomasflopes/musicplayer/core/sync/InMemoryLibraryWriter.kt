@@ -107,6 +107,11 @@ class InMemoryLibraryWriter(
         place(path, create = false)?.let(::findFile)?.let { files.remove(it) }
     }
 
+    override suspend fun exists(path: String): Boolean {
+        SyncPaths.check(path)
+        return place(path, create = false)?.let(::findFile) != null
+    }
+
     override suspend fun partials(): List<PartialFile> =
         journal.partials(ROOT, { rootReadable }) { p -> findFile(p)?.let { files.getValue(it).size.toLong() } }
 

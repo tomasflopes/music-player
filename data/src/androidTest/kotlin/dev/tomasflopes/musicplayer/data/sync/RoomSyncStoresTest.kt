@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.tomasflopes.musicplayer.core.model.crossfade.CrossfadeSettings
 import dev.tomasflopes.musicplayer.core.model.ports.MusicRoot
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
+import dev.tomasflopes.musicplayer.core.sync.ReviewStoreContract
 import dev.tomasflopes.musicplayer.core.sync.SyncRecord
 import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 import dev.tomasflopes.musicplayer.data.db.artist
@@ -96,6 +97,9 @@ class RoomSyncStoresTest {
             store.forget(listOf("A/a.mp3", "nothing"))
             assertEquals(listOf("A/b.mp3"), store.all().map { it.path })
         }
+
+    @Test
+    fun reviewStoreKeepsTheContract() = runBlocking { ReviewStoreContract.check(RoomReviewStore(db)) }
 
     @Test
     fun reviewStoreReplacesPendingAndLeavesKept() =
