@@ -18,6 +18,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -182,16 +183,17 @@ private fun SongList(
                                 Icons.Filled.DragHandle,
                                 contentDescription = "Drag to reorder",
                                 modifier =
-                                    Modifier.draggableHandle(
-                                        onDragStarted = { dragged = song.id },
-                                        onDragStopped = {
-                                            val id = dragged
-                                            val from = songs.indexOfFirst { it.id == id }
-                                            val to = shown.indexOfFirst { it.id == id }
-                                            if (from >= 0 && to >= 0 && from != to) viewModel.move(from, to)
-                                            dragged = null
-                                        },
-                                    ),
+                                    Modifier
+                                        .draggableHandle(
+                                            onDragStarted = { dragged = song.id },
+                                            onDragStopped = {
+                                                val id = dragged
+                                                val from = songs.indexOfFirst { it.id == id }
+                                                val to = shown.indexOfFirst { it.id == id }
+                                                if (from >= 0 && to >= 0 && from != to) viewModel.move(from, to)
+                                                dragged = null
+                                            },
+                                        ).minimumInteractiveComponentSize(),
                             )
                         },
                     )
