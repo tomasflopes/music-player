@@ -32,13 +32,16 @@ import dev.tomasflopes.musicplayer.ui.home.sections.TopHundredTileLook
 import dev.tomasflopes.musicplayer.ui.home.sections.lookFor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -223,6 +226,57 @@ class DynamicListsViewModelTest {
 
         assertEquals(listOf(DynamicListCard("slow", "slow", null, emptyList())), cards.value)
     }
+
+    /** Takes a moment to answer every time it is asked, as a database does. */
+    private fun slow(fake: FakeDynamicListProvider): DynamicListProvider =
+        object : DynamicListProvider by fake {
+            override fun songs(): Flow<List<Song>> = fake.songs().onStart { delay(100) }
+        }
+
+    /** The song counts seen by leaving Home for a minute and coming back, per card. */
+    private fun TestScope.countsOnReturn(provider: FakeDynamicListProvider): List<List<Int?>> {
+        val cards = DynamicListsViewModel(setOf(slow(provider))).cards
+        val first = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { cards.collect {} }
+        advanceTimeBy(1_000)
+        first.cancel()
+        advanceTimeBy(60_000)
+        val seen = mutableListOf<List<Int?>>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            cards.collect { list -> seen += list.map { it.songCount } }
+        }
+        advanceTimeBy(1_000)
+        return seen
+    }
+
+    @Test
+    fun `coming back keeps the last cards, with no placeholder in between`() =
+        runTest {
+            val seen = countsOnReturn(FakeDynamicListProvider(id = "a", songs = listOf(testSong(1))))
+
+            assertEquals(listOf(listOf<Int?>(1)), seen)
+        }
+
+    @Test
+    fun `coming back never takes away a card that hides when empty`() =
+        runTest {
+            val rewind =
+                FakeDynamicListProvider(id = "rewind", songs = listOf(testSong(1)), showWhenEmpty = false)
+
+            assertEquals(listOf(listOf<Int?>(1)), countsOnReturn(rewind))
+        }
+
+    @Test
+    fun `a list still loading does not hold back the others`() =
+        runTest {
+            val loading =
+                object : DynamicListProvider by FakeDynamicListProvider(id = "slow", order = 1) {
+                    override fun songs(): Flow<List<Song>> = flow {}
+                }
+
+            val cards = subscribed(DynamicListsViewModel(setOf(recentlyAdded, loading)).cards)
+
+            assertEquals(listOf(2, null), cards.value.map { it.songCount })
+        }
 
     @Test
     fun `a list with no look of its own gets the plain tile`() {

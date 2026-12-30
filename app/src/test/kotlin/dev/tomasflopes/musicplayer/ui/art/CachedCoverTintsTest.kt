@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CachedCoverTintsTest {
+    private val red = IntArray(16) { 0xFFCC2222.toInt() }
+
     @Test
     fun `places asking together for one album share one computation`() =
         runTest {
@@ -20,16 +22,38 @@ class CachedCoverTintsTest {
                 CachedCoverTints({ _ ->
                     reads++
                     delay(10)
-                    null
+                    red
                 }, StandardTestDispatcher(testScheduler))
 
             val results =
                 listOf(1, 2, 3)
-                    .map { id -> async { tints.tint(testSong(id.toLong(), albumId = 7)) } }
+                    .map { id -> async { tints.tint(testSong(id.toLong(), albumId = 7, hasCover = true)) } }
                     .awaitAll()
 
             assertEquals(1, reads)
-            assertEquals(1, results.toSet().size)
+            assertEquals(setOf(tintFromPixels(red)), results.toSet())
+        }
+
+    @Test
+    fun `a song without a cover does not colour its album`() =
+        runTest {
+            val tints =
+                CachedCoverTints({ song -> red.takeIf { song.hasCover } }, StandardTestDispatcher(testScheduler))
+
+            tints.tint(testSong(1, albumId = 7))
+
+            assertEquals(tintFromPixels(red), tints.tint(testSong(2, albumId = 7, hasCover = true)))
+        }
+
+    @Test
+    fun `a failed read is not kept`() =
+        runTest {
+            var reads = 0
+            val tints = CachedCoverTints({ red.takeIf { reads++ > 0 } }, StandardTestDispatcher(testScheduler))
+            val song = testSong(1, hasCover = true)
+
+            assertEquals(song.coverTile().color, tints.tint(song))
+            assertEquals(tintFromPixels(red), tints.tint(song))
         }
 
     @Test

@@ -31,7 +31,8 @@ val LocalCoverTints = staticCompositionLocalOf<CoverTints> { NoCoverTints }
 
 /**
  * Works each cover's tint out once, off the main thread, and keeps it in memory. [pixels] is the cover, small, or
- * `null` when the song has none: it then takes the colour of its initials tile.
+ * `null` when it cannot be read. A song without a cover, or whose read fails, takes the colour of its initials tile;
+ * only a tint from a real cover is kept and shared by the album.
  */
 class CachedCoverTints(
     private val pixels: suspend (Song) -> IntArray?,
@@ -41,20 +42,21 @@ class CachedCoverTints(
 
     // Holds the work itself, so places asking together wait for one computation.
     private val cache =
-        object : LinkedHashMap<CoverKey, Deferred<Color>>(16, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<CoverKey, Deferred<Color>>) = size > MAX
+        object : LinkedHashMap<CoverKey, Deferred<Color?>>(16, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<CoverKey, Deferred<Color?>>) = size > MAX
         }
 
     override suspend fun tint(song: Song): Color {
+        if (!song.hasCover) return song.coverTile().color
         val key = song.coverKey(sizePx = 0)
         val work =
             synchronized(cache) {
                 cache[key]?.takeUnless { it.isCancelled }
                     ?: scope
-                        .async { pixels(song)?.let(::tintFromPixels) ?: song.coverTile().color }
+                        .async { pixels(song)?.let(::tintFromPixels) }
                         .also { cache[key] = it }
             }
-        return work.await()
+        return work.await() ?: song.coverTile().color.also { synchronized(cache) { cache.remove(key, work) } }
     }
 
     private companion object {
@@ -68,7 +70,7 @@ private const val TINT_FADE_MS = 300
 @Composable
 fun rememberCoverTint(song: Song?): Color {
     val tints = LocalCoverTints.current
-    val known by produceState<Color?>(initialValue = null, song?.coverKey(sizePx = 0), tints) {
+    val known by produceState<Color?>(initialValue = null, song, tints) {
         value = song?.let { tints.tint(it) }
     }
     val tint by animateColorAsState(

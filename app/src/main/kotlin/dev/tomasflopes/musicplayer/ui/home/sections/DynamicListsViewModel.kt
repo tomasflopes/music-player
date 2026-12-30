@@ -38,13 +38,20 @@ class DynamicListsViewModel
 
         val cards: StateFlow<List<DynamicListCard>> =
             ordered
-                .map { provider ->
-                    provider
-                        .songs()
-                        .map { songs -> provider.toCard(songs) }
-                        .onStart { emit(provider.placeholder()) }
-                }.combined()
+                .map { it.cardsKeepingLast() }
+                .combined()
                 .stateIn(viewModelScope, WhileSubscribed, ordered.mapNotNull { it.placeholder() })
+
+        /**
+         * Every start of the flow (the first, and each return to Home) opens with the last card, so only the first
+         * load shows a placeholder and no list holds back the others.
+         */
+        private fun DynamicListProvider.cardsKeepingLast(): Flow<DynamicListCard?> {
+            var last = placeholder()
+            return songs()
+                .map { songs -> toCard(songs).also { last = it } }
+                .onStart { emit(last) }
+        }
 
         private fun DynamicListProvider.placeholder(): DynamicListCard? =
             if (showWhenEmpty) DynamicListCard(id, title, songCount = null, covers = emptyList()) else null
