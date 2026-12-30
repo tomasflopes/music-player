@@ -2,6 +2,7 @@ package dev.tomasflopes.musicplayer.ui.nowplaying
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -47,6 +48,7 @@ import dev.tomasflopes.musicplayer.ui.components.SectionHeader
 import dev.tomasflopes.musicplayer.ui.components.SongRow
 import dev.tomasflopes.musicplayer.ui.components.SwipeToRemove
 import dev.tomasflopes.musicplayer.ui.components.UndoSnackbarHost
+import dev.tomasflopes.musicplayer.ui.helper.LookingForHost
 import dev.tomasflopes.musicplayer.ui.mixes.SaveAsMixButton
 import dev.tomasflopes.musicplayer.ui.mixes.SaveAsMixViewModel
 import dev.tomasflopes.musicplayer.ui.playlists.SaveAsPlaylistButton
@@ -90,8 +92,12 @@ fun NowPlayingSheet(
                         onSteer = steer::steer,
                     ),
             )
-            // The sheet covers the shell's snackbar, so it carries its own.
-            UndoSnackbarHost(Modifier.align(Alignment.BottomCenter))
+            // Laid over the bottom of the queue, so it moves nothing above it. The sheet covers the shell's snackbar,
+            // so it carries its own.
+            Column(Modifier.align(Alignment.BottomCenter)) {
+                LookingForHost()
+                UndoSnackbarHost()
+            }
         }
     }
 }

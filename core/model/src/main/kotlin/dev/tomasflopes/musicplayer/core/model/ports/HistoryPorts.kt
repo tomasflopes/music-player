@@ -28,6 +28,12 @@ interface PlayEventSource {
     fun observeSince(sinceEpochMs: Long): Flow<List<PlayEvent>>
 }
 
+/** Which mixes were played, from rows of any age; read on demand. */
+fun interface LastPlayedMixSource {
+    /** The id of every mix with a log row, the one whose latest row started last first. */
+    suspend fun mixIdsByLastPlayed(): List<Long>
+}
+
 /** Which songs the owner has heard, for lists that want songs not heard yet (Discover). */
 fun interface HeardSongSource {
     /**

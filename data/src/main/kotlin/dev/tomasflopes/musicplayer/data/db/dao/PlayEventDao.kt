@@ -23,6 +23,10 @@ interface PlayEventDao {
     @Query("SELECT DISTINCT song_id FROM play_event WHERE started_at >= :since")
     fun observePlayedSongIdsSince(since: Long): Flow<List<Long>>
 
+    /** Every mix with a row, the one played last first. */
+    @Query("SELECT mix_id FROM play_event WHERE mix_id IS NOT NULL GROUP BY mix_id ORDER BY MAX(started_at) DESC")
+    suspend fun mixIdsByLastPlayed(): List<Long>
+
     @Query("SELECT COUNT(*) FROM play_event")
     fun observeCount(): Flow<Int>
 }

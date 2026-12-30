@@ -21,6 +21,16 @@ class BrowsingBursts(
         return result
     }
 
+    /** The burst the log ends in, or null when its last row is not part of one. */
+    fun ongoing(
+        events: List<PlayEvent>,
+        outcomes: List<PlayOutcome>,
+    ): List<PlayEvent>? =
+        quickSkipRuns(events, outcomes)
+            .lastOrNull()
+            ?.takeIf { it.last() == events.lastIndex }
+            ?.map(events::get)
+
     private fun quickSkipRuns(
         events: List<PlayEvent>,
         outcomes: List<PlayOutcome>,

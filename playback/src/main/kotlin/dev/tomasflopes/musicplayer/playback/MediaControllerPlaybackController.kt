@@ -259,6 +259,8 @@ internal class MediaControllerPlaybackController(
                 refill = queue.refillSignal(),
                 steering = queue.steering,
                 epoch = queue.epoch,
+                source = queue.current?.source,
+                mixId = queue.current?.mixId,
             )
     }
 

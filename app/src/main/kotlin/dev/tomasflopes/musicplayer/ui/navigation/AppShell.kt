@@ -35,6 +35,7 @@ import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistId
 import dev.tomasflopes.musicplayer.ui.components.UndoSnackbarHost
+import dev.tomasflopes.musicplayer.ui.helper.LookingForHost
 import dev.tomasflopes.musicplayer.ui.home.HomeScreen
 import dev.tomasflopes.musicplayer.ui.home.dynamiclist.DynamicListRoute
 import dev.tomasflopes.musicplayer.ui.home.dynamiclist.DynamicListScreen
@@ -287,6 +288,8 @@ private fun BottomChrome(
         NowPlayingSheet(onDismiss = { onNowPlayingChange(false) })
     }
     Column {
+        // Above the mini-player: it takes its room from the page, so no button of the player moves.
+        LookingForHost()
         MiniPlayerHost(onOpen = { onNowPlayingChange(true) })
         NavigationBar {
             TopLevelDestination.entries.forEach { destination ->

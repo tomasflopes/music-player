@@ -22,6 +22,8 @@ ksp {
 
 dependencies {
     testImplementation(testFixtures(projects.core.model))
+    testImplementation(testFixtures(projects.core.taste))
+    testImplementation(libs.kotlinx.coroutines.test)
     implementation(projects.core.model)
     implementation(projects.core.sync)
     implementation(projects.core.analysis)

@@ -17,6 +17,7 @@ import dev.tomasflopes.musicplayer.core.model.log.SearchEvent
 import dev.tomasflopes.musicplayer.core.model.ports.AlbumReader
 import dev.tomasflopes.musicplayer.core.model.ports.ArtistReader
 import dev.tomasflopes.musicplayer.core.model.ports.FolderReader
+import dev.tomasflopes.musicplayer.core.model.ports.LastPlayedMixSource
 import dev.tomasflopes.musicplayer.core.model.ports.LibraryChanges
 import dev.tomasflopes.musicplayer.core.model.ports.PlayEventSource
 import dev.tomasflopes.musicplayer.core.model.ports.PlayHistoryReader
@@ -113,7 +114,10 @@ class RoomPlayHistory(
 ) : PlayHistoryWriter,
     PlayHistoryReader,
     PlayEventSource,
-    PlayedSinceSource {
+    PlayedSinceSource,
+    LastPlayedMixSource {
+    override suspend fun mixIdsByLastPlayed(): List<Long> = db.playEventDao().mixIdsByLastPlayed()
+
     override suspend fun append(event: PlayEvent) = db.playEventDao().insert(PlayEventEntity.from(event))
 
     override fun observeSince(sinceEpochMs: Long): Flow<List<PlayEvent>> =
