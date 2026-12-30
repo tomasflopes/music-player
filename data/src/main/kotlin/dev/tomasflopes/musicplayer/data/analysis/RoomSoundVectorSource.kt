@@ -41,13 +41,20 @@ class RoomSoundVectorSource
 
         override suspend fun space(): SoundSpace =
             lock.withLock {
-                // Read before the rows: a write in between costs one extra rebuild, never a stale space.
-                val start = SystemClock.elapsedRealtime()
                 val version = active.current()
-                val stamp = Stamp(version, db.soundProfileDao().soundStamp(version))
-                if (!stampTimeLogged) stampTimeLogged = logTime("stamp", start)
-                cached?.takeIf { it.first == stamp }?.second ?: rebuild(stamp)
+                val space = spaceOf(version)
+                // A switch during the read can have deleted the rows asked for: read once more.
+                val now = active.current()
+                if (now == version) space else spaceOf(now)
             }
+
+        private suspend fun spaceOf(version: Int): SoundSpace {
+            // Read before the rows: a write in between costs one extra rebuild, never a stale space.
+            val start = SystemClock.elapsedRealtime()
+            val stamp = Stamp(version, db.soundProfileDao().soundStamp(version))
+            if (!stampTimeLogged) stampTimeLogged = logTime("stamp", start)
+            return cached?.takeIf { it.first == stamp }?.second ?: rebuild(stamp)
+        }
 
         private suspend fun rebuild(stamp: Stamp): SoundSpace {
             val start = SystemClock.elapsedRealtime()
