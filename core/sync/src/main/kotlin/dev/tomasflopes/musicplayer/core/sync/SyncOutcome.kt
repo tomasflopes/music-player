@@ -60,6 +60,11 @@ sealed interface ProfilesResult {
     data class Failed(
         val reason: String,
     ) : ProfilesResult
+
+    /** The computer's profiles are of a profiler [version] this build can't read; the old ones stay (ADR 0149). */
+    data class Unreadable(
+        val version: Int,
+    ) : ProfilesResult
 }
 
 data class RunTally(

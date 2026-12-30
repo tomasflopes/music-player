@@ -135,6 +135,7 @@ class SyncWorkerEndToEndTest {
                 },
                 { Long.MAX_VALUE },
                 { null },
+                setOf(1),
                 { 1000L },
             )
         val settingsStore =

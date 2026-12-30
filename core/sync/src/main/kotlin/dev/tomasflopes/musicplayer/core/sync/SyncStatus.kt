@@ -82,6 +82,8 @@ data class SyncReport(
     val detail: String? = null,
     val message: String? = null,
     val profilesFailed: Boolean = false,
+    /** The version of profiles this build can't read, or 0. */
+    val unreadableProfiles: Int = 0,
 ) {
     companion object {
         fun crashed(e: Throwable) =
@@ -116,6 +118,7 @@ data class SyncReport(
                 refused = o.tally.refused.size,
                 failed = o.tally.failed.size,
                 profilesFailed = o.tally.profiles is ProfilesResult.Failed,
+                unreadableProfiles = (o.tally.profiles as? ProfilesResult.Unreadable)?.version ?: 0,
             )
 
         private fun stopped(

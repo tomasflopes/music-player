@@ -154,6 +154,7 @@ class LibrarySyncTest {
             meta,
             { free },
             { currentRoot },
+            setOf(1),
             { 1000L },
         )
 
@@ -463,6 +464,24 @@ class LibrarySyncTest {
         log.clear()
         assertEquals(ProfilesResult.NotChanged, (run() as SyncOutcome.Completed).tally.profiles)
         assertFalse("import" in log)
+    }
+
+    /** Version 2 is invented: only 1 exists (ADR 0149). */
+    @Test
+    fun `profiles of an unreadable version are not fetched and the songs still sync`() {
+        serve("A/1.mp3")
+        val manifest = ((runBlocking { server.manifest(null) } as SourceResult.Ok).value as Fetched.Changed).value
+        server.publishRaw(ManifestCodec.write(manifest.copy(profilerVersion = 2)))
+        server.profiles = "{}"
+        store.rows["Z"] = SyncRecord("Z", 1, 1, 1, 1, true, true)
+
+        val done = run() as SyncOutcome.Completed
+
+        assertEquals(1, done.tally.downloaded)
+        assertEquals(ProfilesResult.Unreadable(2), done.tally.profiles)
+        assertTrue(log.none { it == "save" || it == "import" })
+        assertEquals(null, etag)
+        assertEquals(2, SyncReport.of(done).unreadableProfiles)
     }
 
     @Test

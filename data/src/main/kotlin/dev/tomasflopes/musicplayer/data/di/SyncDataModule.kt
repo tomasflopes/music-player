@@ -12,6 +12,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.tomasflopes.musicplayer.core.analysis.ProfilerVersions
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.core.sync.CurrentMusicRoot
 import dev.tomasflopes.musicplayer.core.sync.FreeSpace
@@ -200,6 +201,7 @@ object SyncDataModule {
         meta: SyncMetaStore,
         freeSpace: FreeSpace,
         musicRoot: CurrentMusicRoot,
+        profilers: ProfilerVersions,
     ): LibrarySync =
         LibrarySync(
             writer,
@@ -215,6 +217,7 @@ object SyncDataModule {
             meta,
             freeSpace,
             musicRoot,
+            profilers.readable,
             System::currentTimeMillis,
         )
 

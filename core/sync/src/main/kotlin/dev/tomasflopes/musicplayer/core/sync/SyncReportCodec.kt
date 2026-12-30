@@ -108,6 +108,7 @@ object SyncReportCodec {
             "lastSynced" to r.lastSynced,
             "done" to r.done,
             "total" to r.total,
+            "unreadableProfiles" to r.unreadableProfiles,
         )
 
     private fun readReport(o: JsonObject): SyncReport {
@@ -133,6 +134,7 @@ object SyncReportCodec {
             detail = o["detail"]?.jsonPrimitive?.content,
             message = o["message"]?.jsonPrimitive?.content,
             profilesFailed = o.flag("profilesFailed"),
+            unreadableProfiles = i("unreadableProfiles"),
         )
     }
 

@@ -185,6 +185,7 @@ class SyncWorkerTest {
                 meta,
                 { free },
                 { null },
+                setOf(1),
                 { 1000L },
             )
         val factory =

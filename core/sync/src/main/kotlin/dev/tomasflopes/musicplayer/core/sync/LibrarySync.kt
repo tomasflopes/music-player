@@ -22,6 +22,8 @@ class LibrarySync(
     private val meta: SyncMetaStore,
     private val freeSpace: FreeSpace,
     private val musicRoot: CurrentMusicRoot,
+    /** The profiler versions this build can import (ADR 0149). */
+    private val readableProfiles: Set<Int>,
     private val now: () -> Long,
 ) {
     suspend fun run(
@@ -293,6 +295,11 @@ class LibrarySync(
         @Suppress("TooGenericExceptionCaught")
         private suspend fun fetchProfiles(onEtag: (String?) -> Unit): Boolean {
             emit(SyncPhase.PROFILES)
+            // Not fetched: the import would refuse it, and without a kept ETag it would be fetched every run.
+            if (manifest.profilerVersion !in readableProfiles) {
+                tally = tally.copy(profiles = ProfilesResult.Unreadable(manifest.profilerVersion))
+                return false
+            }
             val result =
                 try {
                     source.profiles(meta.profilesEtag()) { staging.save(it) }

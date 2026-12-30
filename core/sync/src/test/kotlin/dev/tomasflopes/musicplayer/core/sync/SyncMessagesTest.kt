@@ -104,6 +104,11 @@ class SyncMessagesTest {
         check(done.copy(changed = 1, refused = 1, failed = 1), "$base, 3 not synced", SyncAction.NONE)
         check(done.copy(profilesFailed = true), "$base, sound profiles not updated", SyncAction.NONE)
         check(
+            done.copy(unreadableProfiles = 2),
+            "$base, sound profiles not updated: this app cannot read version 2, update the app",
+            SyncAction.NONE,
+        )
+        check(
             done.copy(recovered = 1, failed = 3, profilesFailed = true),
             "$base, 1 finished from last time, 3 not synced, sound profiles not updated",
             SyncAction.NONE,

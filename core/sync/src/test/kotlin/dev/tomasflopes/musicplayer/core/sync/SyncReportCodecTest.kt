@@ -27,6 +27,7 @@ class SyncReportCodecTest {
             detail = "d",
             message = "m",
             profilesFailed = true,
+            unreadableProfiles = 2,
         )
 
     @Test

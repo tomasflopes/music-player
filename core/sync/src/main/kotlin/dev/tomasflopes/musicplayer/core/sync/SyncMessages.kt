@@ -96,6 +96,10 @@ object SyncMessages {
             val notSynced = r.changed + r.refused + r.failed
             if (notSynced > 0) append(", $notSynced not synced")
             if (r.profilesFailed) append(", sound profiles not updated")
+            if (r.unreadableProfiles > 0) {
+                append(", sound profiles not updated: this app cannot read version ${r.unreadableProfiles}, ")
+                append("update the app")
+            }
         }
 }
 
