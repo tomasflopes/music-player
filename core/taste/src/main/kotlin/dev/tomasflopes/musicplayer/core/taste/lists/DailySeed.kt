@@ -59,9 +59,17 @@ class DailySeed(
 
     private fun today(): ListDay {
         val zoneNow = zone()
-        val date = clock.instant().atZone(zoneNow).toLocalDate()
-        val start = date.atStartOfDay(zoneNow).toInstant().toEpochMilli()
-        val seed = mix64((date.toEpochDay() shl Int.SIZE_BITS) + listId.hashCode())
-        return ListDay(date, start, seed)
+        return listDay(listId, clock.instant().atZone(zoneNow).toLocalDate(), zoneNow)
     }
+}
+
+/** The [ListDay] of [listId] on [date] in [zone], also for a day that has passed. */
+fun listDay(
+    listId: String,
+    date: LocalDate,
+    zone: ZoneId,
+): ListDay {
+    val start = date.atStartOfDay(zone).toInstant().toEpochMilli()
+    val seed = mix64((date.toEpochDay() shl Int.SIZE_BITS) + listId.hashCode())
+    return ListDay(date, start, seed)
 }
