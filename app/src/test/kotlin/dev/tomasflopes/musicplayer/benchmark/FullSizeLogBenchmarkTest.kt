@@ -1,5 +1,6 @@
 package dev.tomasflopes.musicplayer.benchmark
 
+import dev.tomasflopes.musicplayer.core.analysis.ActiveProfilerVersion
 import dev.tomasflopes.musicplayer.core.analysis.SoundVectorizer
 import dev.tomasflopes.musicplayer.core.analysis.fixtures.FullSizeLog
 import dev.tomasflopes.musicplayer.core.model.SongArtists
@@ -14,16 +15,21 @@ import dev.tomasflopes.musicplayer.core.model.ports.PlayedSinceSource
 import dev.tomasflopes.musicplayer.core.model.ports.PlaylistAddSource
 import dev.tomasflopes.musicplayer.core.model.ports.SearchEventSource
 import dev.tomasflopes.musicplayer.core.model.ports.SongArtistSource
+import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import dev.tomasflopes.musicplayer.core.model.stats.TimeBucketPlays
 import dev.tomasflopes.musicplayer.core.taste.config.DiscoverConfig
 import dev.tomasflopes.musicplayer.core.taste.config.HeardConfig
+import dev.tomasflopes.musicplayer.core.taste.config.LaneConfig
 import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
 import dev.tomasflopes.musicplayer.core.taste.config.RadioConfig
 import dev.tomasflopes.musicplayer.core.taste.config.RewindConfig
 import dev.tomasflopes.musicplayer.core.taste.config.StatsConfig
 import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
+import dev.tomasflopes.musicplayer.core.taste.lanes.LaneMap
+import dev.tomasflopes.musicplayer.core.taste.lanes.LaneRotation
+import dev.tomasflopes.musicplayer.core.taste.lanes.LaneScoreBoard
 import dev.tomasflopes.musicplayer.core.taste.lists.DailySeed
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverPolicy
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverProvider
@@ -42,12 +48,17 @@ import dev.tomasflopes.musicplayer.core.taste.score.PastScorer
 import dev.tomasflopes.musicplayer.core.taste.score.TasteScorer
 import dev.tomasflopes.musicplayer.core.taste.stats.ListeningClock
 import dev.tomasflopes.musicplayer.core.taste.stats.MostSkipped
+import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
+import dev.tomasflopes.musicplayer.lanes.Lanes
+import dev.tomasflopes.musicplayer.lanes.StartLane
+import dev.tomasflopes.musicplayer.radio.ShortMessages
 import dev.tomasflopes.musicplayer.refill.FakeMixReader
 import dev.tomasflopes.musicplayer.refill.FixedVectors
 import dev.tomasflopes.musicplayer.refill.MixRefillSource
 import dev.tomasflopes.musicplayer.refill.RefillLibrary
 import dev.tomasflopes.musicplayer.refill.signal
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -167,8 +178,61 @@ class FullSizeLogBenchmarkTest {
                 mixConfig,
             )
 
+        private val laneConfig = LaneConfig()
+        private val laneDay = now.epochSecond / 86_400
+
+        /** New every time, with its own space, so nothing is cached: the map and the outlier threshold are built. */
+        private fun coldLanes(): Lanes {
+            val cold = SoundSpace(space.songIds, space.dim, space.values, space.levels)
+            val version =
+                object : ActiveProfilerVersion {
+                    override suspend fun current() = laneConfig.profilerVersion
+
+                    override fun observe() = flowOf(laneConfig.profilerVersion)
+                }
+            return Lanes(FixedVectors(cold), version, songs, events, laneConfig, Dispatchers.Default)
+        }
+
+        private val warmLanes = coldLanes()
+
+        private suspend fun laneBatch(): Int {
+            val playback = FakePlaybackController()
+            val quiet =
+                object : ShortMessages {
+                    override fun show(text: String) = Unit
+                }
+            StartLane(
+                warmLanes,
+                library,
+                LaneScoreBoard(events, taste, mixConfig),
+                MixEngine(mixConfig),
+                mixConfig,
+                playback,
+                quiet,
+            )(LaneDay(LaneRotation().lanes(laneDay).first().id, laneDay))
+            return playback.requests
+                .singleOrNull()
+                ?.songs
+                ?.size ?: 0
+        }
+
         fun operations(): List<Operation> =
             listOf(
+                Operation("lane map") {
+                    LaneMap.of(space, data.songs, laneConfig).let { map ->
+                        (1..6).sumOf { map.songs(it).size }
+                    }
+                },
+                Operation("lane cards, cold (map+seeds)") {
+                    val lanes = coldLanes()
+                    val days = LaneRotation().lanes(laneDay).map { LaneDay(it.id, laneDay) }
+                    lanes.seeds(lanes.snapshot(), days).count { it.isNotEmpty() }
+                },
+                Operation("lane seeds, four lanes") {
+                    val days = LaneRotation().lanes(laneDay).map { LaneDay(it.id, laneDay) }
+                    warmLanes.seeds(warmLanes.snapshot(), days).sumOf { it.size }
+                },
+                Operation("start lane batch") { laneBatch() },
                 Operation("sound space build") { SoundVectorizer().vectorize(data.profiles).size },
                 Operation("song scores") { board.observeRanked().first().size },
                 Operation("artist scores") { board.observeArtistRanked().first().size },
