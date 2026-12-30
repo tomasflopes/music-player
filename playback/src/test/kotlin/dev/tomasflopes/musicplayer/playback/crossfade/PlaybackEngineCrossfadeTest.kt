@@ -1,13 +1,19 @@
 package dev.tomasflopes.musicplayer.playback.crossfade
 
+import androidx.media3.common.MediaItem
+import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.crossfade.CrossfadeDecision
 import dev.tomasflopes.musicplayer.core.model.crossfade.CrossfadeSettings
 import dev.tomasflopes.musicplayer.core.model.log.EndedBy
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.log.StartedBy
+import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
+import dev.tomasflopes.musicplayer.core.model.queue.Steering
 import dev.tomasflopes.musicplayer.playback.EngineHarness
+import dev.tomasflopes.musicplayer.playback.MediaItemMapper
 import dev.tomasflopes.musicplayer.playback.PlayRequest
 import dev.tomasflopes.musicplayer.playback.RecordingSaving
+import dev.tomasflopes.musicplayer.playback.queue.QueueEntry
 import dev.tomasflopes.musicplayer.playback.queue.RepeatMode
 import dev.tomasflopes.musicplayer.playback.queue.ref
 import dev.tomasflopes.musicplayer.playback.queue.refs
@@ -37,6 +43,7 @@ class PlaybackEngineCrossfadeTest {
         val harness =
             EngineHarness(
                 names,
+                mapper = IdMapper,
                 saving = saving,
                 crossfade = fake,
                 crossfadeSettings = { settings },
@@ -363,6 +370,60 @@ class PlaybackEngineCrossfadeTest {
         assertEquals(before, fake.invalidations)
     }
 
+    /** The song the crossfade engine would fade into next, by its letter. */
+    private fun EngineHarness.plannedNext(): Char? =
+        runBlocking { fake.host.planNext() }?.let {
+            it.incoming.mediaId
+                .toInt()
+                .toChar()
+        }
+
+    /** A faded into B, and the fade is still running. */
+    private fun fadingIntoB(): EngineHarness {
+        val h = playing()
+        h.time += 6_000
+        h.startFade()
+        return h
+    }
+
+    @Test
+    fun `a song put next during a fade is the one planned after the incoming song`() {
+        val h = fadingIntoB()
+
+        h.engine.playNext(listOf(ref('Z')))
+
+        assertEquals('Z', h.plannedNext())
+    }
+
+    @Test
+    fun `steering and its undo during a fade change the song planned after the incoming one`() {
+        val h = fadingIntoB()
+
+        h.engine.steer(refs("XY"), RefillSeed.Mix(4), PlaySource.MIX, Steering(0.3), h.queue.epoch)
+        assertEquals('X', h.plannedNext())
+        h.engine.undoSteer()
+
+        assertEquals('C', h.plannedNext())
+    }
+
+    @Test
+    fun `removing the next song during a fade plans the one after it`() {
+        val h = fadingIntoB()
+
+        h.engine.removeFromQueue(2, ref('C').songId)
+
+        assertEquals('D', h.plannedNext())
+    }
+
+    @Test
+    fun `shuffling during a fade plans the next song of the new order`() {
+        val h = fadingIntoB()
+
+        h.engine.setShuffle(true)
+
+        assertEquals('D', h.plannedNext())
+    }
+
     @Test
     fun `a seek that cuts a fade starts the incoming clock`() {
         assertEquals(5_000L, listenedAfterCut { engine.exposed.seekTo(30_000L) })
@@ -395,4 +456,18 @@ class PlaybackEngineCrossfadeTest {
 
         assertTrue(fake.released)
     }
+}
+
+/** Names each item by its song, so a test can tell which one was planned. */
+private object IdMapper : MediaItemMapper() {
+    override fun toMediaItem(
+        entry: QueueEntry,
+        song: Song,
+    ): MediaItem =
+        MediaItem
+            .Builder()
+            .setMediaId(
+                entry.ref.songId.value
+                    .toString(),
+            ).build()
 }
