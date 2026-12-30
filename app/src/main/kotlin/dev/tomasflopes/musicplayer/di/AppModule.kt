@@ -17,6 +17,7 @@ import dev.tomasflopes.musicplayer.ui.art.MediaStoreCoverArtLoader
 import dev.tomasflopes.musicplayer.ui.search.CoreSearchEngineFactory
 import dev.tomasflopes.musicplayer.ui.search.SearchEngineFactory
 import dev.tomasflopes.musicplayer.ui.search.SearchWorkDispatcher
+import dev.tomasflopes.musicplayer.ui.sound.SoundWorkDispatcher
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import java.time.Clock
@@ -61,4 +62,8 @@ object AppModule {
     @Provides
     @SearchWorkDispatcher
     fun searchWorkDispatcher(): CoroutineDispatcher = Dispatchers.Default
+
+    @Provides
+    @SoundWorkDispatcher
+    fun soundWorkDispatcher(): CoroutineDispatcher = Dispatchers.Default
 }

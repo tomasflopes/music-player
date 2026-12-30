@@ -1,5 +1,6 @@
 package dev.tomasflopes.musicplayer.ui.nowplaying
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -47,6 +48,7 @@ import dev.tomasflopes.musicplayer.playback.queue.RepeatMode
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
 import dev.tomasflopes.musicplayer.ui.playlists.AddTarget
 import dev.tomasflopes.musicplayer.ui.playlists.AddToPlaylistSheet
+import dev.tomasflopes.musicplayer.ui.sound.SoundSheet
 import dev.tomasflopes.musicplayer.ui.theme.ArtSize
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import kotlinx.coroutines.flow.Flow
@@ -54,7 +56,7 @@ import kotlinx.coroutines.flow.Flow
 private val PlayButtonSize = 72.dp
 private val PlayIconSize = 40.dp
 
-/** The large cover, the song's tags, the seek bar and the transport row. */
+/** The large cover, the song's tags (a tap shows its sound), the seek bar and the transport row. */
 @Composable
 internal fun NowPlayingHeader(
     state: PlaybackState,
@@ -129,7 +131,12 @@ private fun SongText(
     song: Song,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    var showingSound by remember { mutableStateOf(false) }
+    if (showingSound) SoundSheet(song.id, onDismiss = { showingSound = false })
+    Column(
+        modifier.fillMaxWidth().clickable(onClickLabel = "Show sound") { showingSound = true },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Text(
             text = song.title,
             style = MaterialTheme.typography.headlineSmall,

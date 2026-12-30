@@ -107,6 +107,8 @@ class SoundVectorizer(
     companion object {
         /** Spectral centroid, bass, onset density, beat strength, relative dynamics, tonal flatness, tempo. */
         const val DIM = 7
+        const val CENTROID_DIM = 0
+        const val BASS_DIM = 1
         const val BEAT_STRENGTH_DIM = 3
         private const val PERCENT = 100.0
 

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.SkipNext
@@ -34,15 +35,17 @@ import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.radio.RadioViewModel
 import dev.tomasflopes.musicplayer.ui.playlists.AddTarget
 import dev.tomasflopes.musicplayer.ui.playlists.AddToPlaylistSheet
+import dev.tomasflopes.musicplayer.ui.sound.SoundSheet
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
 internal val ActionHeight = 64.dp
 
 /**
- * The "more" button of a song row. It opens a bottom sheet with Play next, Add to queue, Add to playlist and Start
- * radio as large rows, easy to hit with a thumb. The caller binds the queue actions; adding to a playlist and
- * starting a radio (ADR 0072) are the same everywhere, so the button does both for [songId] itself.
+ * The "more" button of a song row. It opens a bottom sheet with Play next, Add to queue, Add to playlist, Start
+ * radio and Sound as large rows, easy to hit with a thumb. The caller binds the queue actions; adding to a playlist and
+ * starting a radio (ADR 0072) and the sound of the song are the same everywhere, so the
+ * button does these for [songId] itself.
  */
 @Composable
 fun SongMenuButton(
@@ -53,6 +56,7 @@ fun SongMenuButton(
 ) {
     var open by remember { mutableStateOf(false) }
     var addingToPlaylist by remember { mutableStateOf(false) }
+    var showingSound by remember { mutableStateOf(false) }
     IconButton(onClick = { open = true }, modifier = modifier) {
         Icon(Icons.Default.MoreVert, contentDescription = "Song actions")
     }
@@ -63,11 +67,15 @@ fun SongMenuButton(
             onAddToQueue = onAddToQueue,
             onAddToPlaylist = { addingToPlaylist = true },
             onStartRadio = { radio.start(songId) },
+            onShowSound = { showingSound = true },
             onDismiss = { open = false },
         )
     }
     if (addingToPlaylist) {
         AddToPlaylistSheet(AddTarget.Songs(listOf(songId)), onDismiss = { addingToPlaylist = false })
+    }
+    if (showingSound) {
+        SoundSheet(songId, onDismiss = { showingSound = false })
     }
 }
 
@@ -78,6 +86,7 @@ private fun SongActionsSheet(
     onAddToQueue: () -> Unit,
     onAddToPlaylist: () -> Unit,
     onStartRadio: () -> Unit,
+    onShowSound: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -95,6 +104,7 @@ private fun SongActionsSheet(
             ActionRow(Icons.Default.Add, "Add to queue") { choose(onAddToQueue) }
             ActionRow(Icons.AutoMirrored.Filled.PlaylistAdd, "Add to playlist") { choose(onAddToPlaylist) }
             ActionRow(Icons.Default.Radio, "Start radio") { choose(onStartRadio) }
+            ActionRow(Icons.Default.GraphicEq, "Sound") { choose(onShowSound) }
         }
     }
 }
