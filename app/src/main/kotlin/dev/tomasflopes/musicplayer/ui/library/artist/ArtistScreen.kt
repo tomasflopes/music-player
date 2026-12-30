@@ -207,7 +207,7 @@ private fun SongEntryRow(
         selected = selection.isSelected(song.id),
         trailing = {
             SongMenuButton(
-                songId = song.id,
+                song = song,
                 onPlayNext = { viewModel.onPlayNext(song) },
                 onAddToQueue = { viewModel.onAddToQueue(song) },
             )

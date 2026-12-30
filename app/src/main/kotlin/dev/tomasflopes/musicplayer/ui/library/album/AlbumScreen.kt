@@ -190,7 +190,7 @@ private fun TrackRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             SongMenuButton(
-                songId = song.id,
+                song = song,
                 onPlayNext = { viewModel.onPlayNext(song) },
                 onAddToQueue = { viewModel.onAddToQueue(song) },
             )

@@ -275,7 +275,7 @@ private fun TopResult(
                 onClick = { actions.onPlayTop(item) },
                 menu = {
                     SongMenuButton(
-                        songId = item.song.id,
+                        song = item.song,
                         onPlayNext = { actions.onPlayNext(item.song) },
                         onAddToQueue = { actions.onAddToQueue(item.song) },
                     )

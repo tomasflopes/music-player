@@ -68,6 +68,10 @@ internal class Screen {
         check(clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK)) { "the click was refused" }
     }
 
+    /** The first check box or switch on screen whose state is [checked]. */
+    fun findChecked(checked: Boolean): AccessibilityNodeInfo? =
+        nodes().firstOrNull { it.isCheckable && it.isChecked == checked }
+
     private fun nodes(): Sequence<AccessibilityNodeInfo> =
         automation.rootInActiveWindow
             ?.descendants()

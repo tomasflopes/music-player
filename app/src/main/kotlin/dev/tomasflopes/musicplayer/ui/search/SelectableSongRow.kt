@@ -23,7 +23,7 @@ internal fun SelectableSongRow(
         selected = selection.isSelected(song.id),
         trailing = {
             SongMenuButton(
-                songId = song.id,
+                song = song,
                 onPlayNext = { onPlayNext(song) },
                 onAddToQueue = { onAddToQueue(song) },
             )

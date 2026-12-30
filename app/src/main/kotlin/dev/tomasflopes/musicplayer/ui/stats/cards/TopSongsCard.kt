@@ -116,7 +116,7 @@ private fun SongLine(
         Text(countText(ranked.count, "play"), style = MaterialTheme.typography.bodyMedium.tabular(), color = quiet())
     }
     SongMenu(
-        songId = song.id,
+        song = song,
         open = menu,
         onDismiss = { menu = false },
         onPlayNext = { actions.playNext(song) },

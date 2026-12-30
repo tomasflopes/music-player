@@ -21,6 +21,7 @@ fun ArtistRow(
     artist: Artist,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier =
@@ -46,6 +47,7 @@ fun ArtistRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        trailing?.invoke()
     }
 }
 
