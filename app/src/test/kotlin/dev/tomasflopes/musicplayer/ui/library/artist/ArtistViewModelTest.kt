@@ -91,8 +91,7 @@ class ArtistViewModelTest {
             assertEquals(
                 listOf(
                     ArtistEntry.Header(ArtistSection.ALBUMS),
-                    ArtistEntry.Album(AlbumListItem(debut, cover)),
-                    ArtistEntry.Album(AlbumListItem(plain, null)),
+                    ArtistEntry.Albums(listOf(AlbumListItem(debut, cover), AlbumListItem(plain, null))),
                     ArtistEntry.Header(ArtistSection.SONGS),
                     ArtistEntry.Track(0, morning),
                     ArtistEntry.Track(1, night),

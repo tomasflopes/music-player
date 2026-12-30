@@ -120,7 +120,7 @@ class ArtistViewModel
             buildList {
                 if (albums.isNotEmpty()) {
                     add(ArtistEntry.Header(ArtistSection.ALBUMS))
-                    albums.forEach { add(ArtistEntry.Album(it)) }
+                    add(ArtistEntry.Albums(albums))
                 }
                 if (songs.isNotEmpty()) {
                     add(ArtistEntry.Header(ArtistSection.SONGS))

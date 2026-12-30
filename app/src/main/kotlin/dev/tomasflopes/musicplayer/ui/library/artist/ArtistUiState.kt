@@ -24,10 +24,11 @@ sealed interface ArtistEntry {
         override val key: String get() = "header-${section.name}"
     }
 
-    data class Album(
-        val item: AlbumListItem,
+    /** All the artist's albums, shown as one row that scrolls sideways. */
+    data class Albums(
+        val items: List<AlbumListItem>,
     ) : ArtistEntry {
-        override val key: String get() = "album-${item.album.id.value}"
+        override val key: String get() = "albums"
     }
 
     /** One of the artist's own songs; [index] is its place in [ArtistUiState.Ready.songs]. */

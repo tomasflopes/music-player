@@ -64,7 +64,7 @@ fun ArtistAvatar(
 
 /** Asks only while the row is on screen: the lookup starts with the composition and is shared per artist. */
 @Composable
-private fun rememberArtistImage(
+internal fun rememberArtistImage(
     host: ArtistImageHost?,
     artistId: ArtistId,
     name: String,

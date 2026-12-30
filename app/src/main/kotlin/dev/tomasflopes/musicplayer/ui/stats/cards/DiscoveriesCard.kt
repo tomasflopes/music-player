@@ -21,8 +21,8 @@ import dev.tomasflopes.musicplayer.core.taste.stats.PeriodStats
 import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
 import dev.tomasflopes.musicplayer.ui.components.ArtistAvatar
+import dev.tomasflopes.musicplayer.ui.components.FitText
 import dev.tomasflopes.musicplayer.ui.stats.ComebackData
-import dev.tomasflopes.musicplayer.ui.stats.FitText
 import dev.tomasflopes.musicplayer.ui.stats.StatsActions
 import dev.tomasflopes.musicplayer.ui.stats.WrappedCard
 import dev.tomasflopes.musicplayer.ui.stats.WrappedData

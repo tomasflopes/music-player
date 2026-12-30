@@ -16,7 +16,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.core.taste.stats.ListeningClock
-import dev.tomasflopes.musicplayer.ui.stats.FitText
+import dev.tomasflopes.musicplayer.ui.components.FitText
 import dev.tomasflopes.musicplayer.ui.stats.WrappedData
 import dev.tomasflopes.musicplayer.ui.stats.cards.hourText
 import dev.tomasflopes.musicplayer.ui.stats.clockWedges

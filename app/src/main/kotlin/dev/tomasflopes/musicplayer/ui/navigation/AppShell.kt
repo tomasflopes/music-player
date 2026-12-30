@@ -1,6 +1,9 @@
 package dev.tomasflopes.musicplayer.ui.navigation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -17,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
@@ -140,11 +144,19 @@ private fun Tabs(onPickFolder: () -> Unit) {
                 )
             },
         ) { padding ->
+            val direction = LocalLayoutDirection.current
+            // Not the top: artist and album pages draw their picture behind the status bar (ADR 0171).
+            val belowStatusBar =
+                PaddingValues(
+                    start = padding.calculateStartPadding(direction),
+                    end = padding.calculateEndPadding(direction),
+                    bottom = padding.calculateBottomPadding(),
+                )
             NavHost(
                 navController = navController,
                 startDestination = TopLevelDestination.HOME.route,
                 // Consumed, so a screen that makes room for the keyboard does not count the bottom bar twice.
-                modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+                modifier = Modifier.padding(belowStatusBar).consumeWindowInsets(belowStatusBar),
             ) {
                 appDestinations(navController, searchFocusRequest, statsResetRequest, onPickFolder)
             }
@@ -158,11 +170,11 @@ private fun NavGraphBuilder.appDestinations(
     statsResetRequest: IntState,
     onPickFolder: () -> Unit,
 ) {
-    composable(TopLevelDestination.HOME.route) {
+    screen(TopLevelDestination.HOME.route) {
         HomeScreen(onNavigate = { route -> navController.navigate(route) })
     }
     dynamicListDestination(navController)
-    composable(TopLevelDestination.LIBRARY.route) {
+    screen(TopLevelDestination.LIBRARY.route) {
         LibraryScreen(
             onOpenArtist = { navController.navigate(ArtistRoute.create(it)) },
             onOpenAlbum = { navController.navigate(AlbumRoute.create(it)) },
@@ -197,7 +209,7 @@ private fun NavGraphBuilder.appDestinations(
 
 /** The screen of one dynamic list, opened from a Home card. */
 private fun NavGraphBuilder.dynamicListDestination(navController: NavHostController) {
-    composable(
+    screen(
         route = DynamicListRoute.PATTERN,
         arguments = listOf(navArgument(DynamicListRoute.ARG_ID) { type = NavType.StringType }),
     ) { entry ->
@@ -213,13 +225,13 @@ private fun NavGraphBuilder.dynamicListDestination(navController: NavHostControl
  * a new one filled with songs from a selection or from Now playing ([LocalNewMix]).
  */
 private fun NavGraphBuilder.mixDestinations(navController: NavHostController) {
-    composable(
+    screen(
         route = NewMixRoute.PATTERN,
         arguments = listOf(navArgument(NewMixRoute.ARG_SEEDS) { nullable = true }),
     ) {
         MixEditorScreen(mixId = null, onBack = { navController.popBackStack() })
     }
-    composable(
+    screen(
         route = EditMixRoute.PATTERN,
         arguments = listOf(navArgument(EditMixRoute.ARG_ID) { type = NavType.LongType }),
     ) { entry ->
@@ -232,7 +244,7 @@ private fun NavGraphBuilder.mixDestinations(navController: NavHostController) {
 
 /** The playlist page and its song picker, both opened from Home, Library or a new playlist. */
 private fun NavGraphBuilder.playlistDestinations(navController: NavHostController) {
-    composable(
+    screen(
         route = PlaylistRoute.PATTERN,
         arguments = listOf(navArgument(PlaylistRoute.ARG_ID) { type = NavType.LongType }),
     ) { entry ->
@@ -244,7 +256,7 @@ private fun NavGraphBuilder.playlistDestinations(navController: NavHostControlle
             onAddSongs = { navController.navigate(PlaylistPickerRoute.create(id)) },
         )
     }
-    composable(
+    screen(
         route = PlaylistPickerRoute.PATTERN,
         arguments = listOf(navArgument(PlaylistPickerRoute.ARG_ID) { type = NavType.LongType }),
     ) { entry ->
@@ -263,7 +275,7 @@ private fun NavGraphBuilder.searchDestination(
     navController: NavHostController,
     focusRequest: IntState,
 ) {
-    composable(TopLevelDestination.SEARCH.route) {
+    screen(TopLevelDestination.SEARCH.route) {
         SearchScreen(
             onOpenArtist = { navController.navigate(ArtistRoute.create(it)) },
             onOpenAlbum = { navController.navigate(AlbumRoute.create(it)) },
@@ -278,20 +290,20 @@ private fun NavGraphBuilder.settingsDestination(
     navController: NavHostController,
     onPickFolder: () -> Unit,
 ) {
-    composable(SettingsRoute.ROUTE) {
+    screen(SettingsRoute.ROUTE) {
         SettingsScreen(
             onBack = { navController.popBackStack() },
             onPickFolder = onPickFolder,
             onNavigate = { navController.navigate(it) },
         )
     }
-    composable(LibrarySyncRoute.ROUTE) {
+    screen(LibrarySyncRoute.ROUTE) {
         LibrarySyncScreen(
             onBack = { navController.popBackStack() },
             onOpenReview = { navController.navigate(LibrarySyncRoute.REVIEW) },
         )
     }
-    composable(LibrarySyncRoute.REVIEW) {
+    screen(LibrarySyncRoute.REVIEW) {
         ReviewScreen(onBack = { navController.popBackStack() })
     }
 }

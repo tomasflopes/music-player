@@ -28,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -39,7 +40,8 @@ import dev.tomasflopes.musicplayer.ui.sound.SoundSheet
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
-internal val ActionHeight = 64.dp
+internal val ActionHeight = 56.dp
+private const val DISABLED_ALPHA = 0.38f
 
 /**
  * The "more" button of a song row. It opens a bottom sheet with Play next, Add to queue, Add to playlist, Start
@@ -125,6 +127,7 @@ private fun SongActionsSheet(
 internal fun ActionRow(
     icon: ImageVector,
     label: String,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     Row(
@@ -132,7 +135,8 @@ internal fun ActionRow(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = ActionHeight)
-                .clickable(onClick = onClick)
+                .clickable(enabled = enabled, onClick = onClick)
+                .alpha(if (enabled) 1f else DISABLED_ALPHA)
                 .padding(horizontal = Spacing.l),
         verticalAlignment = Alignment.CenterVertically,
     ) {

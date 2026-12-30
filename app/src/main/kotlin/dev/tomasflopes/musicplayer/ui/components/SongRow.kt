@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.ui.theme.ArtSize
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
@@ -34,9 +35,10 @@ fun SongRow(
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
     leading: @Composable () -> Unit = { AlbumArt(song, ArtSize.row) },
-    subtitle: String = song.subtitle(),
+    subtitle: String? = song.subtitle(),
     onLongClick: (() -> Unit)? = null,
     selected: Boolean = false,
+    verticalPadding: Dp = Spacing.xxs,
 ) {
     Row(
         modifier =
@@ -45,7 +47,7 @@ fun SongRow(
                 .background(
                     if (selected) MaterialTheme.colorScheme.primary.copy(alpha = SELECTED_ALPHA) else Color.Transparent,
                 ).combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(horizontal = Spacing.s, vertical = Spacing.xxs),
+                .padding(horizontal = Spacing.s, vertical = verticalPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading()
@@ -56,13 +58,15 @@ fun SongRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         trailing?.invoke()
     }

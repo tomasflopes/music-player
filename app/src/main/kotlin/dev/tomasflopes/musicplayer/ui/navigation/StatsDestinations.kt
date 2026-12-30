@@ -4,7 +4,6 @@ import androidx.compose.runtime.IntState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.composable
 import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
 import dev.tomasflopes.musicplayer.ui.library.album.AlbumRoute
 import dev.tomasflopes.musicplayer.ui.library.artist.ArtistRoute
@@ -18,7 +17,7 @@ internal fun NavGraphBuilder.statsDestinations(
     navController: NavHostController,
     resetRequest: IntState,
 ) {
-    composable(TopLevelDestination.STATS.route) {
+    screen(TopLevelDestination.STATS.route) {
         val openStory = LocalOpenStory.current
         StatsScreen(
             resetRequest = resetRequest,

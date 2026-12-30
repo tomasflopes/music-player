@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
-import dev.tomasflopes.musicplayer.ui.stats.FitText
+import dev.tomasflopes.musicplayer.ui.components.FitText
 import dev.tomasflopes.musicplayer.ui.stats.RankedSong
 import dev.tomasflopes.musicplayer.ui.stats.WrappedData
 import dev.tomasflopes.musicplayer.ui.stats.countText

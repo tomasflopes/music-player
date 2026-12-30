@@ -12,7 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
-import dev.tomasflopes.musicplayer.ui.stats.FitText
+import dev.tomasflopes.musicplayer.ui.components.FitText
 import dev.tomasflopes.musicplayer.ui.stats.WrappedData
 import dev.tomasflopes.musicplayer.ui.stats.numberText
 import dev.tomasflopes.musicplayer.ui.story.PageLayout

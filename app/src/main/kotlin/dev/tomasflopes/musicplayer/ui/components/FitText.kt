@@ -1,4 +1,4 @@
-package dev.tomasflopes.musicplayer.ui.stats
+package dev.tomasflopes.musicplayer.ui.components
 
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
