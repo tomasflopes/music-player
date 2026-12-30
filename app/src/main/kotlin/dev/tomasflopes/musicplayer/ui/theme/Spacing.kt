@@ -16,7 +16,7 @@ object Spacing {
 
 /** Artwork sizes. */
 object ArtSize {
-    val mini = 44.dp
+    val mini = 48.dp
     val row = 52.dp
     val card = 96.dp
     val header = 200.dp

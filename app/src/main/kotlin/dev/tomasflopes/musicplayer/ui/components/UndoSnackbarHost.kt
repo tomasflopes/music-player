@@ -1,5 +1,7 @@
 package dev.tomasflopes.musicplayer.ui.components
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -39,5 +41,13 @@ fun UndoSnackbarHost(
             SnackbarResult.Dismissed -> viewModel.expire(offer.id)
         }
     }
-    SnackbarHost(host, modifier)
+    SnackbarHost(host, modifier) { data ->
+        Snackbar(
+            snackbarData = data,
+            shape = MaterialTheme.shapes.medium,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            actionColor = MaterialTheme.colorScheme.primary,
+        )
+    }
 }

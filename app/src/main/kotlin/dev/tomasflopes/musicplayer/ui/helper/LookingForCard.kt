@@ -20,11 +20,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.core.taste.helper.HelperChoice
 import dev.tomasflopes.musicplayer.helper.LookingForViewModel
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
+
+private val CardMargin = 10.dp
 
 /** The card when there is one to show, otherwise nothing and no space. */
 @Composable
@@ -45,8 +48,8 @@ private fun LookingForCard(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.xs, vertical = Spacing.xxs),
-        shape = MaterialTheme.shapes.medium,
+        modifier = modifier.fillMaxWidth().padding(horizontal = CardMargin, vertical = Spacing.xxxs),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
     ) {
         Column(Modifier.padding(start = Spacing.s, end = Spacing.xxs, bottom = Spacing.xxs)) {

@@ -1,17 +1,12 @@
 package dev.tomasflopes.musicplayer.ui.navigation
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.IntState
@@ -37,7 +32,6 @@ import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistId
 import dev.tomasflopes.musicplayer.ui.components.UndoSnackbarHost
-import dev.tomasflopes.musicplayer.ui.helper.LookingForHost
 import dev.tomasflopes.musicplayer.ui.home.HomeScreen
 import dev.tomasflopes.musicplayer.ui.home.dynamiclist.DynamicListRoute
 import dev.tomasflopes.musicplayer.ui.home.dynamiclist.DynamicListScreen
@@ -50,9 +44,7 @@ import dev.tomasflopes.musicplayer.ui.mixes.EditMixRoute
 import dev.tomasflopes.musicplayer.ui.mixes.LocalNewMix
 import dev.tomasflopes.musicplayer.ui.mixes.MixEditorScreen
 import dev.tomasflopes.musicplayer.ui.mixes.NewMixRoute
-import dev.tomasflopes.musicplayer.ui.nowplaying.NowPlayingSheet
 import dev.tomasflopes.musicplayer.ui.onboarding.FolderPromptScreen
-import dev.tomasflopes.musicplayer.ui.player.MiniPlayerHost
 import dev.tomasflopes.musicplayer.ui.playlists.PlaylistPickerRoute
 import dev.tomasflopes.musicplayer.ui.playlists.PlaylistRoute
 import dev.tomasflopes.musicplayer.ui.playlists.PlaylistScreen
@@ -273,43 +265,6 @@ private fun NavGraphBuilder.settingsDestination(
     }
     composable(LibrarySyncRoute.REVIEW) {
         ReviewScreen(onBack = { navController.popBackStack() })
-    }
-}
-
-/**
- * The mini-player sits directly above the tab bar, on every tab; tapping it opens the Now Playing sheet. The tab
- * that owns the screen showing stays selected on the pages opened from it (ADR 0114).
- */
-@Composable
-private fun BottomChrome(
-    onSelectTab: (TopLevelDestination) -> Unit,
-    current: TopLevelDestination?,
-    nowPlayingOpen: Boolean,
-    onNowPlayingChange: (Boolean) -> Unit,
-) {
-    if (nowPlayingOpen) {
-        NowPlayingSheet(onDismiss = { onNowPlayingChange(false) })
-    }
-    Column {
-        // Above the mini-player: it takes its room from the page, so no button of the player moves.
-        LookingForHost()
-        MiniPlayerHost(onOpen = { onNowPlayingChange(true) })
-        NavigationBar {
-            TopLevelDestination.entries.forEach { destination ->
-                NavigationBarItem(
-                    selected = destination == current,
-                    onClick = { onSelectTab(destination) },
-                    icon = {
-                        val icon = if (destination == current) destination.selectedIcon else destination.unselectedIcon
-                        Icon(icon, contentDescription = null)
-                    },
-                    label = { Text(destination.label) },
-                    // The default selected label is the theme's brown secondary, too dark to read on the bar.
-                    colors =
-                        NavigationBarItemDefaults.colors(selectedTextColor = MaterialTheme.colorScheme.primary),
-                )
-            }
-        }
     }
 }
 

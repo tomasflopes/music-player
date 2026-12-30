@@ -18,8 +18,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -27,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.core.model.Song
+import dev.tomasflopes.musicplayer.ui.art.CoverTile
 import dev.tomasflopes.musicplayer.ui.art.LocalCoverArtLoader
 import dev.tomasflopes.musicplayer.ui.art.coverKey
 import dev.tomasflopes.musicplayer.ui.art.coverTile
@@ -37,6 +40,7 @@ fun AlbumArt(
     song: Song?,
     size: Dp,
     modifier: Modifier = Modifier,
+    onTint: Boolean = false,
 ) {
     val loader = LocalCoverArtLoader.current
     val sizePx = with(LocalDensity.current) { size.roundToPx() }
@@ -51,7 +55,7 @@ fun AlbumArt(
             modifier
                 .size(size)
                 .clip(coverShape(size))
-                .background(tile?.color ?: MaterialTheme.colorScheme.surfaceContainerHigh),
+                .background(tileColor(tile, onTint)),
         contentAlignment = Alignment.Center,
     ) {
         val bitmap = load.bitmap
@@ -75,6 +79,18 @@ fun AlbumArt(
                 )
         }
     }
+}
+
+private const val ON_TINT_LIFT = 0.14f
+
+/** A tile on a surface of its own tint is lightened, so it stays visible. */
+@Composable
+private fun tileColor(
+    tile: CoverTile?,
+    onTint: Boolean,
+): Color {
+    val colour = tile?.color ?: MaterialTheme.colorScheme.surfaceContainerHigh
+    return if (onTint) Color.White.copy(alpha = ON_TINT_LIFT).compositeOver(colour) else colour
 }
 
 private class CoverLoad(
