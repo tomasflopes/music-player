@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.ui.components.FitText
+import dev.tomasflopes.musicplayer.ui.components.record
 import dev.tomasflopes.musicplayer.ui.stats.WrappedData
 import dev.tomasflopes.musicplayer.ui.stats.numberText
 import dev.tomasflopes.musicplayer.ui.story.PageLayout
@@ -21,7 +22,6 @@ import dev.tomasflopes.musicplayer.ui.story.StoryData
 import dev.tomasflopes.musicplayer.ui.story.StoryPage
 import dev.tomasflopes.musicplayer.ui.story.durationSentence
 import dev.tomasflopes.musicplayer.ui.story.pulledUp
-import dev.tomasflopes.musicplayer.ui.story.record
 import dev.tomasflopes.musicplayer.ui.theme.Palette
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import javax.inject.Inject

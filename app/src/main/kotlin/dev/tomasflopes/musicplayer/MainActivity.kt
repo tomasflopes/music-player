@@ -2,6 +2,7 @@ package dev.tomasflopes.musicplayer
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
 import android.provider.DocumentsContract
@@ -12,6 +13,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dev.tomasflopes.musicplayer.shortcut.ShortcutIntents
@@ -43,8 +47,10 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var artistImageHost: ArtistImageHost
 
+    private var audioRefused by mutableStateOf(false)
+
     private val audioPermission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { audioRefused = !it }
 
     private val picker =
         registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -71,7 +77,7 @@ class MainActivity : ComponentActivity() {
                     LocalCoverTints provides coverTints,
                     LocalArtistImageHost provides artistImageHost,
                 ) {
-                    AppShell(shell, onPickFolder = { picker.launch(null) })
+                    AppShell(shell, audioRefused, onPickFolder = { picker.launch(null) })
                 }
             }
         }
@@ -86,6 +92,14 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         shortcutPublisher.refresh()
+    }
+
+    // Access may have been given in the system settings.
+    override fun onResume() {
+        super.onResume()
+        if (checkSelfPermission(Manifest.permission.READ_MEDIA_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            audioRefused = false
+        }
     }
 
     private fun runShortcut(

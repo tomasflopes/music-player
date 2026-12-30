@@ -21,13 +21,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
+import dev.tomasflopes.musicplayer.ui.components.record
 import dev.tomasflopes.musicplayer.ui.stats.StatsActions
 import dev.tomasflopes.musicplayer.ui.stats.WrappedCard
 import dev.tomasflopes.musicplayer.ui.stats.WrappedData
 import dev.tomasflopes.musicplayer.ui.stats.countText
 import dev.tomasflopes.musicplayer.ui.stats.monthName
 import dev.tomasflopes.musicplayer.ui.story.StoryPage
-import dev.tomasflopes.musicplayer.ui.story.record
 import dev.tomasflopes.musicplayer.ui.theme.Palette
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import javax.inject.Inject

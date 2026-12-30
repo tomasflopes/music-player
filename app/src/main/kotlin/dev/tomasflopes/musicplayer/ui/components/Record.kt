@@ -1,4 +1,4 @@
-package dev.tomasflopes.musicplayer.ui.story
+package dev.tomasflopes.musicplayer.ui.components
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color

@@ -68,6 +68,7 @@ import dev.tomasflopes.musicplayer.ui.story.StoryScreen
 @Composable
 fun AppShell(
     viewModel: ShellViewModel,
+    audioRefused: Boolean,
     onPickFolder: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -75,7 +76,7 @@ fun AppShell(
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when (state) {
             ShellState.LOADING -> Unit
-            ShellState.NEEDS_FOLDER -> FolderPromptScreen(onPickFolder)
+            ShellState.NEEDS_FOLDER -> FolderPromptScreen(audioRefused, onPickFolder)
             ShellState.READY -> TabsAndStory(onPickFolder)
         }
     }

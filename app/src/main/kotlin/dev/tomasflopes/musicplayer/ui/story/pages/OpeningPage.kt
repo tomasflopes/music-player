@@ -24,6 +24,7 @@ import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
 import dev.tomasflopes.musicplayer.ui.components.FitText
+import dev.tomasflopes.musicplayer.ui.components.record
 import dev.tomasflopes.musicplayer.ui.stats.WrappedData
 import dev.tomasflopes.musicplayer.ui.stats.monthName
 import dev.tomasflopes.musicplayer.ui.story.PageLayout
@@ -32,7 +33,6 @@ import dev.tomasflopes.musicplayer.ui.story.StoryData
 import dev.tomasflopes.musicplayer.ui.story.StoryPage
 import dev.tomasflopes.musicplayer.ui.story.openingCovers
 import dev.tomasflopes.musicplayer.ui.story.openingLine
-import dev.tomasflopes.musicplayer.ui.story.record
 import dev.tomasflopes.musicplayer.ui.theme.Palette
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import javax.inject.Inject
