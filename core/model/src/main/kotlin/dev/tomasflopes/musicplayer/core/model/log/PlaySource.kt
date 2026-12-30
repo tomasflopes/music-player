@@ -23,6 +23,9 @@ enum class PlaySource(
     SONGS("songs"),
     ARTIST("artist"),
     LANE("lane"),
+
+    /** A period's most played songs, from Stats; treated like [TOP100] (ADR 0169). */
+    STATS("stats"),
     ;
 
     /** The label for the same list with shuffle on or off. Only the two paired sources change. */

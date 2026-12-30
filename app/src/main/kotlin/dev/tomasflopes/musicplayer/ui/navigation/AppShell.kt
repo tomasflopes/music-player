@@ -93,7 +93,8 @@ private fun TabsAndStory(onPickFolder: () -> Unit) {
             route = StoryRoute.PATTERN,
             arguments = listOf(navArgument(StoryRoute.ARG_KEY) { type = NavType.StringType }),
         ) {
-            StoryScreen(onClose = { root.popBackStack() })
+            // Back to the tabs by name: a second close must not pop them too.
+            StoryScreen(onClose = { root.popBackStack(TABS_ROUTE, inclusive = false) })
         }
     }
 }

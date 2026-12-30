@@ -93,7 +93,7 @@ fun StoryScreen(
         },
     ) {
         HorizontalPager(pager, key = { pages[it].id }) { index ->
-            pages[index].Content(loaded, StoryActions(close = onClose), safe)
+            pages[index].Content(loaded, StoryActions(close = onClose, playTop = { viewModel.playTop(onClose) }), safe)
         }
         Header(
             label = periodLabel(viewModel.period),

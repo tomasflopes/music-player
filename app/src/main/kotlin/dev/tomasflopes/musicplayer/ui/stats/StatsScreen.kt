@@ -52,7 +52,14 @@ fun StatsScreen(
     }
     val actions =
         remember(viewModel, onOpenArtist, onOpenAlbum, onOpenStory) {
-            StatsActions(onOpenArtist, onOpenAlbum, viewModel::playNext, viewModel::addToQueue, onOpenStory)
+            StatsActions(
+                onOpenArtist,
+                onOpenAlbum,
+                viewModel::playNext,
+                viewModel::addToQueue,
+                onOpenStory,
+                viewModel::playTop,
+            )
         }
     LazyColumn(
         state = list,

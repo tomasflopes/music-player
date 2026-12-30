@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tomasflopes.musicplayer.core.model.Song
+import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.ref
 import dev.tomasflopes.musicplayer.core.taste.stats.PeriodKind
 import dev.tomasflopes.musicplayer.core.taste.stats.PeriodStatsSource
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 private const val PERIOD_KEY = "period"
@@ -32,7 +34,7 @@ class StatsViewModel
     constructor(
         private val savedState: SavedStateHandle,
         private val source: PeriodStatsSource,
-        resolver: WrappedDataResolver,
+        private val resolver: WrappedDataResolver,
         private val playback: PlaybackController,
         cards: Set<@JvmSuppressWildcards WrappedCard>,
     ) : ViewModel() {
@@ -92,6 +94,13 @@ class StatsViewModel
                         show(StatsStepper.monthOf(shown.value, currentMonth.value, bars))
                     }
             }
+        }
+
+        fun playTop(
+            period: StatsPeriod,
+            from: SongId?,
+        ) {
+            viewModelScope.launch { playback.playTopSongs(period, source, resolver, from) }
         }
 
         fun playNext(song: Song) = playback.playNext(listOf(song.ref))

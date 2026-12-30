@@ -6,12 +6,15 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tomasflopes.musicplayer.core.taste.stats.PeriodStatsSource
 import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
+import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.ui.WhileSubscribed
 import dev.tomasflopes.musicplayer.ui.stats.WrappedDataResolver
 import dev.tomasflopes.musicplayer.ui.stats.artistCoverSong
+import dev.tomasflopes.musicplayer.ui.stats.playTopSongs
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** The story of the period named by the route. */
@@ -20,8 +23,9 @@ class StoryViewModel
     @Inject
     constructor(
         savedState: SavedStateHandle,
-        source: PeriodStatsSource,
-        resolver: WrappedDataResolver,
+        private val source: PeriodStatsSource,
+        private val resolver: WrappedDataResolver,
+        private val playback: PlaybackController,
         pages: Set<@JvmSuppressWildcards StoryPage>,
     ) : ViewModel() {
         val pages: List<StoryPage> = pages.sortedWith(compareBy({ it.order }, { it.id }))
@@ -42,4 +46,12 @@ class StoryViewModel
                         artistCoverSong(comeback),
                     )
                 }.stateIn(viewModelScope, WhileSubscribed, null)
+
+        /** Starts the period's top songs and then calls [onStarted]; leaving first would drop the request. */
+        fun playTop(onStarted: () -> Unit) {
+            viewModelScope.launch {
+                playback.playTopSongs(period, source, resolver)
+                onStarted()
+            }
+        }
     }

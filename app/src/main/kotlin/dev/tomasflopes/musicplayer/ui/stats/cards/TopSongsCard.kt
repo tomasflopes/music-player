@@ -7,7 +7,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,9 +52,22 @@ class TopSongsCard
             modifier: Modifier,
         ) {
             Column(modifier.fillMaxWidth()) {
-                SectionTitle("Top songs")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SectionTitle("Top songs", Modifier.weight(1f))
+                    FilledIconButton(
+                        onClick = { actions.playTop(data.stats.period, null) },
+                        modifier = Modifier.size(48.dp),
+                        colors =
+                            IconButtonDefaults.filledIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.primary,
+                            ),
+                    ) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = "Play your top songs")
+                    }
+                }
                 data.topSongs.forEachIndexed { index, ranked ->
-                    SongLine(index + 1, ranked, actions)
+                    SongLine(index + 1, ranked, actions) { actions.playTop(data.stats.period, ranked.song.id) }
                 }
             }
         }
@@ -60,13 +79,14 @@ private fun SongLine(
     rank: Int,
     ranked: RankedSong,
     actions: StatsActions,
+    onClick: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
     val song = ranked.song
     Row(
         Modifier
             .fillMaxWidth()
-            .combinedClickable(onClick = {}, onLongClick = { menu = true }, onLongClickLabel = "Song actions")
+            .combinedClickable(onClick = onClick, onLongClick = { menu = true }, onLongClickLabel = "Song actions")
             .heightIn(min = 60.dp)
             .padding(vertical = Spacing.xxxs),
         verticalAlignment = Alignment.CenterVertically,

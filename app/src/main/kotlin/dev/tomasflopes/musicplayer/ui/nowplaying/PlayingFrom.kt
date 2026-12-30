@@ -7,6 +7,7 @@ import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 private val FixedNames =
     mapOf(
         PlaySource.TOP100 to "Top 100",
+        PlaySource.STATS to "Your top songs",
         PlaySource.DISCOVER to "Discover",
         PlaySource.REWIND to "Rewind",
         PlaySource.RECENTLY_ADDED to "Recently added",

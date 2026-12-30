@@ -172,3 +172,4 @@ One line per decision. Open only the ADRs relevant to the task. Accepted ADRs ar
 | [0166](0166-minutes-per-day-come-from-quarter-hour-buckets.md) | Stats: minutes per day from quarter-hour buckets; a running period is compared with the same stretch before; no comparison or new songs where the log is incomplete; amends 0089 | proposed |
 | [0167](0167-stats-is-one-screen-with-a-stepper.md) | Stats is one screen with a Month/Year stepper; sections stay registered cards without a shared frame; a re-tap returns to the current month; amends 0091, 0114 | proposed |
 | [0168](0168-the-story-is-registered-pages-turned-by-hand.md) | The story: registered pages in a host above the tabs, turned only by hand, closed periods only, opened from Stats | proposed |
+| [0169](0169-the-periods-top-songs-play-as-their-own-source.md) | The period's top songs play as source `stats`, treated like Top 100; older apps cannot read such a log | proposed |

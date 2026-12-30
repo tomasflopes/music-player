@@ -29,6 +29,7 @@ class PlaySourceTest {
                 "songs",
                 "artist",
                 "lane",
+                "stats",
             )
 
         assertEquals(expected, PlaySource.entries.map { it.wire }.toSet())

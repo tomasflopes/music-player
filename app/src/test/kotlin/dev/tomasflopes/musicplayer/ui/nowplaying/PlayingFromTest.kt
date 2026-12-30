@@ -25,6 +25,7 @@ class PlayingFromTest {
                 PlaySource.DISCOVER to "Discover",
                 PlaySource.REWIND to "Rewind",
                 PlaySource.TOP100 to "Top 100",
+                PlaySource.STATS to "Your top songs",
                 PlaySource.PLAYLIST to "Slow Sunday",
                 PlaySource.QUEUE to "Your queue",
                 PlaySource.SONGS to "All songs",
