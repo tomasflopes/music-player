@@ -116,20 +116,6 @@ class DynamicListViewModelTest {
         }
 
     @Test
-    fun `play sends the list in order, not shuffled, as recently added`() =
-        runTest {
-            val viewModel = open(viewModel())
-
-            viewModel.onPlay()
-
-            val refs = listOf(fiveDays, eighteenDays).map { it.ref }
-            assertEquals(
-                listOf(PlayRequest(refs, 0, shuffle = false, PlaySource.RECENTLY_ADDED, picked = false)),
-                playback.requests,
-            )
-        }
-
-    @Test
     fun `shuffle sends the same songs shuffled, as recently added`() =
         runTest {
             val viewModel = open(viewModel())
@@ -158,12 +144,11 @@ class DynamicListViewModelTest {
         }
 
     @Test
-    fun `play, shuffle and a tap out of range do nothing when the list is empty`() =
+    fun `shuffle and a tap out of range do nothing when the list is empty`() =
         runTest {
             settings.days.value = 1
             val viewModel = open(viewModel())
 
-            viewModel.onPlay()
             viewModel.onShuffle()
             viewModel.onSongClick(0)
 
@@ -177,7 +162,7 @@ class DynamicListViewModelTest {
                 FakeDynamicListProvider("discover", 5, "Discover", PlaySource.DISCOVER, listOf(testSong(7)))
             val viewModel = open(viewModel(discover), "discover")
 
-            viewModel.onPlay()
+            viewModel.onShuffle()
 
             assertEquals("Discover", viewModel.ready().title)
             assertNull(viewModel.ready().windowDays)
@@ -274,6 +259,50 @@ class DynamicListViewModelTest {
             viewModel.onPlayNextSelected(listOf(fiveDays.id, old.id))
 
             assertEquals(listOf(listOf(old.ref, fiveDays.ref)), playback.playNextCalls)
+        }
+
+    @Test
+    fun `recently added says its count and window under the title`() =
+        runTest {
+            val viewModel = open(viewModel())
+
+            assertEquals("2 songs, last 20 days", viewModel.ready().subtitle)
+            settings.days.value = 10
+            assertEquals("1 song, last 10 days", viewModel.ready().subtitle)
+            settings.days.value = 1
+            assertEquals("0 songs, last day", viewModel.ready().subtitle)
+        }
+
+    @Test
+    fun `the other lists say only their count under the title`() =
+        runTest {
+            for (id in listOf("top_100", "discover", "rewind")) {
+                val list = FakeDynamicListProvider(id = id)
+                val viewModel = open(viewModel(list), id)
+
+                assertEquals("0 songs", viewModel.ready().subtitle)
+                list.list.value = listOf(fiveDays)
+                assertEquals("1 song", viewModel.ready().subtitle)
+            }
+        }
+
+    @Test
+    fun `the screen numbers the songs only when the list says it is ranked`() =
+        runTest {
+            val ranked =
+                object : DynamicListProvider by FakeDynamicListProvider(id = "ranked") {
+                    override val showsPlaces = true
+                }
+            val viewModel =
+                DynamicListViewModel(
+                    playback,
+                    setOf(ranked, RecentlyAddedProvider(library, settings, clock)),
+                    settings,
+                )
+
+            assertTrue(open(viewModel, "ranked").ready().showsPlaces)
+            viewModel.open(RecentlyAddedProvider.ID)
+            assertFalse(viewModel.ready().showsPlaces)
         }
 
     private companion object {

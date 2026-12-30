@@ -29,6 +29,7 @@ class TopHundredProvider(
     override val title = "Top ${config.top.size}"
     override val order = 10
     override val playSource = PlaySource.TOP100
+    override val showsPlaces = true
 
     /** Re-checks the library on every score change and on every library change (ADR 0034). */
     override fun songs(): Flow<List<Song>> =

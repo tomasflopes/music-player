@@ -2,6 +2,7 @@ package dev.tomasflopes.musicplayer.ui.home.dynamiclist
 
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
+import dev.tomasflopes.musicplayer.ui.components.songCountLabel
 
 /** Why a typed-in number of days was not applied. */
 enum class DaysError { NOT_A_NUMBER, OUT_OF_RANGE }
@@ -27,5 +28,12 @@ sealed interface DynamicListUiState {
         val songs: List<Song>,
         val playSource: PlaySource,
         val windowDays: Int?,
-    ) : DynamicListUiState
+        val showsPlaces: Boolean = false,
+    ) : DynamicListUiState {
+        /** The line under the title. */
+        val subtitle: String
+            get() =
+                songCountLabel(songs.size) +
+                    windowDays?.let { ", " + daysLabel(it).replaceFirstChar(Char::lowercase) }.orEmpty()
+    }
 }
