@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -24,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
 import dev.tomasflopes.musicplayer.ui.components.CardCaption
 import dev.tomasflopes.musicplayer.ui.theme.ArtSize
-import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 internal fun seedCountLabel(count: Int): String = if (count == 1) "1 seed" else "$count seeds"
 
@@ -65,13 +63,13 @@ fun MixCard(
     ) {
         Box {
             AlbumArt(item.cover, ArtSize.card)
-            EditBadge(onEdit, Modifier.align(Alignment.TopEnd).padding(Spacing.xxs))
+            EditBadge(onEdit, Modifier.align(Alignment.TopEnd))
         }
         CardCaption(item.mix.name, seedCountLabel(item.mix.seeds.size))
     }
 }
 
-/** A small round pencil on the cover, dark enough to read on any artwork. */
+/** A small round pencil on the cover, dark enough to read on any artwork, in a touch target of full size. */
 @Composable
 private fun EditBadge(
     onClick: () -> Unit,
@@ -79,21 +77,29 @@ private fun EditBadge(
 ) {
     Box(
         modifier
-            .size(EDIT_BADGE_SIZE)
+            .size(EDIT_TOUCH_SIZE)
             .clip(CircleShape)
-            .background(Color.Black.copy(alpha = EDIT_BADGE_SCRIM))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            Icons.Default.Edit,
-            contentDescription = "Edit mix",
-            tint = Color.White,
-            modifier = Modifier.size(EDIT_ICON_SIZE),
-        )
+        Box(
+            Modifier
+                .size(EDIT_BADGE_SIZE)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = EDIT_BADGE_SCRIM)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Default.Edit,
+                contentDescription = "Edit mix",
+                tint = Color.White,
+                modifier = Modifier.size(EDIT_ICON_SIZE),
+            )
+        }
     }
 }
 
+private val EDIT_TOUCH_SIZE = 48.dp
 private val EDIT_BADGE_SIZE = 32.dp
 private val EDIT_ICON_SIZE = 16.dp
 private const val EDIT_BADGE_SCRIM = 0.55f
