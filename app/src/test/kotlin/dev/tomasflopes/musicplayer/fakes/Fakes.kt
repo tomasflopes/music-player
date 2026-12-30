@@ -27,11 +27,13 @@ import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.core.model.ports.SongFeatureReader
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
+import dev.tomasflopes.musicplayer.core.model.queue.Steering
 import dev.tomasflopes.musicplayer.playback.PlayRequest
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.playback.PlaybackPosition
 import dev.tomasflopes.musicplayer.playback.PlaybackState
 import dev.tomasflopes.musicplayer.playback.QueueContent
+import dev.tomasflopes.musicplayer.playback.RefillSignal
 import dev.tomasflopes.musicplayer.playback.RemovedQueueEntry
 import dev.tomasflopes.musicplayer.ui.home.HomeSection
 import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
@@ -40,6 +42,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+
+data class Steered(
+    val songs: List<SongRef>,
+    val seed: RefillSeed,
+    val source: PlaySource,
+    val steering: Steering,
+    val epoch: Int,
+)
 
 /**
  * Records what screens ask the player to do; it never plays anything. A test models the player changing by setting
@@ -99,6 +109,27 @@ class FakePlaybackController : PlaybackController {
         source: PlaySource,
     ) {
         appendedBatches += AppendedBatch(songs, seed, epoch, source)
+    }
+
+    /** What [steerSignal] answers, and every [steer] and [undoSteer] received. */
+    var steerable: RefillSignal? = null
+    val steered = mutableListOf<Steered>()
+    var undoneSteers = 0
+
+    override fun steerSignal(): RefillSignal? = steerable
+
+    override fun steer(
+        songs: List<SongRef>,
+        seed: RefillSeed,
+        source: PlaySource,
+        steering: Steering,
+        epoch: Int,
+    ) {
+        steered += Steered(songs, seed, source, steering, epoch)
+    }
+
+    override fun undoSteer() {
+        undoneSteers++
     }
 
     override fun togglePlayPause() {

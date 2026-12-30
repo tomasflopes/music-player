@@ -1,6 +1,7 @@
 package dev.tomasflopes.musicplayer.playback
 
 import dev.tomasflopes.musicplayer.core.model.Song
+import dev.tomasflopes.musicplayer.core.model.queue.Steering
 import dev.tomasflopes.musicplayer.playback.queue.RepeatMode
 
 data class PlaybackState(
@@ -21,6 +22,10 @@ data class PlaybackState(
     val repeatMode: RepeatMode = RepeatMode.OFF,
     /** What the refiller needs; null unless the queue is seeded and repeat is OFF (ADR 0078). */
     val refill: RefillSignal? = null,
+    /** The level the queue was steered to, or null (ADR 0147). */
+    val steering: Steering? = null,
+    /** Moves when the queue is replaced, restored or steered (ADR 0147). */
+    val epoch: Int = 0,
 ) {
     /** Whether the song at [index] of [upcoming] was queued by hand. */
     fun isManualUpcoming(index: Int): Boolean = index in 0 until manualUpcoming

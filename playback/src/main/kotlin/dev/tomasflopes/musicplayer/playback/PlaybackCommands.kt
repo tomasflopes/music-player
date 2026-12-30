@@ -7,6 +7,7 @@ import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.SongRef
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
+import dev.tomasflopes.musicplayer.core.model.queue.Steering
 
 /** The session commands the app's own controller sends to the service; the queue lives in the service. */
 internal object PlaybackCommands {
@@ -19,6 +20,8 @@ internal object PlaybackCommands {
     val restoreToQueue = SessionCommand("musicplayer.RESTORE_TO_QUEUE", Bundle.EMPTY)
     val appendBatch = SessionCommand("musicplayer.APPEND_BATCH", Bundle.EMPTY)
     val moveInQueue = SessionCommand("musicplayer.MOVE_IN_QUEUE", Bundle.EMPTY)
+    val steer = SessionCommand("musicplayer.STEER", Bundle.EMPTY)
+    val undoSteer = SessionCommand("musicplayer.UNDO_STEER", Bundle.EMPTY)
     val all =
         listOf(
             play,
@@ -30,6 +33,8 @@ internal object PlaybackCommands {
             restoreToQueue,
             appendBatch,
             moveInQueue,
+            steer,
+            undoSteer,
         )
 
     private const val SONG_IDS = "songIds"
@@ -48,6 +53,8 @@ internal object PlaybackCommands {
     private const val SEED_DISCOVER = "discover"
     private const val SEED_SHUFFLE = "shuffle"
     private const val EPOCH = "epoch"
+    private const val LEVEL = "level"
+    private const val ANCHOR = "anchor"
     private const val INDEX = "index"
     private const val TO = "to"
     private const val SONG_ID = "songId"
@@ -122,6 +129,24 @@ internal object PlaybackCommands {
             else -> RefillSeed.Song(id)
         }
     }
+
+    /** A steering swap (ADR 0147): a batch like a refill's, and the steering that goes with it. */
+    fun bundleOf(
+        songs: List<SongRef>,
+        seed: RefillSeed,
+        epoch: Int,
+        source: PlaySource,
+        steering: Steering,
+    ) = bundleOf(songs, seed, epoch, source).apply {
+        putDouble(LEVEL, steering.level)
+        steering.anchor?.let { putLong(ANCHOR, it.value) }
+    }
+
+    fun steeringOf(bundle: Bundle) =
+        Steering(
+            level = bundle.getDouble(LEVEL),
+            anchor = if (bundle.containsKey(ANCHOR)) SongId(bundle.getLong(ANCHOR)) else null,
+        )
 
     fun epochOf(bundle: Bundle) = bundle.getInt(EPOCH)
 

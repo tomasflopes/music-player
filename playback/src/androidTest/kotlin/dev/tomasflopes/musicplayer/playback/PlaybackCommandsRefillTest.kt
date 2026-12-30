@@ -6,6 +6,7 @@ import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.SongRef
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
+import dev.tomasflopes.musicplayer.core.model.queue.Steering
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -30,6 +31,17 @@ class PlaybackCommandsRefillTest {
             assertEquals(seed, PlaybackCommands.seedOf(bundle))
             assertEquals(7, PlaybackCommands.epochOf(bundle))
             assertEquals(PlaySource.MIX, PlaybackCommands.sourceOf(bundle))
+        }
+    }
+
+    @Test
+    fun a_steering_swap_round_trips_with_and_without_an_anchor() {
+        listOf(Steering(0.3), Steering(0.7, SongId(9))).forEach { steering ->
+            val bundle = PlaybackCommands.bundleOf(refs(1, 2), RefillSeed.Mix(4), 7, PlaySource.MIX, steering)
+
+            assertEquals(steering, PlaybackCommands.steeringOf(bundle))
+            assertEquals(refs(1, 2), PlaybackCommands.refsOf(bundle))
+            assertEquals(7, PlaybackCommands.epochOf(bundle))
         }
     }
 

@@ -15,6 +15,7 @@ import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.queue.QueueSlot
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
+import dev.tomasflopes.musicplayer.core.model.queue.Steering
 import dev.tomasflopes.musicplayer.core.model.queue.queueLayoutOf
 import dev.tomasflopes.musicplayer.playback.queue.PlayQueue
 import dev.tomasflopes.musicplayer.playback.queue.RepeatMode
@@ -119,6 +120,18 @@ internal class MediaControllerPlaybackController(
         epoch: Int,
         source: PlaySource,
     ) = send(PlaybackCommands.appendBatch, PlaybackCommands.bundleOf(songs, seed, epoch, source))
+
+    override fun steerSignal(): RefillSignal? = queue.steerSignal()
+
+    override fun steer(
+        songs: List<SongRef>,
+        seed: RefillSeed,
+        source: PlaySource,
+        steering: Steering,
+        epoch: Int,
+    ) = send(PlaybackCommands.steer, PlaybackCommands.bundleOf(songs, seed, epoch, source, steering))
+
+    override fun undoSteer() = send(PlaybackCommands.undoSteer, android.os.Bundle.EMPTY)
 
     override fun jumpToUpcoming(index: Int) = send(PlaybackCommands.jumpToUpcoming, PlaybackCommands.bundleOf(index))
 
@@ -244,6 +257,8 @@ internal class MediaControllerPlaybackController(
                 shuffle = queue.shuffled,
                 repeatMode = repeat,
                 refill = queue.refillSignal(),
+                steering = queue.steering,
+                epoch = queue.epoch,
             )
     }
 

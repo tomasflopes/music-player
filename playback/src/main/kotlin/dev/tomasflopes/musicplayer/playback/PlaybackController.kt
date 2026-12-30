@@ -4,6 +4,7 @@ import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.SongRef
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
+import dev.tomasflopes.musicplayer.core.model.queue.Steering
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -11,9 +12,10 @@ import kotlinx.coroutines.flow.StateFlow
  * What screens use to play music. Nothing outside `:playback` touches Media3.
  *
  * Commands (`play`, `playNext`, `addToQueue`, `appendBatch`, `togglePlayPause`, `next`, `previous`, `seekTo`,
- * `jumpTo…`, `moveInQueue`, `restoreToQueue`, `setShuffle`, `cycleRepeatMode`) may be called from any thread: the
- * Media3 adapter hops to the controller's looper (ADR 0083). The members that read the player and return a value
- * ([removeFromQueue], [position], [queueContent]) must be called on the main thread.
+ * `jumpTo…`, `moveInQueue`, `restoreToQueue`, `steer`, `undoSteer`, `setShuffle`, `cycleRepeatMode`) may be called
+ * from any thread: the Media3 adapter hops to the controller's looper (ADR 0083). The members that read the player or
+ * the queue and return a value ([removeFromQueue], [position], [queueContent], [steerSignal]) must be called on the
+ * main thread.
  */
 interface PlaybackController {
     val state: StateFlow<PlaybackState>
@@ -44,6 +46,24 @@ interface PlaybackController {
         epoch: Int,
         source: PlaySource,
     )
+
+    /** What a steering tap builds from (ADR 0147), or null when nothing is queued. Main thread only. */
+    fun steerSignal(): RefillSignal?
+
+    /**
+     * Swaps the automatic songs still to come for [songs] and steers the queue (ADR 0147). Dropped when the queue of
+     * [epoch] is gone. Nothing is logged.
+     */
+    fun steer(
+        songs: List<SongRef>,
+        seed: RefillSeed,
+        source: PlaySource,
+        steering: Steering,
+        epoch: Int,
+    )
+
+    /** Takes the last [steer] back, once; songs played since stay played. */
+    fun undoSteer()
 
     fun togglePlayPause()
 

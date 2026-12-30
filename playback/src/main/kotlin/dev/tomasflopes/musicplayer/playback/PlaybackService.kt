@@ -248,6 +248,15 @@ class PlaybackService : MediaSessionService() {
                         PlaybackCommands.epochOf(args),
                         PlaybackCommands.sourceOf(args),
                     )
+                PlaybackCommands.steer ->
+                    engine.steer(
+                        PlaybackCommands.refsOf(args),
+                        PlaybackCommands.seedOf(args),
+                        PlaybackCommands.sourceOf(args),
+                        PlaybackCommands.steeringOf(args),
+                        PlaybackCommands.epochOf(args),
+                    )
+                PlaybackCommands.undoSteer -> engine.undoSteer()
                 else -> return Futures.immediateFuture(
                     SessionResult(SessionError(SessionError.ERROR_NOT_SUPPORTED, "Unknown command")),
                 )

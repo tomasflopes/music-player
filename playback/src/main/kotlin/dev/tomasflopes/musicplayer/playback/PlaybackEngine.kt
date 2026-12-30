@@ -17,6 +17,7 @@ import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.log.StartedBy
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
+import dev.tomasflopes.musicplayer.core.model.queue.Steering
 import dev.tomasflopes.musicplayer.core.model.transition.TransitionPlan
 import dev.tomasflopes.musicplayer.core.model.transition.TransitionPlanner
 import dev.tomasflopes.musicplayer.core.model.transition.TransitionProfileSource
@@ -346,6 +347,29 @@ internal class PlaybackEngine(
         exposed.notifyModes()
     }
 
+    /**
+     * Swaps the automatic songs still to come (ADR 0147). Dropped when the queue the batch was built for is gone. The
+     * current song plays on and no row is written.
+     */
+    fun steer(
+        refs: List<SongRef>,
+        seed: RefillSeed,
+        source: PlaySource,
+        steering: Steering,
+        epoch: Int,
+    ) = serial {
+        if (queue.epoch != epoch) return@serial
+        edit { queue.replaceUpcoming(refs, source, seed, steering) }
+        exposed.notifyModes()
+    }
+
+    fun undoSteer() =
+        serial {
+            if (!queue.canUndoSteer) return@serial
+            edit { queue.undoReplaceUpcoming() }
+            exposed.notifyModes()
+        }
+
     fun jumpToUpcoming(index: Int) =
         serial {
             queue.jumpTo(queue.index + 1 + index) ?: return@serial
@@ -530,12 +554,15 @@ internal class PlaybackEngine(
         player.removeListener(playerEvents)
     }
 
-    /** Edits the queue's order, then brings the part of the player after the current song in line. */
+    /**
+     * Edits the queue's order, then brings the part of the player after the current song in line. A running fade is not
+     * cut: the crossfade engine plans the transition after it when it ends (ADR 0147).
+     */
     private suspend fun edit(change: () -> Unit) {
         change()
         prepareWindow()
         sync.onQueueReordered()
-        queueChanged()
+        if (fading) saving.changed() else queueChanged()
     }
 
     /** The queue already moved by one; slide the player along, or reload when the window does not line up. */
@@ -593,6 +620,7 @@ internal class PlaybackEngine(
         val audible = player.playWhenReady && player.playbackState != Player.STATE_ENDED
         lingering = audible && current != null && current !in inLibrary
         val keep = if (lingering && current != null) inLibrary + current else inLibrary
+        queue.pruneSteerUndo(keep)
         if (before.entries.all { it.ref.songId in keep }) return
         val currentGone = current != null && current !in keep
         if (currentGone) {

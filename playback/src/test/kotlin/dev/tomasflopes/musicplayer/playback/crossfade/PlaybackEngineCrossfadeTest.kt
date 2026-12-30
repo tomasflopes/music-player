@@ -345,13 +345,22 @@ class PlaybackEngineCrossfadeTest {
     }
 
     @Test
-    fun `a queue edit that cuts a fade starts the incoming clock`() {
-        assertEquals(5_000L, listenedAfterCut { engine.addToQueue(listOf(ref('Z'))) })
+    fun `a removal that cuts a fade starts the incoming clock`() {
+        assertEquals(5_000L, listenedAfterCut { engine.removeFromQueue(3, ref('D').songId) })
     }
 
     @Test
-    fun `a repeat change that cuts a fade starts the incoming clock`() {
-        assertEquals(5_000L, listenedAfterCut { engine.setRepeat(RepeatMode.ALL) })
+    fun `a queue edit during a fade does not cut it`() {
+        val h = playing()
+        h.time += 6_000
+        h.startFade()
+        val before = fake.invalidations
+
+        h.engine.addToQueue(listOf(ref('Z')))
+        h.engine.setRepeat(RepeatMode.ALL)
+        h.engine.setShuffle(true)
+
+        assertEquals(before, fake.invalidations)
     }
 
     @Test

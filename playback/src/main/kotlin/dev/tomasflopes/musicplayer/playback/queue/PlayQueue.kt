@@ -1,8 +1,10 @@
 package dev.tomasflopes.musicplayer.playback.queue
 
+import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.SongRef
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
+import dev.tomasflopes.musicplayer.core.model.queue.Steering
 import dev.tomasflopes.musicplayer.core.taste.shuffle.ShuffleStrategy
 import dev.tomasflopes.musicplayer.playback.QueueContent
 import dev.tomasflopes.musicplayer.playback.RefillSignal
@@ -14,6 +16,8 @@ import kotlin.random.Random
  * Shuffle is a toggle (ADR 0010): turning it on reorders only the non-manual songs still to come; turning it
  * off puts them back in the order the list had, with the current song staying current. Manual entries
  * (Play next / Add to queue) sit right after the current song, in the order they were added, and never move.
+ *
+ * Steering (ADR 0147) swaps the non-manual songs still to come and remembers the level until a new queue starts.
  */
 @Suppress("TooManyFunctions")
 class PlayQueue(
@@ -39,11 +43,19 @@ class PlayQueue(
     var repeatMode: RepeatMode = RepeatMode.OFF
 
     /**
-     * Counts [replace] and [restore] calls (ADR 0078). A batch built for an earlier epoch belongs to a queue that is
-     * gone and is dropped; [append] does not move it.
+     * Counts [replace], [restore], [replaceUpcoming] and [undoReplaceUpcoming] calls (ADR 0078, 0147). A batch built
+     * for an earlier epoch belongs to songs that are gone and is dropped; [append] does not move it.
      */
     var epoch: Int = 0
         private set
+
+    /** The level the queue was steered to, or null (ADR 0147). Not saved: a restored queue is not steered. */
+    var steering: Steering? = null
+        private set
+
+    private var steerUndo: SteerUndo? = null
+
+    val canUndoSteer: Boolean get() = steerUndo != null
 
     /**
      * Plays [songs] now, starting at [startIndex]; manual entries not yet played stay right after it (plan C7).
@@ -60,6 +72,7 @@ class PlayQueue(
         soloSeed: Long? = null,
     ) {
         epoch++
+        forgetSteering()
         val pendingManual = upcomingManual()
         this.shuffled = shuffled
         originalOrder = songs
@@ -127,11 +140,19 @@ class PlayQueue(
         source: PlaySource,
         seed: RefillSeed,
     ) {
+        entries += seededEntries(songs, source, seed)
+        originalOrder = originalOrder + songs
+    }
+
+    private fun seededEntries(
+        songs: List<SongRef>,
+        source: PlaySource,
+        seed: RefillSeed,
+    ): List<QueueEntry> {
         val label = source.withShuffle(shuffled)
         val mixId = (seed as? RefillSeed.Mix)?.id
         val soloSeed = (seed as? RefillSeed.Song)?.id
-        entries += songs.map { QueueEntry(it, label, manual = false, mixId = mixId, soloSeed = soloSeed) }
-        originalOrder = originalOrder + songs
+        return songs.map { QueueEntry(it, label, manual = false, mixId = mixId, soloSeed = soloSeed) }
     }
 
     /**
@@ -148,7 +169,96 @@ class PlayQueue(
             queued = entries.map { it.ref },
             lastArtists = entries.takeLast(LAST_ARTISTS).map { it.ref.mainArtistId },
             epoch = epoch,
+            steering = steering,
         )
+    }
+
+    /**
+     * What a steering tap builds from (ADR 0147), in every context, repeat on too; null when the queue is empty. Only
+     * the songs that will stay count as queued, so the ones about to be dropped may be picked again. The seed is the
+     * queue's mix or song, else the current song.
+     */
+    fun steerSignal(): RefillSignal? {
+        val playing = current ?: return null
+        val kept = keptBySteering()
+        return RefillSignal(
+            seed =
+                entries.lastOrNull { !it.manual }?.refillSeed
+                    ?: RefillSeed.Song(playing.ref.songId.value),
+            nonManualAhead = 0,
+            queued = kept.map { it.ref },
+            lastArtists = kept.takeLast(LAST_ARTISTS).map { it.ref.mainArtistId },
+            epoch = epoch,
+            steering = steering,
+        )
+    }
+
+    /**
+     * Swaps the non-manual songs still to come for [songs] and steers the queue to [steering] (ADR 0147). Played songs,
+     * the current one and hand-queued ones stay; songs already among them are left out. The new ones are no playlist's.
+     * False, and nothing changes, when none is left to add.
+     */
+    fun replaceUpcoming(
+        songs: List<SongRef>,
+        source: PlaySource,
+        seed: RefillSeed,
+        steering: Steering,
+    ): Boolean {
+        val kept = keptBySteering()
+        val staying = kept.mapTo(HashSet()) { it.ref }
+        val fresh = songs.distinct().filter { it !in staying }
+        if (current == null || fresh.isEmpty()) return false
+        val dropped = upcoming().filter { !it.manual }
+        steerUndo = SteerUndo(dropped, originalOrder, this.steering)
+        entries.clear()
+        entries += kept + seededEntries(fresh, source, seed)
+        originalOrder = originalOrder.withoutOneEach(dropped.map { it.ref }) + fresh
+        this.steering = steering
+        epoch++
+        return true
+    }
+
+    /**
+     * Takes the last [replaceUpcoming] back, once: the dropped songs return after the current and the hand-queued ones,
+     * except those played since, and the queue is steered as it was before.
+     */
+    fun undoReplaceUpcoming(): Boolean {
+        val saved = steerUndo ?: return false
+        steerUndo = null
+        val kept = keptBySteering()
+        val played = entries.take(currentIndex + 1).mapTo(HashSet()) { it.ref }
+        val tail = saved.tail.filter { it.ref !in played }
+        // Steered songs that were played stay in the original order, ahead of the songs that come back.
+        val before = saved.originalOrder.toHashSet()
+        val since = originalOrder.filter { it in played && it !in before }
+        val returning = tail.mapTo(HashSet()) { it.ref }
+        val at = saved.originalOrder.indexOfFirst { it in returning }.takeIf { it >= 0 } ?: saved.originalOrder.size
+        originalOrder = saved.originalOrder.take(at) + since + saved.originalOrder.drop(at)
+        entries.clear()
+        entries += kept + ordering.relabel(tail, shuffled)
+        steering = saved.steering
+        epoch++
+        return true
+    }
+
+    /** Songs that left the library leave the songs an undo would bring back too (ADR 0146). */
+    fun pruneSteerUndo(inLibrary: Set<SongId>) {
+        steerUndo =
+            steerUndo?.let { saved ->
+                SteerUndo(
+                    saved.tail.filter { it.ref.songId in inLibrary },
+                    saved.originalOrder.filter { it.songId in inLibrary },
+                    saved.steering,
+                )
+            }
+    }
+
+    /** The entries a steering tap leaves alone: everything up to the current one, and the hand-queued ones. */
+    private fun keptBySteering(): List<QueueEntry> = entries.take(currentIndex + 1) + upcoming().filter { it.manual }
+
+    private fun forgetSteering() {
+        steering = null
+        steerUndo = null
     }
 
     private fun refillSeed(): RefillSeed? {
@@ -314,6 +424,7 @@ class PlayQueue(
 
     fun restore(snapshot: QueueSnapshot) {
         apply(snapshot)
+        forgetSteering()
         epoch++
     }
 
@@ -360,6 +471,22 @@ class PlayQueue(
 
     /** The manual entries waiting right after the current song. */
     private fun upcomingManual(): List<QueueEntry> = upcoming().takeWhile { it.manual }
+
+    /** What [undoReplaceUpcoming] puts back. */
+    private class SteerUndo(
+        val tail: List<QueueEntry>,
+        val originalOrder: List<SongRef>,
+        val steering: Steering?,
+    )
+
+    private fun List<SongRef>.withoutOneEach(gone: List<SongRef>): List<SongRef> {
+        val left = gone.groupingBy { it }.eachCount().toMutableMap()
+        return filter { ref ->
+            val count = left[ref] ?: 0
+            if (count > 0) left[ref] = count - 1
+            count == 0
+        }
+    }
 
     private companion object {
         /** The artist gap never looks further back than this (smart shuffle's largest gap). */
