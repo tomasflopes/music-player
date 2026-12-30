@@ -36,7 +36,7 @@ class MixesSection
                     contentPadding = PaddingValues(horizontal = Spacing.s),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.s),
                 ) {
-                    item(key = "new") { NewMixCard(onClick = { onNavigate(NewMixRoute.PATTERN) }) }
+                    item(key = "new") { NewMixCard(onClick = { onNavigate(NewMixRoute.create()) }) }
                     items(items, key = { it.mix.id.value }) { item ->
                         MixCard(
                             item = item,

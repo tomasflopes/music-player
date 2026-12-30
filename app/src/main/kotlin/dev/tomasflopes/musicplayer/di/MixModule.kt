@@ -14,11 +14,13 @@ import dev.tomasflopes.musicplayer.core.model.ports.PlayedSinceSource
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
+import dev.tomasflopes.musicplayer.core.taste.config.MixSeedConfig
 import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
 import dev.tomasflopes.musicplayer.core.taste.mix.AnchorQuery
 import dev.tomasflopes.musicplayer.core.taste.mix.MixEngine
 import dev.tomasflopes.musicplayer.core.taste.mix.MixScoreBoard
 import dev.tomasflopes.musicplayer.core.taste.mix.OnDemandMixScoreBoard
+import dev.tomasflopes.musicplayer.core.taste.mix.QueueMixSeeds
 import dev.tomasflopes.musicplayer.mix.StartMix
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.radio.ShortMessages
@@ -29,6 +31,12 @@ import java.time.Clock
 @InstallIn(SingletonComponent::class)
 object MixModule {
     @Provides fun mixConfig() = MixConfig()
+
+    @Provides fun queueMixSeeds(
+        events: PlayEventSource,
+        clock: Clock,
+        taste: TasteConfig,
+    ) = QueueMixSeeds(events, clock, MixSeedConfig(), taste)
 
     @Provides fun mixEngine(config: MixConfig) = MixEngine(config, AnchorQuery(config))
 

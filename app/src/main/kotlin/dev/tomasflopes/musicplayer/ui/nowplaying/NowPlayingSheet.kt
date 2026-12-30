@@ -1,9 +1,14 @@
 package dev.tomasflopes.musicplayer.ui.nowplaying
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -42,6 +47,8 @@ import dev.tomasflopes.musicplayer.ui.components.SectionHeader
 import dev.tomasflopes.musicplayer.ui.components.SongRow
 import dev.tomasflopes.musicplayer.ui.components.SwipeToRemove
 import dev.tomasflopes.musicplayer.ui.components.UndoSnackbarHost
+import dev.tomasflopes.musicplayer.ui.mixes.SaveAsMixButton
+import dev.tomasflopes.musicplayer.ui.mixes.SaveAsMixViewModel
 import dev.tomasflopes.musicplayer.ui.playlists.SaveAsPlaylistButton
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import kotlinx.coroutines.flow.Flow
@@ -144,8 +151,21 @@ private fun QueueList(
     ) {
         playedRows(state, actions)
         item(key = "now-playing") { NowPlayingHeader(state, position, song, actions) }
-        item(key = "save") { SaveAsPlaylistButton("Queue", enabled = true) { saveQueue(it) } }
+        item(key = "save") { SaveQueueButtons() }
         upNextRows(drag, actions, steered = state.steering != null)
+    }
+}
+
+/** Keep the queue as a playlist or as a mix: side by side, or one under the other when they do not fit. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SaveQueueButtons(mix: SaveAsMixViewModel = hiltViewModel()) {
+    val offerMix by mix.offered.collectAsStateWithLifecycle()
+    // Each button is as wide as its label on one line, so a narrow screen or large text moves one below the other.
+    val natural = Modifier.width(IntrinsicSize.Max)
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+        SaveAsPlaylistButton("Queue", modifier = natural, enabled = true) { saveQueue(it) }
+        if (offerMix) SaveAsMixButton(mix, natural)
     }
 }
 

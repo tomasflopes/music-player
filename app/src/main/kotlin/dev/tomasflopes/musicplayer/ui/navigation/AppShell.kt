@@ -11,6 +11,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.IntState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -31,6 +32,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.ArtistId
+import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistId
 import dev.tomasflopes.musicplayer.ui.components.UndoSnackbarHost
 import dev.tomasflopes.musicplayer.ui.home.HomeScreen
@@ -42,6 +44,7 @@ import dev.tomasflopes.musicplayer.ui.library.album.AlbumScreen
 import dev.tomasflopes.musicplayer.ui.library.artist.ArtistRoute
 import dev.tomasflopes.musicplayer.ui.library.artist.ArtistScreen
 import dev.tomasflopes.musicplayer.ui.mixes.EditMixRoute
+import dev.tomasflopes.musicplayer.ui.mixes.LocalNewMix
 import dev.tomasflopes.musicplayer.ui.mixes.MixEditorScreen
 import dev.tomasflopes.musicplayer.ui.mixes.NewMixRoute
 import dev.tomasflopes.musicplayer.ui.nowplaying.NowPlayingSheet
@@ -98,23 +101,30 @@ private fun Tabs(onPickFolder: () -> Unit) {
 
     // Hoisted so the shell's undo snackbar steps aside while the sheet, which covers it, shows its own.
     var nowPlayingOpen by rememberSaveable { mutableStateOf(false) }
-    Scaffold(
-        snackbarHost = { UndoSnackbarHost(enabled = !nowPlayingOpen) },
-        bottomBar = {
-            BottomChrome(
-                onSelectTab,
-                TabTapRule.ownerTab(routes),
-                nowPlayingOpen,
-                onNowPlayingChange = { nowPlayingOpen = it },
-            )
-        },
-    ) { padding ->
-        NavHost(
-            navController = navController,
-            startDestination = TopLevelDestination.HOME.route,
-            modifier = Modifier.padding(padding),
-        ) {
-            appDestinations(navController, searchFocusRequest, onPickFolder)
+    val openNewMix: (List<SongId>) -> Unit = { seeds ->
+        nowPlayingOpen = false
+        // A new editor already open gives way to this one, so it is filled with these songs.
+        navController.navigate(NewMixRoute.create(seeds)) { popUpTo(NewMixRoute.PATTERN) { inclusive = true } }
+    }
+    CompositionLocalProvider(LocalNewMix provides openNewMix) {
+        Scaffold(
+            snackbarHost = { UndoSnackbarHost(enabled = !nowPlayingOpen) },
+            bottomBar = {
+                BottomChrome(
+                    onSelectTab,
+                    TabTapRule.ownerTab(routes),
+                    nowPlayingOpen,
+                    onNowPlayingChange = { nowPlayingOpen = it },
+                )
+            },
+        ) { padding ->
+            NavHost(
+                navController = navController,
+                startDestination = TopLevelDestination.HOME.route,
+                modifier = Modifier.padding(padding),
+            ) {
+                appDestinations(navController, searchFocusRequest, onPickFolder)
+            }
         }
     }
 }
@@ -174,9 +184,15 @@ private fun NavGraphBuilder.dynamicListDestination(navController: NavHostControl
     }
 }
 
-/** The mix editor, opened from the "Your mixes" row on Home: one screen for a new mix and for an existing one. */
+/**
+ * The mix editor: one screen for a new mix and for an existing one, opened from the "Your mixes" row on Home, and for
+ * a new one filled with songs from a selection or from Now playing ([LocalNewMix]).
+ */
 private fun NavGraphBuilder.mixDestinations(navController: NavHostController) {
-    composable(route = NewMixRoute.PATTERN) {
+    composable(
+        route = NewMixRoute.PATTERN,
+        arguments = listOf(navArgument(NewMixRoute.ARG_SEEDS) { nullable = true }),
+    ) {
         MixEditorScreen(mixId = null, onBack = { navController.popBackStack() })
     }
     composable(
