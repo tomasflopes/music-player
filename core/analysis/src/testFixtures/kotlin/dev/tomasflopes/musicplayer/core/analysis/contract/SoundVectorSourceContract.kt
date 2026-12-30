@@ -34,9 +34,22 @@ class SoundFixtureSong(
         }
 }
 
+/** The changes a library goes through while the app runs, made to a seeded source. */
+interface SoundLibraryEdits {
+    /** Adds a song with its profile, written now. */
+    fun add(song: SoundFixtureSong)
+
+    /** Writes a new profile, written now, for the song with the same key. */
+    fun replace(song: SoundFixtureSong)
+
+    /** Takes the song out of the library. */
+    fun retire(key: String)
+}
+
 /** A source seeded with the songs of one scenario, and the id each song got (a database picks its own). */
 class SeededSoundSource(
     val source: SoundVectorSource,
+    val edits: SoundLibraryEdits,
     val idOf: (String) -> Long,
 )
 
@@ -48,7 +61,7 @@ fun interface SoundSourceFactory {
 /**
  * What every [SoundVectorSource] must do (ADR 0069): list only in-library songs with a profile of the current
  * version made from the current file, normalise over those songs alone, keep rows in ascending song id, and build
- * the space once. Plain code with no test framework, like [PcmSourceContract], so JUnit 5 (`check`, a fake) and
+ * the space again only when those profiles changed (ADR 0140). Plain code with no test framework, like [PcmSourceContract], so JUnit 5 (`check`, a fake) and
  * JUnit 4 (`deviceCheck`, Room) run the same checks.
  */
 object SoundVectorSourceContract {
@@ -76,7 +89,10 @@ object SoundVectorSourceContract {
             ContractCheck("a profile of a replaced file is left out") { leftOut(factory, outOfDate[2]) },
             ContractCheck("songs left out do not move the others") { leftOutDoNotNormalise(factory) },
             ContractCheck("no profiled song gives an empty space") { emptySpace(factory) },
-            ContractCheck("the space is built once") { builtOnce(factory) },
+            ContractCheck("the same instance while nothing changed") { keptWhileUnchanged(factory) },
+            ContractCheck("a new profile shows up in the next call") { newProfile(factory) },
+            ContractCheck("a replaced profile changes the space") { replacedProfile(factory) },
+            ContractCheck("a song that leaves the library drops out") { retiredLater(factory) },
         )
 
     private fun SoundFixtureSong.copyOf(
@@ -156,8 +172,35 @@ object SoundVectorSourceContract {
         expect(space.dim == SoundVectorizer.DIM) { "Expected ${SoundVectorizer.DIM} dimensions, got ${space.dim}" }
     }
 
-    private fun builtOnce(factory: SoundSourceFactory) {
+    private fun keptWhileUnchanged(factory: SoundSourceFactory) {
         val seeded = factory.create(library)
         expect(space(seeded) === space(seeded)) { "A second call built the space again" }
+    }
+
+    private fun newProfile(factory: SoundSourceFactory) {
+        val seeded = factory.create(library)
+        space(seeded)
+        seeded.edits.add(extreme)
+        val after = space(seeded)
+        expect(after.indexOf(seeded.idOf(extreme.key)) >= 0) { "The new song is not in the space" }
+        expect(after.size == library.size + 1) { "Expected ${library.size + 1} songs, got ${after.size}" }
+    }
+
+    private fun replacedProfile(factory: SoundSourceFactory) {
+        val seeded = factory.create(library)
+        val row = space(seeded).indexOf(seeded.idOf("b"))
+        val before = space(seeded).vector(row)
+        seeded.edits.replace(extreme.copyOf("b"))
+        val after = space(seeded).vector(row)
+        expect(!before.contentEquals(after)) { "b did not move: ${after.toList()}" }
+    }
+
+    private fun retiredLater(factory: SoundSourceFactory) {
+        val seeded = factory.create(library)
+        space(seeded)
+        seeded.edits.retire("c")
+        val after = space(seeded)
+        expect(after.indexOf(seeded.idOf("c")) == -1) { "c should not be in the space" }
+        expect(after.size == library.size - 1) { "Expected ${library.size - 1} songs, got ${after.size}" }
     }
 }

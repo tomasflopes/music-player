@@ -54,6 +54,12 @@ class SoundHeadRow(
     val head: ByteArray,
 )
 
+/** What changes when the rows of `soundHeads` do (ADR 0140): how many there are and the newest write. */
+data class SoundStamp(
+    val profiles: Int,
+    @ColumnInfo(name = "latest") val latestAnalysedAt: Long,
+)
+
 /** Bytes of the fixed part of a profile (33 float32, ADR 0065). */
 private const val HEAD_BYTES = SoundProfile.FIXED_SIZE * 4
 
@@ -165,6 +171,15 @@ interface SoundProfileDao {
             "ORDER BY sound_profile.song_id",
     )
     suspend fun soundHeads(profilerVersion: Int): List<SoundHeadRow>
+
+    /** The stamp of [soundHeads], same rows; the newest write is 0 when there are none. */
+    @Query(
+        "SELECT COUNT(*) AS profiles, COALESCE(MAX(sound_profile.analysed_at), 0) AS latest " +
+            "FROM sound_profile JOIN song ON song.id = sound_profile.song_id " +
+            "WHERE song.in_library = 1 AND sound_profile.profiler_version = :profilerVersion " +
+            "AND sound_profile.file_size = song.file_size AND length(sound_profile.features) >= $HEAD_BYTES",
+    )
+    suspend fun soundStamp(profilerVersion: Int): SoundStamp
 
     /**
      * The head of the current profile of one in-library song, or null (ADR 0058, 0092): same rules as [soundHeads]
