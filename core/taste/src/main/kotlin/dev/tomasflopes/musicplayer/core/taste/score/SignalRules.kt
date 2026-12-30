@@ -66,4 +66,4 @@ class SignalRules(
  * skip counts only [dev.tomasflopes.musicplayer.core.taste.config.TasteConfig.skipShare] of its weight. Shuffle is
  * not in the set: the owner chose to shuffle (ADR 0008).
  */
-internal val APP_CHOSEN_SOURCES: Set<PlaySource> = setOf(PlaySource.MIX, PlaySource.RADIO)
+internal val APP_CHOSEN_SOURCES: Set<PlaySource> = setOf(PlaySource.MIX, PlaySource.RADIO, PlaySource.LANE)

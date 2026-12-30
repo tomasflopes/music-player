@@ -19,4 +19,6 @@ data class PlayRequest(
     val mixId: Long? = null,
     /** The song a solo queue extends from (ADR 0078): every entry of the queue carries it. */
     val soloSeed: Long? = null,
+    /** The packed `LaneDay` of a lane queue (ADR 0157), carried the same way. */
+    val laneSeed: Long? = null,
 )

@@ -6,6 +6,7 @@ import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.SongRef
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
+import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.queue.Steering
 
@@ -46,12 +47,14 @@ internal object PlaybackCommands {
     private const val PLAYLIST_ID = "playlistId"
     private const val MIX_ID = "mixId"
     private const val SOLO_SEED = "soloSeed"
+    private const val LANE_SEED = "laneSeed"
     private const val SEED_KIND = "seedKind"
     private const val SEED_ID = "seedId"
     private const val SEED_MIX = "mix"
     private const val SEED_SONG = "song"
     private const val SEED_DISCOVER = "discover"
     private const val SEED_SHUFFLE = "shuffle"
+    private const val SEED_LANE = "lane"
     private const val EPOCH = "epoch"
     private const val LEVEL = "level"
     private const val ANCHOR = "anchor"
@@ -86,6 +89,7 @@ internal object PlaybackCommands {
             request.playlistId?.let { putLong(PLAYLIST_ID, it) }
             request.mixId?.let { putLong(MIX_ID, it) }
             request.soloSeed?.let { putLong(SOLO_SEED, it) }
+            request.laneSeed?.let { putLong(LANE_SEED, it) }
         }
 
     fun requestOf(bundle: Bundle) =
@@ -98,6 +102,7 @@ internal object PlaybackCommands {
             playlistId = if (bundle.containsKey(PLAYLIST_ID)) bundle.getLong(PLAYLIST_ID) else null,
             mixId = if (bundle.containsKey(MIX_ID)) bundle.getLong(MIX_ID) else null,
             soloSeed = if (bundle.containsKey(SOLO_SEED)) bundle.getLong(SOLO_SEED) else null,
+            laneSeed = if (bundle.containsKey(LANE_SEED)) bundle.getLong(LANE_SEED) else null,
         )
 
     /** A refill batch (ADR 0078): the songs, what they extend, the queue epoch they were built for, their source. */
@@ -111,6 +116,7 @@ internal object PlaybackCommands {
             when (seed) {
                 is RefillSeed.Mix -> SEED_MIX to seed.id
                 is RefillSeed.Song -> SEED_SONG to seed.id
+                is RefillSeed.Lane -> SEED_LANE to seed.day.packed()
                 RefillSeed.Discover -> SEED_DISCOVER to 0L
                 RefillSeed.Shuffle -> SEED_SHUFFLE to 0L
             }
@@ -124,6 +130,7 @@ internal object PlaybackCommands {
         val id = bundle.getLong(SEED_ID)
         return when (bundle.getString(SEED_KIND)) {
             SEED_MIX -> RefillSeed.Mix(id)
+            SEED_LANE -> LaneDay.unpack(id)?.let(RefillSeed::Lane) ?: RefillSeed.Song(id)
             SEED_DISCOVER -> RefillSeed.Discover
             SEED_SHUFFLE -> RefillSeed.Shuffle
             else -> RefillSeed.Song(id)
@@ -181,6 +188,7 @@ internal object PlaybackCommands {
             removed.playlistId?.let { putLong(PLAYLIST_ID, it) }
             removed.mixId?.let { putLong(MIX_ID, it) }
             removed.soloSeed?.let { putLong(SOLO_SEED, it) }
+            removed.laneSeed?.let { putLong(LANE_SEED, it) }
             putBoolean(WAS_CURRENT, removed.wasCurrent)
             putLong(POSITION, removed.positionMs)
             putBoolean(WAS_PLAYING, removed.wasPlaying)
@@ -198,5 +206,6 @@ internal object PlaybackCommands {
             wasPlaying = bundle.getBoolean(WAS_PLAYING),
             mixId = if (bundle.containsKey(MIX_ID)) bundle.getLong(MIX_ID) else null,
             soloSeed = if (bundle.containsKey(SOLO_SEED)) bundle.getLong(SOLO_SEED) else null,
+            laneSeed = if (bundle.containsKey(LANE_SEED)) bundle.getLong(LANE_SEED) else null,
         )
 }

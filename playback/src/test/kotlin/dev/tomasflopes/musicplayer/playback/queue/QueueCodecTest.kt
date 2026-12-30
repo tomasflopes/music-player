@@ -4,6 +4,8 @@ import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.SongRef
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
+import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
+import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -58,7 +60,7 @@ class QueueCodecTest {
 
     @Test
     fun `a queue saved before solo seeds were stored is ignored`() {
-        assertEquals(4, QueueCodec.VERSION)
+        assertEquals(5, QueueCodec.VERSION)
         assertNull(QueueCodec.decode(withVersion(QueueCodec.encode(saved()), 3)))
     }
 
@@ -124,6 +126,49 @@ class QueueCodecTest {
     }
 
     @Test
+    fun `lane seeds survive the round trip`() {
+        val list = (1L..3L).map(::ref)
+        val lane = LaneDay(4, 20_000).packed()
+        val entries =
+            listOf(
+                QueueEntry(list[0], PlaySource.LANE, manual = false, laneSeed = lane),
+                QueueEntry(list[1], PlaySource.QUEUE, manual = true),
+                QueueEntry(list[2], PlaySource.LANE, manual = false, laneSeed = LaneDay(4, 20_001).packed()),
+            )
+        val original = SavedQueue(QueueSnapshot(entries, list, 0, shuffled = false, repeatMode = RepeatMode.OFF), 5L)
+
+        val decoded = QueueCodec.decode(QueueCodec.encode(original))
+
+        assertEquals(original, decoded)
+        assertEquals(
+            RefillSeed.Lane(LaneDay(4, 20_000)),
+            decoded
+                ?.snapshot
+                ?.entries
+                ?.first()
+                ?.refillSeed,
+        )
+    }
+
+    /** The fixture was written by the version 4 encoder, before lane seeds. */
+    @Test
+    fun `a version 4 file still decodes in full`() {
+        val bytes = requireNotNull(javaClass.getResourceAsStream("/queue-v4.bin")).readBytes()
+        val list = (1L..5L).map(::ref)
+        val entries =
+            listOf(
+                QueueEntry(list[0], PlaySource.PLAYLIST, manual = false, playlistId = 7L),
+                QueueEntry(list[1], PlaySource.MIX, manual = false, mixId = 3L),
+                QueueEntry(list[2], PlaySource.RADIO, manual = false, soloSeed = 8L),
+                QueueEntry(list[3], PlaySource.QUEUE, manual = true),
+                QueueEntry(list[4], PlaySource.ALBUM, manual = false),
+            )
+        val expected = QueueSnapshot(entries, list, 2, shuffled = true, repeatMode = RepeatMode.ALL)
+
+        assertEquals(SavedQueue(expected, 42_123L), QueueCodec.decode(bytes))
+    }
+
+    @Test
     fun `an empty queue round trips`() {
         val empty = SavedQueue(QueueSnapshot(emptyList(), emptyList(), -1, false, RepeatMode.OFF), 0L)
 
@@ -161,7 +206,7 @@ class QueueCodecTest {
     fun `a state written by another version is ignored, not guessed at`() {
         val bytes = QueueCodec.encode(saved())
 
-        listOf(0, QueueCodec.VERSION + 1, 99).forEach { version ->
+        listOf(0, 1, 2, 3, QueueCodec.VERSION + 1, 99).forEach { version ->
             assertNull(QueueCodec.decode(withVersion(bytes, version)), "version $version")
         }
         assertNotNull(QueueCodec.decode(withVersion(bytes, QueueCodec.VERSION)))

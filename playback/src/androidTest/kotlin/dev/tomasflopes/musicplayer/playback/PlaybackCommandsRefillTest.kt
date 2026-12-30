@@ -5,6 +5,7 @@ import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.SongRef
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
+import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.queue.Steering
 import org.junit.Assert.assertEquals
@@ -24,7 +25,9 @@ class PlaybackCommandsRefillTest {
     fun a_refill_batch_round_trips_through_a_bundle() {
         val songs = refs(1, 2, 3)
 
-        listOf(RefillSeed.Song(9), RefillSeed.Mix(4), RefillSeed.Discover, RefillSeed.Shuffle).forEach { seed ->
+        val lane = RefillSeed.Lane(LaneDay(5, 20_000))
+
+        listOf(RefillSeed.Song(9), RefillSeed.Mix(4), lane, RefillSeed.Discover, RefillSeed.Shuffle).forEach { seed ->
             val bundle = PlaybackCommands.bundleOf(songs, seed, 7, PlaySource.MIX)
 
             assertEquals(songs, PlaybackCommands.refsOf(bundle))
@@ -52,6 +55,17 @@ class PlaybackCommandsRefillTest {
 
         assertEquals(9L, PlaybackCommands.requestOf(PlaybackCommands.bundleOf(seeded)).soloSeed)
         assertNull(PlaybackCommands.requestOf(PlaybackCommands.bundleOf(plain)).soloSeed)
+    }
+
+    @Test
+    fun a_lane_seed_survives_a_play_request_and_a_removed_entry() {
+        val seed = LaneDay(5, 20_000).packed()
+        val request = PlayRequest(refs(1), 0, false, PlaySource.LANE, picked = true, laneSeed = seed)
+        val removed =
+            RemovedQueueEntry(3, refs(1).single(), PlaySource.LANE, false, null, false, 0, false, laneSeed = seed)
+
+        assertEquals(request, PlaybackCommands.requestOf(PlaybackCommands.bundleOf(request)))
+        assertEquals(removed, PlaybackCommands.removedOf(PlaybackCommands.bundleOf(removed)))
     }
 
     @Test

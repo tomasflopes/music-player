@@ -70,6 +70,7 @@ class PlayQueue(
         playlistId: Long? = null,
         mixId: Long? = null,
         soloSeed: Long? = null,
+        laneSeed: Long? = null,
     ) {
         epoch++
         forgetSteering()
@@ -80,7 +81,7 @@ class PlayQueue(
         entries.clear()
         val manualAhead = pendingManual.map { it.ref }
         val order = ordering.initial(songs, startIndex, source, shuffled, randomStart, manualAhead)
-        entries += order.map { QueueEntry(it, label, manual = false, playlistId, mixId, soloSeed) }
+        entries += order.map { QueueEntry(it, label, manual = false, playlistId, mixId, soloSeed, laneSeed) }
         currentIndex =
             when {
                 entries.isEmpty() -> -1
@@ -158,7 +159,10 @@ class PlayQueue(
         val label = source.withShuffle(shuffled)
         val mixId = (seed as? RefillSeed.Mix)?.id
         val soloSeed = (seed as? RefillSeed.Song)?.id
-        return songs.map { QueueEntry(it, label, manual = false, mixId = mixId, soloSeed = soloSeed) }
+        val laneSeed = (seed as? RefillSeed.Lane)?.day?.packed()
+        return songs.map {
+            QueueEntry(it, label, manual = false, mixId = mixId, soloSeed = soloSeed, laneSeed = laneSeed)
+        }
     }
 
     /**

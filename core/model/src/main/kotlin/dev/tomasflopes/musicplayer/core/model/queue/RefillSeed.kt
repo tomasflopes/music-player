@@ -14,6 +14,11 @@ sealed interface RefillSeed {
         val id: Long,
     ) : RefillSeed
 
+    /** A sound lane on one day (ADR 0156, 0157). */
+    data class Lane(
+        val day: LaneDay,
+    ) : RefillSeed
+
     /** The last automatic song came from Discover: the next unheard songs follow. */
     data object Discover : RefillSeed
 

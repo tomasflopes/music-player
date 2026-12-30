@@ -2,6 +2,7 @@ package dev.tomasflopes.musicplayer.playback
 
 import androidx.media3.common.Player
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
+import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.playback.queue.RepeatMode
 import dev.tomasflopes.musicplayer.playback.queue.names
@@ -118,6 +119,21 @@ class PlaybackEngineRefillTest {
                 .entries
                 .map { it.soloSeed },
         )
+    }
+
+    @Test
+    fun `removing a lane entry and undoing it keeps its seed`() {
+        val lane = LaneDay(3, 20_000).packed()
+        val harness = EngineHarness("A")
+        harness.engine.play(PlayRequest(refs("AB"), 0, false, PlaySource.LANE, picked = true, laneSeed = lane))
+        val entry = requireNotNull(harness.queue.entryAt(1))
+        val removed =
+            RemovedQueueEntry(1, entry.ref, entry.source, false, null, false, 0, true, laneSeed = entry.laneSeed)
+        harness.engine.removeFromQueue(1, entry.ref.songId)
+
+        harness.engine.restoreToQueue(removed)
+
+        assertEquals(lane, harness.queue.entryAt(1)?.laneSeed)
     }
 
     @Test

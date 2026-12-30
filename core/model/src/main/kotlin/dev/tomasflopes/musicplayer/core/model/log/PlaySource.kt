@@ -22,6 +22,7 @@ enum class PlaySource(
     QUEUE("queue"),
     SONGS("songs"),
     ARTIST("artist"),
+    LANE("lane"),
     ;
 
     /** The label for the same list with shuffle on or off. Only the two paired sources change. */

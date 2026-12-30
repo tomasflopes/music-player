@@ -68,8 +68,16 @@ class TasteScorerSkipShareTest {
     }
 
     @Test
+    fun `a lane skip weighs the same as a mix skip`() {
+        assertEquals(
+            shared.scoreOf(1, listOf(quickSkip(1, now, PlaySource.MIX))),
+            shared.scoreOf(1, listOf(quickSkip(1, now, PlaySource.LANE))),
+        )
+    }
+
+    @Test
     fun `rows from every other source score exactly as with share 1`() {
-        val others = PlaySource.entries - setOf(PlaySource.MIX, PlaySource.RADIO)
+        val others = PlaySource.entries - setOf(PlaySource.MIX, PlaySource.RADIO, PlaySource.LANE)
         val events =
             others.flatMapIndexed { index, source ->
                 val at = now - index * day

@@ -4,6 +4,7 @@ import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.SongRef
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
+import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -72,6 +73,19 @@ class PlayQueueRefillTest {
 
         assertEquals('A', queue.current?.name)
         assertEquals(before, queue.epoch)
+    }
+
+    @Test
+    fun `a restored lane queue asks for a refill by its lane and day`() {
+        val day = LaneDay(2, 20_000)
+        val queue = PlayQueue(ReverseShuffle, Random(1))
+        queue.replace(refs("AB"), 0, PlaySource.LANE, false, laneSeed = day.packed())
+        queue.append(refs("C"), PlaySource.LANE, RefillSeed.Lane(day))
+
+        val restored = PlayQueue(ReverseShuffle, Random(1)).apply { restore(queue.snapshot()) }
+
+        assertEquals(RefillSeed.Lane(day), restored.refillSignal()?.seed)
+        assertEquals(List(3) { day.packed() }, restored.snapshot().entries.map { it.laneSeed })
     }
 
     @Test

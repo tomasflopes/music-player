@@ -154,6 +154,7 @@ internal class MediaControllerPlaybackController(
                 playlistId = entry.playlistId,
                 mixId = entry.mixId,
                 soloSeed = entry.soloSeed,
+                laneSeed = entry.laneSeed,
                 wasCurrent = index == queue.index,
                 positionMs = controller?.currentPosition ?: 0,
                 wasPlaying = controller?.playWhenReady == true,

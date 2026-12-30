@@ -111,6 +111,7 @@ class SteerQueue(
             when (seed) {
                 is RefillSeed.Mix -> mixes.mix(MixId(seed.id)) != null
                 is RefillSeed.Song -> action != SteerAction.MORE_LIKE_THIS && space.indexOf(seed.id) >= 0
+                is RefillSeed.Lane -> false
                 RefillSeed.Discover, RefillSeed.Shuffle -> action != SteerAction.MORE_LIKE_THIS
             }
         return if (usable) seed else RefillSeed.Song(current.value)

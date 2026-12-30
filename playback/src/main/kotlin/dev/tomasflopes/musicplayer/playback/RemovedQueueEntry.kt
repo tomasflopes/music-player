@@ -18,4 +18,5 @@ data class RemovedQueueEntry(
     val wasPlaying: Boolean,
     val mixId: Long? = null,
     val soloSeed: Long? = null,
+    val laneSeed: Long? = null,
 )
