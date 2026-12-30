@@ -37,7 +37,7 @@ open class ProfileImportException(
     cause: Throwable? = null,
 ) : Exception(message, cause)
 
-/** The export was made by a profiler version this build can't read (ADR 0056, 0065, 0150). Nothing is written. */
+/** The export was made by a profiler version this build can't read (ADR 0056, 0065, 0149). Nothing is written. */
 class ProfilerVersionMismatchException(
     val found: Int,
     val readable: Set<Int>,
@@ -68,7 +68,7 @@ class ProfileImporter
         private val versions: ProfilerVersions,
         private val rollout: RoomProfileRollout,
     ) {
-        /** Songs with a profile for the current file and active version, and the others (ADR 0058, 0150). */
+        /** Songs with a profile for the current file and active version, and the others (ADR 0058, 0149). */
         @OptIn(ExperimentalCoroutinesApi::class)
         fun observeSummary(): Flow<AnalysisSummaryRow> =
             rollout.observe().flatMapLatest { db.soundProfileDao().observeSummary(it) }
@@ -106,7 +106,7 @@ class ProfileImporter
                                 importLines(reader, root.relativePath)
                             }
                         }
-                    // The import may have completed a new version: the old rows go then (ADR 0150).
+                    // The import may have completed a new version: the old rows go then (ADR 0149).
                     rollout.removeSuperseded()
                     // The songs the file did not cover stay queued for the phone (ADR 0059).
                     analysis.request()

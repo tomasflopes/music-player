@@ -22,7 +22,7 @@ import javax.inject.Singleton
  * The sound space over Room (ADR 0069). One query reads only `song_id` and the first 132 bytes of each current
  * profile of an in-library song (ADR 0058); the vectorizer normalises over exactly those songs. The space is kept
  * while the [SoundStamp] of those rows stays the same and is built again by the first call after it changed
- * (ADR 0140). Only the active profiler version is read (ADR 0150). Nothing observes the table: a space is only built when somebody asks for one.
+ * (ADR 0140). Only the active profiler version is read (ADR 0149). Nothing observes the table: a space is only built when somebody asks for one.
  */
 @Singleton
 class RoomSoundVectorSource
@@ -71,7 +71,7 @@ class RoomSoundVectorSource
             }
         }
 
-        /** The rows of one version: a switch of the active one rebuilds the space (ADR 0150). */
+        /** The rows of one version: a switch of the active one rebuilds the space (ADR 0149). */
         private data class Stamp(
             val version: Int,
             val rows: SoundStamp,

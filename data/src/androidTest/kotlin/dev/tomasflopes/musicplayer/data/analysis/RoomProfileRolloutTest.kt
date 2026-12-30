@@ -20,7 +20,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The rollout of a new profiler version over Room (ADR 0150). Version 2 is invented: only 1 exists. */
+/** The rollout of a new profiler version over Room (ADR 0149). Version 2 is invented: only 1 exists. */
 @RunWith(AndroidJUnit4::class)
 class RoomProfileRolloutTest {
     private lateinit var db: MusicDatabase

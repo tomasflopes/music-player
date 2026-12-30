@@ -35,7 +35,7 @@ class AnalysisBatchWorker
             val deadline = clock.nowMs() + TimeUnit.MINUTES.toMillis(AnalysisConstraintRule.BATCH_MINUTES)
             return try {
                 val result = withContext(Dispatchers.Default) { runner.run(deadline) }
-                // The batch may have completed a new version (ADR 0150).
+                // The batch may have completed a new version (ADR 0149).
                 rollout.removeSuperseded()
                 // A run that did nothing must not chain itself: that would spin. The next scan asks again.
                 if (result.analysed + result.failed > 0) scheduler.requestAfterBatch()

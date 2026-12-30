@@ -63,7 +63,7 @@ abstract class AnalysisDataModule {
         @Singleton
         fun profiler(): SoundProfiler = HandBuiltProfilerV1()
 
-        /** What this build reads (ADR 0150). A new profiler adds its version here. */
+        /** What this build reads (ADR 0149). A new profiler adds its version here. */
         @Provides
         fun profilerVersions(profiler: SoundProfiler): ProfilerVersions =
             ProfilerVersions(readable = setOf(profiler.version), own = profiler.version)

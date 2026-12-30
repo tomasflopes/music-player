@@ -15,7 +15,7 @@ class ImportedProfile(
 
 /**
  * Picks imported songs at random for the debug consistency report (ADR 0060). It reads the phone's own version, not
- * the active one: the report analyses the songs again here and can only compare like with like (ADR 0150).
+ * the active one: the report analyses the songs again here and can only compare like with like (ADR 0149).
  */
 class ImportedProfileSampler
     @Inject

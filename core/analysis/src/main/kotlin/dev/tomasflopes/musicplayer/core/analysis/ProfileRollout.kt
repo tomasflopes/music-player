@@ -3,7 +3,7 @@ package dev.tomasflopes.musicplayer.core.analysis
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The profiler versions of this build (ADR 0150): the ones it can [readable] read and the [own] one the phone writes.
+ * The profiler versions of this build (ADR 0149): the ones it can [readable] read and the [own] one the phone writes.
  * The own version is the newest readable one: an older one would be analysed only to be deleted at the switch.
  */
 data class ProfilerVersions(
@@ -15,7 +15,7 @@ data class ProfilerVersions(
     }
 }
 
-/** Numbers of the rollout of a new profiler version (ADR 0150). */
+/** Numbers of the rollout of a new profiler version (ADR 0149). */
 data class ProfileRolloutConfig(
     /** The largest share of the library an older version may cover alone while a newer one takes over. */
     val maxUncoveredShare: Double = 0.02,
@@ -27,7 +27,7 @@ data class CoverageGroup(
     val songs: Int,
 )
 
-/** Which version every reader of profiles uses, so that versions are never mixed (ADR 0150). */
+/** Which version every reader of profiles uses, so that versions are never mixed (ADR 0149). */
 class ActiveVersionRule(
     private val config: ProfileRolloutConfig = ProfileRolloutConfig(),
 ) {

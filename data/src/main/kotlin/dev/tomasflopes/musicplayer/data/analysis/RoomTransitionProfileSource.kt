@@ -20,7 +20,7 @@ class RoomTransitionProfileSource
     ) : TransitionProfileSource {
         override suspend fun profile(songId: Long): TransitionProfile? = profile(songId, active.current())
 
-        /** Both sides from one version, so a switch between the two reads can't mix them (ADR 0150). */
+        /** Both sides from one version, so a switch between the two reads can't mix them (ADR 0149). */
         override suspend fun pair(
             outgoing: Long,
             incoming: Long,

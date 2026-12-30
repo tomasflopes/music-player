@@ -144,7 +144,7 @@ object Migrations {
         }
 
     /**
-     * Two profiler versions side by side (ADR 0150): the key of `sound_profile` becomes `(song_id, profiler_version)`.
+     * Two profiler versions side by side (ADR 0149): the key of `sound_profile` becomes `(song_id, profiler_version)`.
      * SQLite can't change a primary key, so the table is made again and every row copied.
      */
     val MIGRATION_8_9: Migration =

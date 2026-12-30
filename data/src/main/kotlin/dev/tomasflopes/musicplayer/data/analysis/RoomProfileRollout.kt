@@ -20,7 +20,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The active profiler version over Room (ADR 0150). The coverage query runs again only after `song` or
+ * The active profiler version over Room (ADR 0149). The coverage query runs again only after `song` or
  * `sound_profile` changed; with one readable version no query runs at all.
  */
 @Singleton

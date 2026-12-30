@@ -4,7 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 
 /**
- * One sound profile of one song per profiler version (ADR 0058, 0065, 0150). No foreign key to `song` (as in
+ * One sound profile of one song per profiler version (ADR 0058, 0065, 0149). No foreign key to `song` (as in
  * ADR 0037): a row can outlive a retired song. [features] is the ProfileBlobCodec BLOB; [fileSize] spots a file that was replaced later.
  */
 @Entity(tableName = "sound_profile", primaryKeys = ["song_id", "profiler_version"])

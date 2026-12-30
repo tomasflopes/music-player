@@ -60,7 +60,7 @@ data class SoundStamp(
     @ColumnInfo(name = "latest") val latestAnalysedAt: Long,
 )
 
-/** [songs] in-library songs have current profiles of exactly the comma separated [versions] (ADR 0150). */
+/** [songs] in-library songs have current profiles of exactly the comma separated [versions] (ADR 0149). */
 data class CoverageRow(
     val versions: String,
     val songs: Int,
@@ -78,7 +78,7 @@ private const val QUEUE_FROM =
         "AND analysis_failure.profiler_version = :profilerVersion "
 
 /**
- * The computer has the song (ADR 0150): its current profile of an older version than the phone's is from the Mac and
+ * The computer has the song (ADR 0149): its current profile of an older version than the phone's is from the Mac and
  * that version is still in use, so the computer will deliver the new one. Never true with one version.
  */
 private const val WAITS_FOR_MAC =
@@ -116,7 +116,7 @@ interface SoundProfileDao {
     fun observeSummary(profilerVersion: Int): Flow<AnalysisSummaryRow>
 
     /**
-     * The phone queue (ADR 0058, 0150): in-library songs with no profile for the phone's [profilerVersion] and file,
+     * The phone queue (ADR 0058, 0149): in-library songs with no profile for the phone's [profilerVersion] and file,
      * nothing to wait for from the computer, and fewer than [maxAttempts] failures, leaving out the ids in [skip].
      * Songs with no older profile come first, then newest first.
      */
@@ -146,7 +146,7 @@ interface SoundProfileDao {
         maxAttempts: Int,
     ): Int
 
-    /** Songs that wait for the computer count as profiled, so the three add up to the library (ADR 0150). */
+    /** Songs that wait for the computer count as profiled, so the three add up to the library (ADR 0149). */
     @Query(
         "SELECT " +
             "COALESCE(SUM(CASE WHEN $NOT_COVERED THEN 0 ELSE 1 END), 0) AS profiled, " +

@@ -40,7 +40,7 @@ data class TransitionProfile(
 fun interface TransitionProfileSource {
     suspend fun profile(songId: Long): TransitionProfile?
 
-    /** The two sides of one transition, comparable with each other (ADR 0150). */
+    /** The two sides of one transition, comparable with each other (ADR 0149). */
     suspend fun pair(
         outgoing: Long,
         incoming: Long,
