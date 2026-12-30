@@ -72,11 +72,14 @@ class PlaybackServiceTest {
             ).scan(MusicRoot("content://test", "external_primary", SampleLibrary.ROOT + "/")) {}
             songs = graph.songs().observeSongs().first()
             assertTrue("push the samples first: scripts/push-samples.sh", songs.size >= SAMPLE_MIN)
-            onMain {
-                playback = graph.playback()
-                val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-                second = MediaController.Builder(context, token).buildAsync().get()
-            }
+            val connecting =
+                onMain {
+                    playback = graph.playback()
+                    val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+                    MediaController.Builder(context, token).buildAsync()
+                }
+            // Awaited off the main thread: a service that is not up yet is created there, so waiting on it never ends.
+            second = connecting.get()
         }
 
     @After
