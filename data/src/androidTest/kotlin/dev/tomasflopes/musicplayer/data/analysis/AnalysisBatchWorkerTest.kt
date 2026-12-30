@@ -19,10 +19,16 @@ import dev.tomasflopes.musicplayer.core.analysis.PcmChunkSink
 import dev.tomasflopes.musicplayer.core.analysis.PcmDecodeException
 import dev.tomasflopes.musicplayer.core.analysis.PcmInfo
 import dev.tomasflopes.musicplayer.core.analysis.PcmSource
+import dev.tomasflopes.musicplayer.core.analysis.ProfileBlobCodec
+import dev.tomasflopes.musicplayer.core.analysis.SoundProfile
+import dev.tomasflopes.musicplayer.core.analysis.SoundProfiler
 import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 import dev.tomasflopes.musicplayer.data.db.artist
+import dev.tomasflopes.musicplayer.data.db.entity.SoundProfileEntity
 import dev.tomasflopes.musicplayer.data.db.inMemoryDatabase
+import dev.tomasflopes.musicplayer.data.db.macWait
 import dev.tomasflopes.musicplayer.data.db.rollout
+import dev.tomasflopes.musicplayer.data.db.rolloutStore
 import dev.tomasflopes.musicplayer.data.db.songEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -102,7 +108,7 @@ class AnalysisBatchWorkerTest {
         val configuration = Configuration.Builder().setWorkerFactory(HoldFactory).build()
         WorkManagerTestInitHelper.initializeTestWorkManager(context, configuration)
         workManager = WorkManager.getInstance(context)
-        scheduler = WorkManagerAnalysisScheduler(workManager, db, profiler, rollout(db))
+        scheduler = WorkManagerAnalysisScheduler(workManager, db, profiler, macWait(db))
     }
 
     @After
@@ -120,15 +126,22 @@ class AnalysisBatchWorkerTest {
         broken: Set<Long> = emptySet(),
         msPerSong: Long = 0L,
         budgetMs: Long = Long.MAX_VALUE / 2,
+        newVersion: Boolean = false,
     ): ListenableWorker {
+        val readable = if (newVersion) intArrayOf(1, 2) else intArrayOf(1)
+        val own =
+            object : SoundProfiler by profiler {
+                override val version = readable.max()
+            }
+        val store = rolloutStore()
         val clock = AnalysisClock { now }
         val source = FakeSource(broken.map { it.toString() }.toSet()) { now += msPerSong }
         val runner =
             AnalysisBatchRunner(
                 source,
-                profiler,
-                RoomAnalysisQueue(db, profiler, rollout(db)),
-                RoomAnalysisStore(db, profiler),
+                own,
+                RoomAnalysisQueue(db, own, macWait(db, *readable, store = store)),
+                RoomAnalysisStore(db, own),
                 clock,
             )
         val factory =
@@ -144,7 +157,7 @@ class AnalysisBatchWorkerTest {
                         runner,
                         BudgetedClock(clock, budgetMs),
                         scheduler,
-                        rollout(db),
+                        rollout(db, *readable, store = store),
                     )
             }
         return TestListenableWorkerBuilder<AnalysisBatchWorker>(context).setWorkerFactory(factory).build()
@@ -168,6 +181,24 @@ class AnalysisBatchWorkerTest {
 
     private suspend fun uniqueWork(): List<WorkInfo> =
         workManager.getWorkInfosForUniqueWorkFlow(WorkManagerAnalysisScheduler.UNIQUE_NAME).first()
+
+    /** Version 2 is invented: only 1 exists (ADR 0149). */
+    @Test
+    fun aBatchThatCompletesANewVersionDeletesTheOldRows() =
+        runTest {
+            val ids = addSongs(3)
+            val blob = ProfileBlobCodec.encode(SoundProfile(FloatArray(SoundProfile.FIXED_SIZE), FloatArray(3)))
+            ids.forEach { db.soundProfileDao().upsert(SoundProfileEntity(it, 1, blob, "phone", 100, 5)) }
+
+            worker(newVersion = true).startWork().get()
+
+            db.openHelper.readableDatabase
+                .query("SELECT profiler_version FROM sound_profile ORDER BY song_id")
+                .use { cursor ->
+                    val versions = buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
+                    assertEquals(listOf(2, 2, 2), versions)
+                }
+        }
 
     @Test
     fun aBatchAnalysesEveryQueuedSongAndWritesPhoneProfiles() =

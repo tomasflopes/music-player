@@ -67,6 +67,7 @@ class ProfileImporter
         private val analysis: AnalysisScheduler,
         private val versions: ProfilerVersions,
         private val rollout: RoomProfileRollout,
+        private val store: ProfileRolloutStore,
     ) {
         /** Songs with a profile for the current file and active version, and the others (ADR 0058, 0149). */
         @OptIn(ExperimentalCoroutinesApi::class)
@@ -156,14 +157,20 @@ class ProfileImporter
                 line = reader.readLine()
             }
             // The last line: a half-written tail is ignored, a complete one is a song.
+            var whole = true
             pending?.let { last ->
-                ProfileExportCodec.parseSong(last)?.let { record ->
+                val record = ProfileExportCodec.parseSong(last)
+                if (record == null) {
+                    whole = false
+                } else {
                     stage(record, matcher, batch, header.profilerVersion) { counted ->
                         if (counted) matched++ else retired++
                     }
                 }
             }
             flush(batch)
+            // A file that matches no song says nothing about this library: it may be of another folder (ADR 0149).
+            if (whole && matched + retired > 0) store.completeImport(header.profilerVersion)
             return ProfileImportResult(matched, retired)
         }
 

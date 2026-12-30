@@ -52,6 +52,14 @@ class ActiveVersionRuleTest {
     }
 
     @Test
+    fun `a switch is not undone by songs that only have the old version`() {
+        val coverage = listOf(CoverageGroup(setOf(1), 30), CoverageGroup(setOf(2), 70))
+
+        assertEquals(1, rule.active(setOf(1, 2), coverage, 100))
+        assertEquals(2, rule.active(setOf(1, 2), coverage, 100, floor = 2))
+    }
+
+    @Test
     fun `the phone writes the newest readable version`() {
         assertThrows(IllegalArgumentException::class.java) { ProfilerVersions(setOf(1, 2), own = 1) }
     }

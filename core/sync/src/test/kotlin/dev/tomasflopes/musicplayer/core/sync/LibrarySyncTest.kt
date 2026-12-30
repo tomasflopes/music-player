@@ -474,13 +474,14 @@ class LibrarySyncTest {
         server.publishRaw(ManifestCodec.write(manifest.copy(profilerVersion = 2)))
         server.profiles = "{}"
         store.rows["Z"] = SyncRecord("Z", 1, 1, 1, 1, true, true)
+        etag = "of the last import"
 
         val done = run() as SyncOutcome.Completed
 
         assertEquals(1, done.tally.downloaded)
         assertEquals(ProfilesResult.Unreadable(2), done.tally.profiles)
         assertTrue(log.none { it == "save" || it == "import" })
-        assertEquals(null, etag)
+        assertEquals("of the last import", etag)
         assertEquals(2, SyncReport.of(done).unreadableProfiles)
     }
 

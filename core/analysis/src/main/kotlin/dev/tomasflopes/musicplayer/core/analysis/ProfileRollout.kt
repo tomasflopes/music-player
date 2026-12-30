@@ -33,12 +33,14 @@ class ActiveVersionRule(
 ) {
     /**
      * The newest of [readable] for which the songs that have an older readable version but not this one are at most
-     * the configured share of [librarySize]. The oldest one always qualifies. Songs without any profile don't count.
+     * the configured share of [librarySize]. The oldest one always qualifies, and so does [floor], the version
+     * already switched to. Songs without any profile don't count.
      */
     fun active(
         readable: Set<Int>,
         coverage: List<CoverageGroup>,
         librarySize: Int,
+        floor: Int = 0,
     ): Int =
         readable.sortedDescending().first { version ->
             val older = readable.filter { it < version }.toSet()
@@ -46,7 +48,7 @@ class ActiveVersionRule(
                 coverage
                     .filter { group -> version !in group.versions && group.versions.any { it in older } }
                     .sumOf { it.songs }
-            uncovered <= config.maxUncoveredShare * librarySize
+            version <= floor || uncovered <= config.maxUncoveredShare * librarySize
         }
 }
 

@@ -29,6 +29,7 @@ class RoomProfileRollout
     constructor(
         private val db: MusicDatabase,
         private val versions: ProfilerVersions,
+        private val store: ProfileRolloutStore,
     ) : ActiveProfilerVersion {
         private val rule = ActiveVersionRule()
         private val single = versions.readable.size == 1
@@ -64,18 +65,19 @@ class RoomProfileRollout
             }
 
         /**
-         * Deletes the rows of versions older than the active one, in one transaction. Nothing goes while the older
-         * one is active, or while no song of the library has a current profile of the active one.
+         * Once a newer version is active, deletes in one transaction the older rows of the songs that have a current
+         * one of it, and remembers the switch: the rows kept for other songs must not bring the old version back.
          */
         suspend fun removeSuperseded() {
             if (single) return
             // First, so that no reader asks for the version whose rows are about to go.
             refresh()
-            db.withTransaction {
-                val coverage = coverage()
-                val active = active(coverage)
-                if (coverage.any { active in it.versions }) db.soundProfileDao().deleteProfilesOlderThan(active)
-            }
+            val switched =
+                db.withTransaction {
+                    val active = active(coverage())
+                    active.takeIf { db.soundProfileDao().deleteProfilesOlderThan(it) > 0 }
+                }
+            switched?.let { store.switched(it) }
             refresh()
         }
 
@@ -93,7 +95,7 @@ class RoomProfileRollout
             }
 
         private suspend fun active(coverage: List<CoverageGroup>): Int =
-            rule.active(versions.readable, coverage, db.soundProfileDao().librarySize())
+            rule.active(versions.readable, coverage, db.soundProfileDao().librarySize(), store.switchedTo())
 
         private suspend fun watch() {
             if (watching) return

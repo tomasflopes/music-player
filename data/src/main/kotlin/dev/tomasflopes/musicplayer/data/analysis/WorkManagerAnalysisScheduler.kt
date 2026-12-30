@@ -5,7 +5,6 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
-import dev.tomasflopes.musicplayer.core.analysis.ActiveProfilerVersion
 import dev.tomasflopes.musicplayer.core.analysis.AnalysisBatchRunner
 import dev.tomasflopes.musicplayer.core.analysis.AnalysisConstraintRule
 import dev.tomasflopes.musicplayer.core.analysis.AnalysisScheduler
@@ -27,7 +26,7 @@ class WorkManagerAnalysisScheduler
         private val workManager: WorkManager,
         private val db: MusicDatabase,
         private val profiler: SoundProfiler,
-        private val active: ActiveProfilerVersion,
+        private val macWait: MacWait,
     ) : AnalysisScheduler {
         override suspend fun request() {
             val waiting = waiting()
@@ -44,7 +43,11 @@ class WorkManagerAnalysisScheduler
         }
 
         private suspend fun waiting(): Int =
-            db.soundProfileDao().countWaiting(profiler.version, active.current(), AnalysisBatchRunner.MAX_ATTEMPTS)
+            db.soundProfileDao().countWaiting(
+                profiler.version,
+                macWait.from(profiler.version),
+                AnalysisBatchRunner.MAX_ATTEMPTS,
+            )
 
         private fun enqueue(
             policy: ExistingWorkPolicy,

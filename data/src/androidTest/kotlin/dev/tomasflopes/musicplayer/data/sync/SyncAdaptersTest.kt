@@ -23,16 +23,19 @@ import dev.tomasflopes.musicplayer.core.model.crossfade.CrossfadeSettings
 import dev.tomasflopes.musicplayer.core.model.ports.MusicRoot
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.data.analysis.ProfileImporter
+import dev.tomasflopes.musicplayer.data.analysis.ProfileRolloutStore
 import dev.tomasflopes.musicplayer.data.analysis.ProfilerVersionMismatchException
 import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 import dev.tomasflopes.musicplayer.data.db.artist
 import dev.tomasflopes.musicplayer.data.db.inMemoryDatabase
 import dev.tomasflopes.musicplayer.data.db.rollout
+import dev.tomasflopes.musicplayer.data.db.rolloutStore
 import dev.tomasflopes.musicplayer.data.db.songEntity
 import dev.tomasflopes.musicplayer.data.scan.LibraryScanWorker
 import dev.tomasflopes.musicplayer.data.scan.ScanProgressBus
 import dev.tomasflopes.musicplayer.data.scan.WorkManagerScanController
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -110,6 +113,7 @@ class SyncAdaptersTest {
     private fun importer(
         settings: FakeSettings,
         vararg readable: Int = intArrayOf(1),
+        store: ProfileRolloutStore = rolloutStore(),
     ) = ProfileImporter(
         context,
         db,
@@ -118,7 +122,8 @@ class SyncAdaptersTest {
             override suspend fun request() = Unit
         },
         ProfilerVersions(readable.toSet(), readable.max()),
-        rollout(db, *readable),
+        rollout(db, *readable, store = store),
+        store,
     )
 
     private fun export(
@@ -152,6 +157,24 @@ class SyncAdaptersTest {
 
             importer.importFrom(ByteArrayInputStream(export(2, "Album/b.mp3")), 1)
             assertEquals(listOf(2, 2), versions())
+        }
+
+    @Test
+    fun onlyAWholeExportThatMatchesSomethingCountsAsComplete() =
+        runBlocking {
+            val artist = db.artist("A")
+            db.songScanDao().insert(songEntity("a.mp3", artist, folderPath = "Music/Album"))
+            val store = rolloutStore()
+            val settings = FakeSettings(MusicRoot("content://tree", "external_primary", "Music"))
+            val importer = importer(settings, 1, 2, store = store)
+
+            val halfWritten = export(2, "Album/a.mp3") + "{\"path\":".toByteArray()
+            importer.importFrom(ByteArrayInputStream(halfWritten), 1)
+            importer.importFrom(ByteArrayInputStream(export(2, "Elsewhere/z.mp3")), 1)
+            assertEquals(emptySet<Int>(), store.completeImports.first())
+
+            importer.importFrom(ByteArrayInputStream(export(2, "Album/a.mp3")), 1)
+            assertEquals(setOf(2), store.completeImports.first())
         }
 
     @Test

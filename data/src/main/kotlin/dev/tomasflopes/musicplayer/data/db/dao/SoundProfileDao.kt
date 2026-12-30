@@ -79,12 +79,12 @@ private const val QUEUE_FROM =
 
 /**
  * The computer has the song (ADR 0149): its current profile of an older version than the phone's is from the Mac and
- * that version is still in use, so the computer will deliver the new one. Never true with one version.
+ * that version is [waitFrom][MacWait] or newer, so the computer will deliver the new one. Never true with one version.
  */
 private const val WAITS_FOR_MAC =
     "EXISTS (SELECT 1 FROM sound_profile AS old WHERE old.song_id = song.id AND old.file_size = song.file_size " +
         "AND old.source = 'mac' AND length(old.features) >= $HEAD_BYTES " +
-        "AND old.profiler_version >= :activeVersion AND old.profiler_version < :profilerVersion)"
+        "AND old.profiler_version >= :waitFrom AND old.profiler_version < :profilerVersion)"
 
 /** Neither a profile of the phone's own version nor one to wait for. */
 private const val NOT_COVERED = "sound_profile.song_id IS NULL AND NOT $WAITS_FOR_MAC"
@@ -129,7 +129,7 @@ interface SoundProfileDao {
     )
     suspend fun nextQueued(
         profilerVersion: Int,
-        activeVersion: Int,
+        waitFrom: Int,
         maxAttempts: Int,
         skip: List<Long>,
         limit: Int,
@@ -142,7 +142,7 @@ interface SoundProfileDao {
     )
     suspend fun countWaiting(
         profilerVersion: Int,
-        activeVersion: Int,
+        waitFrom: Int,
         maxAttempts: Int,
     ): Int
 
@@ -158,7 +158,7 @@ interface SoundProfileDao {
     )
     fun observeProgress(
         profilerVersion: Int,
-        activeVersion: Int,
+        waitFrom: Int,
         maxAttempts: Int,
     ): Flow<AnalysisProgressRow>
 
@@ -253,7 +253,16 @@ interface SoundProfileDao {
     @Query("SELECT COUNT(*) FROM song WHERE in_library = 1")
     suspend fun librarySize(): Int
 
-    /** Only [RoomProfileRollout][dev.tomasflopes.musicplayer.data.analysis.RoomProfileRollout] calls this. */
-    @Query("DELETE FROM sound_profile WHERE profiler_version < :version")
-    suspend fun deleteProfilesOlderThan(version: Int)
+    /**
+     * Deletes the older rows of the songs, in the library or not, that have a current row of [version]; every other
+     * song keeps what it has. Only [RoomProfileRollout][dev.tomasflopes.musicplayer.data.analysis.RoomProfileRollout]
+     * calls this.
+     */
+    @Query(
+        "DELETE FROM sound_profile WHERE profiler_version < :version AND song_id IN (" +
+            "SELECT newer.song_id FROM sound_profile AS newer JOIN song ON song.id = newer.song_id " +
+            "WHERE newer.profiler_version = :version AND newer.file_size = song.file_size " +
+            "AND length(newer.features) >= $HEAD_BYTES)",
+    )
+    suspend fun deleteProfilesOlderThan(version: Int): Int
 }

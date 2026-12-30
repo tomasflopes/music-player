@@ -1,6 +1,5 @@
 package dev.tomasflopes.musicplayer.data.analysis
 
-import dev.tomasflopes.musicplayer.core.analysis.ActiveProfilerVersion
 import dev.tomasflopes.musicplayer.core.analysis.AnalysisBatchRunner
 import dev.tomasflopes.musicplayer.core.analysis.SoundProfiler
 import dev.tomasflopes.musicplayer.data.db.MusicDatabase
@@ -16,11 +15,11 @@ class RoomAnalysisProgress
     constructor(
         private val db: MusicDatabase,
         private val profiler: SoundProfiler,
-        private val active: ActiveProfilerVersion,
+        private val macWait: MacWait,
     ) {
         @OptIn(ExperimentalCoroutinesApi::class)
         fun observe(): Flow<AnalysisProgressRow> =
-            active.observe().flatMapLatest {
+            macWait.observeFrom(profiler.version).flatMapLatest {
                 db.soundProfileDao().observeProgress(profiler.version, it, AnalysisBatchRunner.MAX_ATTEMPTS)
             }
     }
