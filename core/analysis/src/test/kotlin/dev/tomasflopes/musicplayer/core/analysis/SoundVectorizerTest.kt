@@ -259,6 +259,35 @@ class SoundVectorizerTest {
         assertArrayEquals(vectorizer.vectorize(profiles).values, vectorizer.vectorize(profiles.reversed()).values, 0f)
     }
 
+    private fun SoundSpace.level(songId: Long): Float = levels!![indexOf(songId)]
+
+    @Test
+    fun `the level is 0 at p1 and 1 at p99 of the mean loudness, on a log scale`() {
+        // Loudness 2^0..2^20 gives log 0..20 steps of ln 2: equal ratios are equal steps.
+        val space = vectorizer.vectorize(ramp { i, b -> b.meanLoudness = Math.pow(2.0, i.toDouble()).toFloat() })
+
+        assertEquals(0f, space.level(1), 1e-6f)
+        assertEquals(1f, space.level(21), 1e-6f)
+        assertEquals(0.5f, space.level(11), 1e-6f)
+        assertEquals(space.level(5) - space.level(4), space.level(15) - space.level(14), 1e-6f)
+    }
+
+    @Test
+    fun `a loudness that has no logarithm is level 0, stays in the space and out of the percentiles`() {
+        val good = listOf(raw(1, meanLoudness = 0.1f), raw(2, meanLoudness = 0.2f), raw(3, meanLoudness = 0.4f))
+        val bad =
+            listOf(0f, -1f, Float.NaN, Float.POSITIVE_INFINITY).mapIndexed { i, loud ->
+                raw((i + 4).toLong(), meanLoudness = loud)
+            }
+
+        val space = vectorizer.vectorize(good + bad)
+
+        assertEquals(7, space.size)
+        (4L..7L).forEach { assertEquals(0f, space.level(it), 0f) }
+        val alone = vectorizer.vectorize(good)
+        (1L..3L).forEach { assertEquals(alone.level(it), space.level(it), 0f) }
+    }
+
     @Test
     fun `the config rejects numbers that cannot work`() {
         assertThrows(IllegalArgumentException::class.java) {

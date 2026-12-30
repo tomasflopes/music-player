@@ -39,6 +39,8 @@ internal class RadioBatchBuilder(
      *   batch, and they do not count towards the per-artist cap.
      * @param precedingArtists main artists of the songs that play right before the batch, for the artist gap.
      * @param ownArtist set for an isolated seed: some nearest slots go to the nearest songs of its own artist.
+     * @param isOutside true for a candidate outside the loudness band (ADR 0139): it ranks after every inside one,
+     *   in the nearest part and in the exploration draw, so it enters only when the inside songs run out.
      */
     fun build(
         initial: List<Song>,
@@ -49,15 +51,19 @@ internal class RadioBatchBuilder(
         exclude: Collection<Song> = emptyList(),
         precedingArtists: List<ArtistId> = emptyList(),
         ownArtist: OwnArtistPart? = null,
+        isOutside: (Candidate) -> Boolean = { false },
     ): List<Song> {
         val wanted = config.batchSize - initial.size
         val explorationWanted = (wanted * config.explorationShare).roundToInt().coerceIn(0, wanted)
         val picker = BatchPicker(initial, config.maxPerArtist, exclude)
 
-        val ranked = rank(candidates, distanceOf, recentlyPlayed)
+        val ranked = rank(candidates, distanceOf, recentlyPlayed, isOutside)
         val nearest = nearestPart(picker, ranked, wanted - explorationWanted, ownArtist)
         val salt = random.nextLong()
-        val band = ranked.take(config.explorationBand).sortedBy { seededUnit(salt, it.song.id.value) }
+        val band =
+            ranked
+                .take(config.explorationBand)
+                .sortedWith(compareBy<Candidate> { isOutside(it) }.thenBy { seededUnit(salt, it.song.id.value) })
         val exploration = picker.take(band, explorationWanted)
 
         return (initial + interleaveEvenly(nearest, exploration)).spreadByArtist(config.artistGap, precedingArtists)
@@ -82,13 +88,17 @@ internal class RadioBatchBuilder(
         candidates: List<Candidate>,
         distanceOf: (Candidate) -> Double,
         recentlyPlayed: Set<SongId>,
+        isOutside: (Candidate) -> Boolean,
     ): List<Candidate> =
         candidates
             .map { candidate ->
                 val penalty = if (candidate.song.id in recentlyPlayed) config.recentPenalty else 0.0
                 candidate to distanceOf(candidate) + penalty
-            }.sortedWith(compareBy<Pair<Candidate, Double>> { it.second }.thenBy { it.first.song.id.value })
-            .map { it.first }
+            }.sortedWith(
+                compareBy<Pair<Candidate, Double>> { isOutside(it.first) }
+                    .thenBy { it.second }
+                    .thenBy { it.first.song.id.value },
+            ).map { it.first }
 }
 
 /** Holds what the batch has so far, so both parts share one per-artist cap and one duplicate rule. */

@@ -5,6 +5,7 @@ import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeed
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
+import dev.tomasflopes.musicplayer.core.taste.LoudnessBand
 import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
 import dev.tomasflopes.musicplayer.core.taste.config.SmartShuffleConfig
 import dev.tomasflopes.musicplayer.core.taste.lists.Candidate
@@ -33,6 +34,9 @@ import kotlin.random.Random
  * - the exploration share of the batch is [MixConfig.explorationShareFor] its informative rows. The builder is made
  *   per batch for that reason; the radio's own builder and numbers are untouched.
  * An empty [MixLearning] gives the batch of slice 2 exactly.
+ *
+ * Songs further than [MixConfig.loudnessTolerance] in loudness level from every anchor (seeds and liked alike) rank
+ * after all the others ([LoudnessBand], ADR 0139). The opening songs are not held to it.
  *
  * The finished batch is then put in play order by the [BatchOrdering] (ADR 0086): the same songs, shuffled with the
  * artist gap, also against [precedingArtists] on a refill, so a mix does not open with the same song every time.
@@ -91,7 +95,7 @@ class MixEngine(
         exclude: Collection<Song>,
         precedingArtists: List<ArtistId>,
     ): List<Song> {
-        val ranking = rankingFor(seeds, library, space, learning.liked) ?: return emptyList()
+        val (ranking, targets) = rankingFor(seeds, library, space, learning.liked) ?: return emptyList()
         val candidates =
             library.mapNotNull { song ->
                 val row = space.indexOf(song.id.value)
@@ -103,21 +107,37 @@ class MixEngine(
             ranking.keyOf(candidate.row) + repeat
         }
         val builder = RadioBatchBuilder(config.builderConfig(config.explorationShareFor(learning.informativeRows)))
-        val batch = builder.build(first, candidates, keyOf, recentlyPlayed, random, exclude, precedingArtists)
+        val band = LoudnessBand(space, targets, config.loudnessTolerance)
+        val batch =
+            builder.build(
+                first,
+                candidates,
+                keyOf,
+                recentlyPlayed,
+                random,
+                exclude,
+                precedingArtists,
+                isOutside = { !band.contains(it.row) },
+            )
         return if (config.shuffleBatch) ordering.order(batch, precedingArtists, random) else batch
     }
 
-    /** The rank key of the seeds' anchors plus the liked ones that pass the gate; null when no seed has a point. */
+    /**
+     * The rank key of the seeds' anchors plus the liked ones that pass the gate, and the loudness levels of those same
+     * anchors; null when no seed has a point.
+     */
     private fun rankingFor(
         seeds: List<MixSeed>,
         library: List<Song>,
         space: SoundSpace,
         liked: List<SongId>,
-    ): MixRanking? {
+    ): Pair<MixRanking, List<Double>>? {
         val seedAnchors = MixAnchors.of(seeds, library, space)
-        val seedRanking = query.ranking(space, seedAnchors) ?: return null
+        val seedRanking = query.ranking(space, seedAnchors.map { it.point }) ?: return null
         val likedAnchors = likedAnchors(liked, library, space, seedRanking)
-        return if (likedAnchors.isEmpty()) seedRanking else query.ranking(space, seedAnchors + likedAnchors)
+        val anchors = seedAnchors + likedAnchors
+        val ranking = if (likedAnchors.isEmpty()) seedRanking else query.ranking(space, anchors.map { it.point })
+        return ranking?.let { it to anchors.mapNotNull { anchor -> anchor.level } }
     }
 
     /** Liked songs within the gate of the seed-only anchors, in the order given, at most [MixConfig.likedMax]. */
@@ -126,7 +146,7 @@ class MixEngine(
         library: List<Song>,
         space: SoundSpace,
         seedRanking: MixRanking,
-    ): List<DoubleArray> {
+    ): List<MixAnchor> {
         if (liked.isEmpty() || config.likedMax == 0) return emptyList()
         val inLibrary = library.mapTo(HashSet()) { it.id }
         return liked
@@ -135,7 +155,7 @@ class MixEngine(
             .map { space.indexOf(it.value) }
             .filter { it >= 0 && seedRanking.keyOf(it) <= config.likedGate }
             .take(config.likedMax)
-            .map { MixAnchors.pointOf(space, it) }
+            .map { MixAnchors.of(space, it) }
             .toList()
     }
 }

@@ -31,16 +31,20 @@ class RawSoundProfile(
  * (percentiles interpolate linearly, numpy's default); beat strength then gets a square root; then each is
  * multiplied by its weight. Normalising over the songs given means the caller decides which songs count: pass the
  * profiled in-library songs and nothing else.
+ *
+ * Beside the vector, each row gets a loudness level (ADR 0139): the natural log of the mean loudness, clipped to the
+ * same percentiles and scaled to 0..1. A mean loudness with no finite logarithm gives level 0.
  */
 class SoundVectorizer(
     private val config: SoundVectorizerConfig = SoundVectorizerConfig(),
 ) {
     /** Songs with a non finite feature are left out. Rows come in ascending song id. */
     fun vectorize(profiles: List<RawSoundProfile>): SoundSpace {
-        val rows =
+        val kept =
             profiles
-                .mapNotNull { profile -> raw(profile.fixed)?.let { profile.songId to it } }
-                .sortedBy { it.first }
+                .mapNotNull { profile -> raw(profile.fixed)?.let { profile to it } }
+                .sortedBy { it.first.songId }
+        val rows = kept.map { it.first.songId to it.second }
         val columns = Array(DIM) { d -> DoubleArray(rows.size) { rows[it].second[d] } }
         val weights = config.weights()
         val values = FloatArray(rows.size * DIM)
@@ -53,7 +57,16 @@ class SoundVectorizer(
                 values[row * DIM + d] = (unit * weights[d]).toFloat()
             }
         }
-        return SoundSpace(LongArray(rows.size) { rows[it].first }, DIM, values)
+        return SoundSpace(LongArray(rows.size) { rows[it].first }, DIM, values, levels(kept.map { it.first }))
+    }
+
+    private fun levels(profiles: List<RawSoundProfile>): FloatArray {
+        // ln gives NaN or an infinity for a loudness that is negative, NaN, zero or infinite.
+        val logs = DoubleArray(profiles.size) { ln(profiles[it].fixed[SoundProfile.MEAN_LOUDNESS].toDouble()) }
+        val finite = logs.filter { it.isFinite() }.toDoubleArray()
+        val low = percentile(finite, config.lowPercentile)
+        val high = percentile(finite, config.highPercentile)
+        return FloatArray(logs.size) { if (logs[it].isFinite()) scale(logs[it], low, high).toFloat() else 0f }
     }
 
     private fun raw(fixed: FloatArray): DoubleArray? {

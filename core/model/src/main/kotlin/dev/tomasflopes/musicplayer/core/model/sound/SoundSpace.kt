@@ -15,16 +15,23 @@ data class Neighbour(
  * The sound of the library as points (ADR 0068, 0069): [songIds] (one per row), [dim] floats per song, all in
  * [values] row by row. The values are already normalised to 0..1 and weighted, so the distance between two rows is
  * plain Euclidean. Pure Kotlin; nothing here knows what the dimensions mean.
+ *
+ * [levels], when there are any, is one loudness level of 0..1 per row (ADR 0139). It is not a dimension: no distance
+ * reads it.
  */
 class SoundSpace(
     val songIds: LongArray,
     val dim: Int,
     val values: FloatArray,
+    val levels: FloatArray? = null,
 ) {
     init {
         require(dim >= 1) { "dim must be at least 1: $dim" }
         require(values.size == songIds.size * dim) {
             "Expected ${songIds.size} songs x $dim values, got ${values.size}"
+        }
+        require(levels == null || levels.size == songIds.size) {
+            "Expected ${songIds.size} levels, got ${levels?.size}"
         }
     }
 

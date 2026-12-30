@@ -4,8 +4,10 @@ import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
+import dev.tomasflopes.musicplayer.core.taste.LoudnessBand
 import dev.tomasflopes.musicplayer.core.taste.config.RadioConfig
 import dev.tomasflopes.musicplayer.core.taste.config.SmartShuffleConfig
+import dev.tomasflopes.musicplayer.core.taste.meanLevel
 import dev.tomasflopes.musicplayer.core.taste.shuffle.BatchOrdering
 import kotlin.random.Random
 
@@ -24,6 +26,10 @@ import kotlin.random.Random
  * 4. The finished batch is shuffled by the [BatchOrdering] (ADR 0086), so the artist's songs are in it but not
  *    necessarily first, and every start opens differently. [RadioConfig.shuffleBatch] false keeps the order of
  *    steps 2 and 3 (the artist's songs first, then nearest first).
+ *
+ * The loudness target is the mean level of the artist's songs; step 3 ranks songs outside
+ * [RadioConfig.loudnessTolerance] of it after all the others ([LoudnessBand], ADR 0139). The opening songs are not
+ * held to it.
  *
  * An artist with no profiled song gives an empty list. Too few candidates give a shorter batch.
  */
@@ -54,7 +60,10 @@ class ArtistRadioPolicy(
         val centre = space.centroid(own.map { it.row })
         val distanceOf = { candidate: Candidate -> space.distanceTo(candidate.row, centre) }
         val opening = own.openingSongs(distanceOf)
-        val batch = builder.build(opening, candidates, distanceOf, recentlyPlayed, random)
+        val target = space.meanLevel(own.map { it.row })
+        val band = LoudnessBand(space, listOfNotNull(target), config.loudnessTolerance)
+        val outside = { candidate: Candidate -> !band.contains(candidate.row) }
+        val batch = builder.build(opening, candidates, distanceOf, recentlyPlayed, random, isOutside = outside)
         return if (config.shuffleBatch) ordering.order(batch, emptyList(), random) else batch
     }
 

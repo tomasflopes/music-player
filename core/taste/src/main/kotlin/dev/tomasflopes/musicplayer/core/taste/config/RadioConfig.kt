@@ -31,6 +31,12 @@ data class RadioConfig(
      * seed plays first by definition (ADR 0072). False keeps the builder's order.
      */
     val shuffleBatch: Boolean = true,
+    /**
+     * A candidate whose loudness level is further than this from the seed's ranks after those within
+     * it (ADR 0139); null turns the band off. 0.1 of the level scale is about 1.7 dB: a starting value from replaying
+     * the owner's play log, where radio picks inside it were skipped 37 % of the time and picks outside it 71 %.
+     */
+    val loudnessTolerance: Double? = 0.1,
     /** Fixes the exploration draw when set (tests, debugging); null draws a new one for every radio. */
     val seed: Long? = null,
 ) {
@@ -45,6 +51,9 @@ data class RadioConfig(
         }
         require(explorationBand >= batchSize) {
             "explorationBand must hold a whole batch ($batchSize): $explorationBand"
+        }
+        require(loudnessTolerance == null || loudnessTolerance in 0.0..1.0) {
+            "loudnessTolerance must be null or in 0..1: $loudnessTolerance"
         }
         require(recentDays >= 0) { "recentDays must not be negative: $recentDays" }
         require(recentPenalty.isFinite() && recentPenalty >= 0.0) {

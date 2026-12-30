@@ -6,6 +6,7 @@ import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.sound.IsolationGuard
 import dev.tomasflopes.musicplayer.core.model.sound.SoundNeighbours
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
+import dev.tomasflopes.musicplayer.core.taste.LoudnessBand
 import dev.tomasflopes.musicplayer.core.taste.config.RadioConfig
 import kotlin.random.Random
 
@@ -28,10 +29,13 @@ import kotlin.random.Random
  *    repeats within [RadioConfig.artistGap] songs (the gap relaxes when there are too few artists). The seed is first
  *    and nothing can move ahead of it.
  *
+ * Songs whose loudness level is further than [RadioConfig.loudnessTolerance] from the seed's rank after all the
+ * others in steps 2 and 3 ([LoudnessBand], ADR 0139).
+ *
  * A seed with no point in the space gives an empty list. Too few candidates give a shorter batch.
  */
 class RadioPolicy(
-    config: RadioConfig = RadioConfig(),
+    private val config: RadioConfig = RadioConfig(),
     private val guard: IsolationGuard = IsolationGuard(),
 ) {
     private val builder = RadioBatchBuilder(config)
@@ -53,7 +57,15 @@ class RadioPolicy(
         val candidates = candidates(seed, library, space)
         val distanceOf = { candidate: Candidate -> space.distance(seedRow, candidate.row) }
         val ownArtist = ownArtist(seed, space, seedRow)
-        return builder.build(listOf(seed), candidates, distanceOf, recentlyPlayed, random, ownArtist = ownArtist)
+        return builder.build(
+            listOf(seed),
+            candidates,
+            distanceOf,
+            recentlyPlayed,
+            random,
+            ownArtist = ownArtist,
+            isOutside = outsideBand(space, seedRow),
+        )
     }
 
     /**
@@ -86,7 +98,17 @@ class RadioPolicy(
             exclude,
             precedingArtists,
             ownArtist,
+            outsideBand(space, seedRow),
         )
+    }
+
+    private fun outsideBand(
+        space: SoundSpace,
+        seedRow: Int,
+    ): (Candidate) -> Boolean {
+        val target = space.levels?.let { it[seedRow].toDouble() }
+        val band = LoudnessBand(space, listOfNotNull(target), config.loudnessTolerance)
+        return { !band.contains(it.row) }
     }
 
     /** Set only when [seed] is isolated in [space]: its own artist's songs get a share of the nearest slots. */

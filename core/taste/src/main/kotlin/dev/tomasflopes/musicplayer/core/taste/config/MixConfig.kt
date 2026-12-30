@@ -57,6 +57,12 @@ data class MixConfig(
      * open with the same song every time. False keeps the builder's order (opening songs, then nearest first).
      */
     val shuffleBatch: Boolean = true,
+    /**
+     * A candidate whose loudness level is further than this from the level of every anchor ranks after those within
+     * it (ADR 0139); null turns the band off. 0.1 of the level scale is about 1.7 dB: a starting value from replaying
+     * the owner's play log, where radio picks inside it were skipped 37 % of the time and picks outside it 71 %.
+     */
+    val loudnessTolerance: Double? = 0.1,
     /** Fixes the exploration draw when set (tests, debugging); null draws a new one for every batch. */
     val seed: Long? = null,
 ) {
@@ -68,6 +74,9 @@ data class MixConfig(
         }
         require(refillLowWater in 0 until batchSize) {
             "refillLowWater must be in 0 until $batchSize: $refillLowWater"
+        }
+        require(loudnessTolerance == null || loudnessTolerance in 0.0..1.0) {
+            "loudnessTolerance must be null or in 0..1: $loudnessTolerance"
         }
         require(densityRank >= 1) { "densityRank must be at least 1: $densityRank" }
         require(explorationShare.isFinite() && explorationShare in 0.0..1.0) {
