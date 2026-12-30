@@ -64,17 +64,35 @@ internal fun rememberArtistHeader(
     val host = LocalArtistImageHost.current
     val image = rememberArtistImage(host, artist.id, artist.name)
     val picture = remember(image, artist.name, songs) { artistPicture(image, artist.name, songs) }
-    val orange = MaterialTheme.colorScheme.primary
     val model = (picture as? ArtistPicture.Photo)?.let { photoModel(host, it.image) }
+    return tintOf(picture, host, model) to { modifier -> Picture(picture, host, model, artist.name, modifier) }
+}
+
+/** The tint of [artist]'s picture where there are only the avatar's own covers to go by, as in search. */
+@Composable
+internal fun rememberArtistTint(artist: Artist): Color {
+    val host = LocalArtistImageHost.current
+    val image = rememberArtistImage(host, artist.id, artist.name)
+    val covers = (image as? ArtistImage.Collage)?.covers.orEmpty()
+    val picture = remember(image, artist.name) { artistPicture(image, artist.name, covers) }
+    val model = (picture as? ArtistPicture.Photo)?.let { photoModel(host, it.image) }
+    return tintOf(picture, host, model)
+}
+
+@Composable
+private fun tintOf(
+    picture: ArtistPicture,
+    host: ArtistImageHost?,
+    model: Any?,
+): Color {
+    val orange = MaterialTheme.colorScheme.primary
     val photoTint = rememberPhotoTint(host, model)
     val coverTint = rememberCoverTint((picture as? ArtistPicture.Cover)?.song)
-    val tint =
-        when (picture) {
-            is ArtistPicture.Photo -> photoTint ?: MaterialTheme.colorScheme.surfaceContainerHigh
-            is ArtistPicture.Cover -> coverTint
-            is ArtistPicture.Initials -> remember(orange) { tintFromPixels(intArrayOf(orange.toArgb())) }
-        }
-    return tint to { modifier -> Picture(picture, host, model, artist.name, modifier) }
+    return when (picture) {
+        is ArtistPicture.Photo -> photoTint ?: MaterialTheme.colorScheme.surfaceContainerHigh
+        is ArtistPicture.Cover -> coverTint
+        is ArtistPicture.Initials -> remember(orange) { tintFromPixels(intArrayOf(orange.toArgb())) }
+    }
 }
 
 private fun photoModel(

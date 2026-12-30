@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
@@ -30,7 +31,7 @@ import kotlin.math.roundToInt
 /** The width a list leaves free on its right edge for the [AlphabetRail]. */
 val AlphabetRailWidth = 24.dp
 
-private val BubbleSize = 48.dp
+private val BubbleSize = 56.dp
 private val BubbleGap = 4.dp
 private const val NO_SLICE = -1
 
@@ -97,7 +98,7 @@ private fun Letters(labels: List<Char>) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Text(
                     text = label.toString(),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
@@ -115,7 +116,7 @@ private fun LetterBubble(
     Surface(
         modifier =
             Modifier
-                .size(BubbleSize)
+                .requiredSize(BubbleSize)
                 .offset {
                     val size = BubbleSize.roundToPx()
                     val top = (centerY - size / 2).roundToInt().coerceIn(0, maxOf(railHeightPx - size, 0))

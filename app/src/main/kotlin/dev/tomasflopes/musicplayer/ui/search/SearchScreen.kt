@@ -45,6 +45,7 @@ import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.SearchItemType
+import dev.tomasflopes.musicplayer.ui.art.rememberCoverTint
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
 import dev.tomasflopes.musicplayer.ui.components.AlbumRow
 import dev.tomasflopes.musicplayer.ui.components.ArtistAvatar
@@ -54,10 +55,12 @@ import dev.tomasflopes.musicplayer.ui.components.ScreenTitle
 import dev.tomasflopes.musicplayer.ui.components.SearchField
 import dev.tomasflopes.musicplayer.ui.components.SectionHeader
 import dev.tomasflopes.musicplayer.ui.components.SongMenuButton
+import dev.tomasflopes.musicplayer.ui.components.TopButton
+import dev.tomasflopes.musicplayer.ui.components.TopPictureSize
 import dev.tomasflopes.musicplayer.ui.components.TopResultCard
+import dev.tomasflopes.musicplayer.ui.library.artist.rememberArtistTint
 import dev.tomasflopes.musicplayer.ui.selection.SelectionBar
 import dev.tomasflopes.musicplayer.ui.selection.SelectionState
-import dev.tomasflopes.musicplayer.ui.theme.ArtSize
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -238,31 +241,37 @@ private fun TopResult(
     item: SearchItem,
     actions: SearchActions,
 ) {
+    val buttons = topButtons(item)
+    val press: (TopButton) -> Unit = { it.press(item, actions.onPlayTop, actions.onShuffleTop) }
     when (item) {
         is ArtistItem ->
             TopResultCard(
                 title = item.artist.name,
                 subtitle = "Artist",
-                leading = { ArtistAvatar(item.artist.id, item.artist.name, ArtSize.card) },
-                onPlay = { actions.onPlayTop(item) },
-                onShuffle = { actions.onShuffleTop(item) },
+                tint = rememberArtistTint(item.artist),
+                leading = { ArtistAvatar(item.artist.id, item.artist.name, TopPictureSize) },
+                buttons = buttons,
+                onButton = press,
                 onClick = { actions.onOpen(item) },
             )
         is AlbumItem ->
             TopResultCard(
                 title = item.album.title,
                 subtitle = "Album · ${item.album.albumArtist}",
-                leading = { AlbumArt(item.cover, ArtSize.card) },
-                onPlay = { actions.onPlayTop(item) },
-                onShuffle = { actions.onShuffleTop(item) },
+                tint = rememberCoverTint(item.cover),
+                leading = { AlbumArt(item.cover, TopPictureSize, onTint = true) },
+                buttons = buttons,
+                onButton = press,
                 onClick = { actions.onOpen(item) },
             )
         is SongItem ->
             TopResultCard(
                 title = item.song.title,
                 subtitle = "Song · ${item.song.artistName}",
-                leading = { AlbumArt(item.song, ArtSize.card) },
-                onPlay = { actions.onPlayTop(item) },
+                tint = rememberCoverTint(item.song),
+                leading = { AlbumArt(item.song, TopPictureSize, onTint = true) },
+                buttons = buttons,
+                onButton = press,
                 onClick = { actions.onPlayTop(item) },
                 menu = {
                     SongMenuButton(
@@ -287,7 +296,7 @@ private fun SeeAllList(
             IconButton(onClick = actions.onCloseSeeAll) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to results")
             }
-            Text(state.type.seeAllTitle(), style = MaterialTheme.typography.titleLarge)
+            Text(state.type.seeAllTitle(), style = MaterialTheme.typography.headlineSmall)
         }
         LazyColumn(Modifier.fillMaxSize().nestedScroll(hideOnScroll)) {
             itemsIndexed(state.items, key = { _, item -> item.key }) { index, item ->

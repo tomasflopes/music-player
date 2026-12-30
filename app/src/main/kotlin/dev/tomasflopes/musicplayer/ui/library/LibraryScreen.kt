@@ -1,11 +1,21 @@
 package dev.tomasflopes.musicplayer.ui.library
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,8 +24,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.ui.components.ScreenTitle
@@ -23,6 +36,7 @@ import dev.tomasflopes.musicplayer.ui.library.albums.AlbumsTab
 import dev.tomasflopes.musicplayer.ui.library.artists.ArtistsTab
 import dev.tomasflopes.musicplayer.ui.library.playlists.PlaylistsTab
 import dev.tomasflopes.musicplayer.ui.library.songs.SongsTab
+import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 /** Where Library rows lead: the artist and album pages (plan Task 26). */
 private class LibraryActions(
@@ -66,25 +80,51 @@ fun LibraryScreen(
 }
 
 /**
- * The sub-tabs share the width while their labels fit. With large text on a narrow screen a label would break inside a
- * word, so each tab grows to its label on one line and the row scrolls.
+ * The sub-tabs as pills sharing the width while their labels fit. With large text a label would break inside a word,
+ * so each pill grows to its label on one line and the row scrolls.
  */
 @Composable
 private fun LibraryTabs(
     selected: Int,
     onSelect: (Int) -> Unit,
 ) {
-    BoxWithConstraints {
-        PrimaryScrollableTabRow(selectedTabIndex = selected, edgePadding = 0.dp, minTabWidth = maxWidth / pages.size) {
+    BoxWithConstraints(Modifier.padding(bottom = Spacing.xxs)) {
+        val share = (maxWidth - Spacing.s * 2 - Spacing.xxs * (pages.size - 1)) / pages.size
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.s).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
+        ) {
             pages.forEachIndexed { index, page ->
-                Tab(
-                    selected = index == selected,
-                    onClick = { onSelect(index) },
-                    text = { Text(page.title, maxLines = 1, softWrap = false) },
-                    selectedContentColor = MaterialTheme.colorScheme.primary,
-                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                TabPill(page.title, index == selected, share) { onSelect(index) }
             }
         }
+    }
+}
+
+@Composable
+private fun TabPill(
+    title: String,
+    selected: Boolean,
+    minWidth: Dp,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .widthIn(min = minWidth)
+            .heightIn(min = Spacing.xxl)
+            .clip(CircleShape)
+            .background(if (selected) colors.primaryContainer else colors.surfaceContainer)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = Spacing.xs),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
