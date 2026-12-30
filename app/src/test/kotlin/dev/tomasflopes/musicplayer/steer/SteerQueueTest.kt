@@ -1,6 +1,7 @@
 package dev.tomasflopes.musicplayer.steer
 
 import dev.tomasflopes.musicplayer.core.model.SongId
+import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.queue.Steering
 import dev.tomasflopes.musicplayer.core.taste.steer.SteerAction
@@ -286,5 +287,20 @@ class SteerQueueTest {
             runCurrent()
 
             assertNotNull(f.undo.pending.value)
+        }
+
+    @Test
+    fun `a lane with a mix stays the seed, one without gives way to the song`() =
+        runTest {
+            val lane = RefillSeed.Lane(LaneDay(1, 20_000))
+            val without = RefillSeed.Lane(LaneDay(3, 20_000))
+            listOf(lane to lane, without to RefillSeed.Song(1)).forEach { (seed, expected) ->
+                val fixture = SteerFixture()
+                fixture.playback.steerable = fixture.signal.copy(seed = seed)
+
+                fixture.steerQueue(SteerAction.CALMER)
+
+                assertEquals(expected, fixture.asked.single().seed)
+            }
         }
 }

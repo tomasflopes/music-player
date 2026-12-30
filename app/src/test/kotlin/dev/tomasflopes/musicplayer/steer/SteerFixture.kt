@@ -15,6 +15,8 @@ import dev.tomasflopes.musicplayer.core.taste.config.SteerConfig
 import dev.tomasflopes.musicplayer.core.taste.steer.SteerPolicy
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.testSong
+import dev.tomasflopes.musicplayer.lanes.Lanes
+import dev.tomasflopes.musicplayer.lanes.testLanes
 import dev.tomasflopes.musicplayer.playback.PlaybackState
 import dev.tomasflopes.musicplayer.playback.RefillSignal
 import dev.tomasflopes.musicplayer.radio.ShortMessages
@@ -25,6 +27,7 @@ import dev.tomasflopes.musicplayer.refill.RefillSource
 /** A playlist queue playing song 1 at [level], and one refill source that answers with [batch] at 0.3 and 0.7. */
 internal class SteerFixture(
     level: Float? = 0.5f,
+    lanes: Lanes = testLanes(),
 ) {
     val playback = FakePlaybackController()
     val undo = SingleUndoSlot()
@@ -92,6 +95,7 @@ internal class SteerFixture(
             RadioConfig(),
             MixConfig(),
             mixes,
+            lanes,
             { failures += it },
         )
 

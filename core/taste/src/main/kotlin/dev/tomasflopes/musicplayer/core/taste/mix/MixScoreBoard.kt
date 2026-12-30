@@ -1,5 +1,6 @@
 package dev.tomasflopes.musicplayer.core.taste.mix
 
+import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
 import dev.tomasflopes.musicplayer.core.model.mixes.MixId
 import dev.tomasflopes.musicplayer.core.model.ports.PlayEventSource
 import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
@@ -22,26 +23,43 @@ fun interface MixScoreBoard {
 
 /**
  * Scores a mix's own rows on demand (ADR 0085, like ADR 0023 for the global score): one read of the log since the decay
- * horizon, the rows of [mixId] kept in memory, and a [TasteScorer] with a skip share of 1.0, so inside its own mix a
- * skip counts in full (the share of ADR 0084 is for the global score). Nothing is stored. If this measures slow on the
- * full log, the next step is a `mix_id` index or a port method that filters in the query, not a score table.
+ * horizon, the rows of [mixId] kept in memory, and [RowLearning] over them. Nothing is stored. If this measures slow on
+ * the full log, the next step is a `mix_id` index or a port method that filters in the query, not a score table.
  */
 class OnDemandMixScoreBoard(
     private val events: PlayEventSource,
     taste: TasteConfig,
-    private val config: MixConfig,
+    config: MixConfig,
 ) : MixScoreBoard {
+    private val learning = RowLearning(events, taste, config)
+
+    override suspend fun of(
+        mixId: MixId,
+        now: Long,
+    ): MixLearning = learning.of(now) { it.mixId == mixId.value }
+}
+
+/**
+ * What one set of log rows teaches (ADR 0085), shared by mixes and lanes (ADR 0158): a [TasteScorer] with a skip share
+ * of 1.0, so among its own rows a skip counts in full (the share of ADR 0084 is for the global score).
+ */
+class RowLearning(
+    private val events: PlayEventSource,
+    taste: TasteConfig,
+    private val config: MixConfig,
+) {
     private val horizonMs = taste.decay.horizonMs
     private val scorer = TasteScorer(taste.copy(skipShare = 1.0))
     private val rules = SignalRules(taste.weights)
     private val bursts = BrowsingBursts(taste.burst)
 
-    override suspend fun of(
-        mixId: MixId,
+    /** The learning of the rows since the decay horizon for which [own] is true. */
+    suspend fun of(
         now: Long,
+        own: (PlayEvent) -> Boolean,
     ): MixLearning {
         val since = now - horizonMs
-        val rows = events.observeSince(since).first().filter { it.mixId == mixId.value && it.startedAtEpochMs >= since }
+        val rows = events.observeSince(since).first().filter { own(it) && it.startedAtEpochMs >= since }
         if (rows.isEmpty()) return MixLearning.EMPTY
         val scores = scorer.score(rows, now)
         val coolDownFrom = now - config.mixRepeatDays * MS_PER_DAY

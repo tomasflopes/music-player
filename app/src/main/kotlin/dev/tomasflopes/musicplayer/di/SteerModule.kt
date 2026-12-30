@@ -13,6 +13,7 @@ import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
 import dev.tomasflopes.musicplayer.core.taste.config.RadioConfig
 import dev.tomasflopes.musicplayer.core.taste.config.SteerConfig
 import dev.tomasflopes.musicplayer.core.taste.steer.SteerPolicy
+import dev.tomasflopes.musicplayer.lanes.Lanes
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.radio.ShortMessages
 import dev.tomasflopes.musicplayer.refill.RefillSource
@@ -36,6 +37,7 @@ object SteerModule {
         radio: RadioConfig,
         mix: MixConfig,
         mixes: MixReader,
+        lanes: Lanes,
     ) = SteerQueue(
         playback,
         vectors,
@@ -47,5 +49,6 @@ object SteerModule {
         radio,
         mix,
         mixes,
+        lanes,
     ) { Log.w("SteerQueue", "steering failed", it) }
 }

@@ -16,6 +16,7 @@ import dev.tomasflopes.musicplayer.core.taste.config.RadioConfig
 import dev.tomasflopes.musicplayer.core.taste.config.SteerConfig
 import dev.tomasflopes.musicplayer.core.taste.steer.SteerAction
 import dev.tomasflopes.musicplayer.core.taste.steer.SteerPolicy
+import dev.tomasflopes.musicplayer.lanes.Lanes
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.playback.RefillSignal
 import dev.tomasflopes.musicplayer.radio.ShortMessages
@@ -44,6 +45,7 @@ class SteerQueue(
     private val radio: RadioConfig,
     private val mix: MixConfig,
     private val mixes: MixReader,
+    private val lanes: Lanes,
     private val onFailure: (Exception) -> Unit,
 ) {
     suspend operator fun invoke(action: SteerAction) {
@@ -97,8 +99,8 @@ class SteerQueue(
     }
 
     /**
-     * "More like this" sounds like the current song; a mix stays that mix, with the song as its anchor. So does every
-     * tap whose seed is gone: a deleted mix, or a song that left the library or has no profile.
+     * "More like this" sounds like the current song; a mix or lane stays itself, with the song as its anchor. So does
+     * every tap whose seed is gone: a deleted mix, a lane without a mix, or a song with no profile or no longer there.
      */
     private suspend fun seedFor(
         action: SteerAction,
@@ -111,7 +113,7 @@ class SteerQueue(
             when (seed) {
                 is RefillSeed.Mix -> mixes.mix(MixId(seed.id)) != null
                 is RefillSeed.Song -> action != SteerAction.MORE_LIKE_THIS && space.indexOf(seed.id) >= 0
-                is RefillSeed.Lane -> false
+                is RefillSeed.Lane -> lanes.seeds(seed.day).isNotEmpty()
                 RefillSeed.Discover, RefillSeed.Shuffle -> action != SteerAction.MORE_LIKE_THIS
             }
         return if (usable) seed else RefillSeed.Song(current.value)
@@ -126,7 +128,8 @@ class SteerQueue(
         seed: RefillSeed,
         steering: Steering,
     ): List<Song> {
-        val tolerance = if (seed is RefillSeed.Mix) mix.loudnessTolerance else radio.loudnessTolerance
+        val likeMix = seed is RefillSeed.Mix || seed is RefillSeed.Lane
+        val tolerance = if (likeMix) mix.loudnessTolerance else radio.loudnessTolerance
         val band = LoudnessBand(space, listOf(steering.level), tolerance)
         return songs.filter { song ->
             val row = space.indexOf(song.id.value)

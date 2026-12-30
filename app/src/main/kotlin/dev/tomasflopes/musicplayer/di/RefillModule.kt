@@ -18,6 +18,7 @@ import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
 import dev.tomasflopes.musicplayer.core.taste.config.RadioConfig
 import dev.tomasflopes.musicplayer.core.taste.config.ShuffleRefillConfig
 import dev.tomasflopes.musicplayer.core.taste.config.SoloExtensionConfig
+import dev.tomasflopes.musicplayer.core.taste.lanes.LaneScoreBoard
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverRefill
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverRule
 import dev.tomasflopes.musicplayer.core.taste.lists.RadioPolicy
@@ -25,8 +26,10 @@ import dev.tomasflopes.musicplayer.core.taste.lists.TasteShufflePolicy
 import dev.tomasflopes.musicplayer.core.taste.mix.MixEngine
 import dev.tomasflopes.musicplayer.core.taste.mix.MixScoreBoard
 import dev.tomasflopes.musicplayer.core.taste.score.ScoreBoard
+import dev.tomasflopes.musicplayer.lanes.Lanes
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.refill.DiscoverRefillSource
+import dev.tomasflopes.musicplayer.refill.LaneRefillSource
 import dev.tomasflopes.musicplayer.refill.MixRefillSource
 import dev.tomasflopes.musicplayer.refill.QueueRefiller
 import dev.tomasflopes.musicplayer.refill.RefillLibrary
@@ -67,6 +70,15 @@ object RefillModule {
         engine: MixEngine,
         config: MixConfig,
     ): RefillSource = MixRefillSource(mixes, vectors, library, scores, engine, config)
+
+    @Provides @IntoSet
+    fun laneRefillSource(
+        lanes: Lanes,
+        library: RefillLibrary,
+        scores: LaneScoreBoard,
+        engine: MixEngine,
+        config: MixConfig,
+    ): RefillSource = LaneRefillSource(lanes, library, scores, engine, config)
 
     @Provides @IntoSet
     fun soloRefillSource(
