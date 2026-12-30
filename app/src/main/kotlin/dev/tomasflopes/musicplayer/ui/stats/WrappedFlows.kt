@@ -9,4 +9,4 @@ import kotlinx.coroutines.flow.map
 internal fun PeriodStatsSource.observeWrapped(
     period: StatsPeriod,
     resolver: WrappedDataResolver,
-): Flow<WrappedState> = observe(period).map { WrappedState.Ready(resolver.resolve(it)) }
+): Flow<WrappedState.Ready> = observe(period).map { WrappedState.Ready(resolver.resolve(it)) }

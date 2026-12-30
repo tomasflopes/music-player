@@ -55,11 +55,23 @@ fun SongMenuButton(
     modifier: Modifier = Modifier,
 ) {
     var open by remember { mutableStateOf(false) }
-    var addingToPlaylist by remember { mutableStateOf(false) }
-    var showingSound by remember { mutableStateOf(false) }
     IconButton(onClick = { open = true }, modifier = modifier) {
         Icon(Icons.Default.MoreVert, contentDescription = "Song actions")
     }
+    SongMenu(songId, open, onDismiss = { open = false }, onPlayNext = onPlayNext, onAddToQueue = onAddToQueue)
+}
+
+/** The sheet behind [SongMenuButton], for a row that opens it another way. Stays composed while [open] is false. */
+@Composable
+fun SongMenu(
+    songId: SongId,
+    open: Boolean,
+    onDismiss: () -> Unit,
+    onPlayNext: () -> Unit,
+    onAddToQueue: () -> Unit,
+) {
+    var addingToPlaylist by remember { mutableStateOf(false) }
+    var showingSound by remember { mutableStateOf(false) }
     if (open) {
         val radio: RadioViewModel = hiltViewModel()
         SongActionsSheet(
@@ -68,7 +80,7 @@ fun SongMenuButton(
             onAddToPlaylist = { addingToPlaylist = true },
             onStartRadio = { radio.start(songId) },
             onShowSound = { showingSound = true },
-            onDismiss = { open = false },
+            onDismiss = onDismiss,
         )
     }
     if (addingToPlaylist) {

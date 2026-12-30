@@ -11,6 +11,9 @@ enum class TabTap {
     /** Search, already on its first screen: open the keyboard again. */
     REFOCUS_SEARCH,
 
+    /** Stats, already on its first screen: back to the current month, at the top. */
+    RESET_STATS,
+
     /** Any other tab, already on its first screen. */
     NOTHING,
 }
@@ -34,6 +37,7 @@ object TabTapRule {
             ownerTab(routes) != tapped -> TabTap.SWITCH
             routes.lastOrNull() != tapped.route -> TabTap.POP_TO_ROOT
             tapped == TopLevelDestination.SEARCH -> TabTap.REFOCUS_SEARCH
+            tapped == TopLevelDestination.STATS -> TabTap.RESET_STATS
             else -> TabTap.NOTHING
         }
 }

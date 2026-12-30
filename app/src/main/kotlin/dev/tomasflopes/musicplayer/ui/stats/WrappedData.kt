@@ -39,6 +39,10 @@ data class WrappedData(
     val mostSkipped: List<RankedSong>,
     val discoveries: List<Song>,
     val comeback: ComebackData?,
+    /** What stands for the first top artist. */
+    val artistCover: Song? = null,
+    /** The period on screen is still going. */
+    val running: Boolean = false,
 ) {
     val isEmpty: Boolean get() = stats.isEmpty
 }

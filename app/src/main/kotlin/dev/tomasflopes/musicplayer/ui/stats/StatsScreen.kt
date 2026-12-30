@@ -1,121 +1,84 @@
 package dev.tomasflopes.musicplayer.ui.stats
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.IntState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
-import dev.tomasflopes.musicplayer.ui.components.EmptyState
-import dev.tomasflopes.musicplayer.ui.components.ScreenTitle
+import dev.tomasflopes.musicplayer.core.model.AlbumId
+import dev.tomasflopes.musicplayer.core.model.ArtistId
+import dev.tomasflopes.musicplayer.core.taste.stats.PeriodKind
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-/** The Stats tab: this month's Wrapped, and past months and years that open their own page. */
+private val SectionGap = 28.dp
+
+/** The Stats tab: a header that picks the period and the period's sections under it (ADR 0167). */
 @Composable
 fun StatsScreen(
-    onOpenPeriod: (StatsPeriod) -> Unit,
+    resetRequest: IntState,
+    onOpenArtist: (ArtistId) -> Unit,
+    onOpenAlbum: (AlbumId) -> Unit,
     viewModel: StatsViewModel = hiltViewModel(),
 ) {
-    val view by viewModel.view.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize()) {
-        ScreenTitle("Stats")
-        ViewSwitcher(view, viewModel::select)
-        when (view) {
-            StatsView.THIS_MONTH -> {
-                val state by viewModel.thisMonth.collectAsStateWithLifecycle()
-                WrappedPeriodContent(state, viewModel.currentMonth, viewModel.cards)
-            }
-            StatsView.PAST_MONTHS -> {
-                val months by viewModel.pastMonths.collectAsStateWithLifecycle()
-                PeriodList(months, "No past months yet. A month shows up here once it is over.", onOpenPeriod)
-            }
-            StatsView.YEARS -> {
-                val years by viewModel.years.collectAsStateWithLifecycle()
-                PeriodList(years, "No years yet. Play something and it shows up here.", onOpenPeriod)
-            }
+    val period by viewModel.period.collectAsStateWithLifecycle()
+    val months by viewModel.months.collectAsStateWithLifecycle()
+    val years by viewModel.years.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val list = rememberLazyListState()
+    var handledReset by rememberSaveable { mutableIntStateOf(resetRequest.intValue) }
+    LaunchedEffect(resetRequest.intValue) {
+        if (resetRequest.intValue != handledReset) {
+            handledReset = resetRequest.intValue
+            viewModel.showCurrentMonth()
+            list.scrollToItem(0)
         }
     }
-}
-
-@Composable
-private fun ViewSwitcher(
-    selected: StatsView,
-    onSelect: (StatsView) -> Unit,
-) {
-    // All as tall as the tallest, so a label that wraps with large text does not leave one segment shorter.
-    SingleChoiceSegmentedButtonRow(
-        Modifier.fillMaxWidth().padding(horizontal = Spacing.s, vertical = Spacing.xxs).height(IntrinsicSize.Min),
-    ) {
-        StatsView.entries.forEachIndexed { index, view ->
-            SegmentedButton(
-                selected = view == selected,
-                onClick = { onSelect(view) },
-                shape = SegmentedButtonDefaults.itemShape(index, StatsView.entries.size),
-                modifier = Modifier.fillMaxHeight(),
-                // The fill shows the choice; a check mark took the room of the label and was pushed into the edge.
-                icon = {},
-            ) { Text(view.label, textAlign = TextAlign.Center) }
+    val actions =
+        remember(viewModel, onOpenArtist, onOpenAlbum) {
+            StatsActions(onOpenArtist, onOpenAlbum, viewModel::playNext, viewModel::addToQueue)
         }
-    }
-}
-
-/** Null while the list is loading: nothing is drawn, so "empty" is never flashed before the answer. */
-@Composable
-private fun PeriodList(
-    periods: List<StatsPeriod>?,
-    emptyText: String,
-    onOpen: (StatsPeriod) -> Unit,
-) {
-    when {
-        periods == null -> Unit
-        periods.isEmpty() -> EmptyState(emptyText)
-        else ->
-            LazyColumn(Modifier.fillMaxSize()) {
-                items(periods, key = { it.key }) { period -> PeriodRow(period, onClick = { onOpen(period) }) }
-            }
-    }
-}
-
-@Composable
-private fun PeriodRow(
-    period: StatsPeriod,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(
-                    onClick = onClick,
-                ).padding(horizontal = Spacing.m, vertical = Spacing.s),
-        verticalAlignment = Alignment.CenterVertically,
+    LazyColumn(
+        state = list,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = Spacing.m, vertical = Spacing.s),
+        verticalArrangement = Arrangement.spacedBy(SectionGap),
     ) {
-        Text(periodLabel(period), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        item(key = "header") {
+            StatsHeader(
+                period = period,
+                periods = if (period.kind == PeriodKind.MONTH) months else years,
+                currentYear = viewModel.currentMonth.value.year,
+                onShow = viewModel::show,
+                onSwitch = viewModel::switchTo,
+            )
+        }
+        val data = (state as? WrappedState.Ready)?.data ?: return@LazyColumn
+        val visible = if (data.isEmpty) emptyList() else viewModel.cards.filter { it.hasContent(data) }
+        if (visible.isEmpty()) {
+            item(key = "empty") {
+                val name = periodName(data.stats.period, viewModel.currentMonth.value.year)
+                Text(
+                    "Nothing played in $name" + if (data.running) " yet." else ".",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        items(visible, key = { it.id }) { card -> card.Content(data, actions, Modifier) }
     }
 }

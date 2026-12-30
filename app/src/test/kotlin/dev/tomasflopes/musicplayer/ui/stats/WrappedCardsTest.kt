@@ -7,14 +7,14 @@ import dev.tomasflopes.musicplayer.core.taste.stats.PeriodStats
 import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
 import dev.tomasflopes.musicplayer.fakes.testAlbum
 import dev.tomasflopes.musicplayer.fakes.testSong
-import dev.tomasflopes.musicplayer.ui.stats.cards.ComebackArtistCard
+import dev.tomasflopes.musicplayer.ui.stats.cards.DiscoveriesCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.ListeningClockCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.MinutesListenedCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.MostSkippedCard
-import dev.tomasflopes.musicplayer.ui.stats.cards.NewDiscoveriesCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.TopAlbumsCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.TopArtistsCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.TopSongsCard
+import dev.tomasflopes.musicplayer.ui.stats.cards.showsNewSongs
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -28,10 +28,9 @@ class WrappedCardsTest {
             TopArtistsCard(),
             TopAlbumsCard(),
             MinutesListenedCard(),
-            NewDiscoveriesCard(),
+            DiscoveriesCard(),
             MostSkippedCard(),
             ListeningClockCard(),
-            ComebackArtistCard(),
         )
     private val period = StatsPeriod.Month(YearMonth.of(2026, 11))
     private val empty =
@@ -59,20 +58,30 @@ class WrappedCardsTest {
     }
 
     @Test
-    fun `the eight cards of the design are registered, in the design's order`() {
+    fun `the sections are registered in the screen's order`() {
         assertEquals(
             listOf(
-                "top_songs",
-                "top_artists",
-                "top_albums",
                 "minutes",
-                "discoveries",
-                "most_skipped",
+                "top_artists",
+                "top_songs",
+                "new_and_comeback",
                 "clock",
-                "comeback",
+                "top_albums",
+                "most_skipped",
             ),
             cards.sortedBy { it.order }.map { it.id },
         )
+    }
+
+    @Test
+    fun `new songs mean nothing where the log starts, but a comeback still shows`() {
+        val started = full().let { it.copy(stats = it.stats.copy(logStartsHere = true)) }
+        val card = cards.first { it.id == "new_and_comeback" }
+
+        assertTrue(showsNewSongs(full().stats))
+        assertFalse(showsNewSongs(started.stats))
+        assertTrue(card.hasContent(started))
+        assertFalse(card.hasContent(started.copy(comeback = null)))
     }
 
     @Test

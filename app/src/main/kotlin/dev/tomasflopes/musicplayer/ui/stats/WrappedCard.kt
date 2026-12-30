@@ -2,10 +2,22 @@ package dev.tomasflopes.musicplayer.ui.stats
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import dev.tomasflopes.musicplayer.core.model.AlbumId
+import dev.tomasflopes.musicplayer.core.model.ArtistId
+import dev.tomasflopes.musicplayer.core.model.Song
+
+/** What a card can ask the app to do. */
+class StatsActions(
+    val openArtist: (ArtistId) -> Unit = {},
+    val openAlbum: (AlbumId) -> Unit = {},
+    val playNext: (Song) -> Unit = {},
+    val addToQueue: (Song) -> Unit = {},
+)
 
 /**
- * One card of a Wrapped period (design §7.10). New cards are new implementations registered with an `@IntoSet`
- * binding in `StatsModule`; the screen reads the set and never names a member (Guidelines §2.4).
+ * One section of the Stats screen (design §7.10). New cards are new implementations registered with an `@IntoSet`
+ * binding in `StatsModule`; the screen reads the set and never names a member (Guidelines §2.4). Each draws its
+ * own form (ADR 0167).
  */
 interface WrappedCard {
     val id: String
@@ -19,6 +31,7 @@ interface WrappedCard {
     @Composable
     fun Content(
         data: WrappedData,
+        actions: StatsActions,
         modifier: Modifier,
     )
 }

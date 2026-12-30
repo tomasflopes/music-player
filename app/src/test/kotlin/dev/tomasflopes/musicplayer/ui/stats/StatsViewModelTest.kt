@@ -1,5 +1,6 @@
 package dev.tomasflopes.musicplayer.ui.stats
 
+import androidx.lifecycle.SavedStateHandle
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.EndedBy
 import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
@@ -14,11 +15,13 @@ import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
 import dev.tomasflopes.musicplayer.core.taste.stats.ComebackArtist
 import dev.tomasflopes.musicplayer.core.taste.stats.MostSkipped
 import dev.tomasflopes.musicplayer.core.taste.stats.PeriodCalendar
+import dev.tomasflopes.musicplayer.core.taste.stats.PeriodKind
 import dev.tomasflopes.musicplayer.core.taste.stats.PeriodStatsSource
 import dev.tomasflopes.musicplayer.core.taste.stats.StatsComputer
 import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
 import dev.tomasflopes.musicplayer.fakes.FakeAlbumReader
 import dev.tomasflopes.musicplayer.fakes.FakeArtistReader
+import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
 import dev.tomasflopes.musicplayer.fakes.testAlbum
 import dev.tomasflopes.musicplayer.fakes.testArtist
@@ -37,7 +40,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -79,7 +82,7 @@ class StatsViewModelTest {
 
     private fun viewModel(
         vararg plays: PlayEvent,
-        cards: Set<WrappedCard> = emptySet(),
+        saved: SavedStateHandle = SavedStateHandle(),
     ): StatsViewModel {
         val aggregates = InMemoryListeningAggregates(library, plays.toList(), countedPlay)
         val config = StatsConfig()
@@ -99,7 +102,7 @@ class StatsViewModelTest {
                 FakeArtistReader(listOf(testArtist(10, "Ten"))),
                 FakeAlbumReader(listOf(testAlbum(100, "Hundred", "Ten"))),
             )
-        return StatsViewModel(source, resolver, cards)
+        return StatsViewModel(saved, source, resolver, FakePlaybackController(), emptySet())
     }
 
     private fun <T> TestScope.subscribed(flow: StateFlow<T>): StateFlow<T> {
@@ -107,46 +110,59 @@ class StatsViewModelTest {
         return flow
     }
 
-    @Test
-    fun `the Stats tab opens on this month`() = assertEquals(StatsView.THIS_MONTH, viewModel().view.value)
+    private fun TestScope.shown(vm: StatsViewModel) = subscribed(vm.state).value as WrappedState.Ready
 
     @Test
-    fun `selecting a view switches it`() {
-        val vm = viewModel()
-
-        vm.select(StatsView.YEARS)
-
-        assertEquals(StatsView.YEARS, vm.view.value)
-    }
-
-    @Test
-    fun `this month shows the plays of the current month`() =
+    fun `the screen opens on the current month, still running`() =
         runTest {
             val vm = viewModel(play("2026-11-05T10:00:00Z"), play("2026-10-05T10:00:00Z"))
 
-            val state = subscribed(vm.thisMonth).value
-
-            assertEquals(1, assertInstanceOf(WrappedState.Ready::class.java, state).data.stats.totalPlays)
+            assertEquals(StatsPeriod.Month(YearMonth.of(2026, 11)), vm.period.value)
+            assertEquals(1, shown(vm).data.stats.totalPlays)
+            assertTrue(shown(vm).data.running)
         }
 
     @Test
-    fun `an empty log gives an empty month and no past periods`() =
+    fun `the period shown survives being saved`() =
+        runTest {
+            val saved = SavedStateHandle()
+            viewModel(saved = saved).show(StatsPeriod.Year(2025))
+
+            assertEquals(StatsPeriod.Year(2025), viewModel(saved = saved).period.value)
+        }
+
+    @Test
+    fun `the periods run from the first play to the current one, newest first`() =
+        runTest {
+            val vm = viewModel(play("2026-09-15T10:00:00Z"))
+
+            assertEquals(listOf("2026-11", "2026-10", "2026-09"), subscribed(vm.months).value.map { it.key })
+            assertEquals(listOf("2026"), subscribed(vm.years).value.map { it.key })
+        }
+
+    @Test
+    fun `an empty log has only the current period`() =
         runTest {
             val vm = viewModel()
 
-            val state = subscribed(vm.thisMonth).value
-
-            assertTrue(assertInstanceOf(WrappedState.Ready::class.java, state).data.isEmpty)
-            assertEquals(emptyList<StatsPeriod>(), subscribed(vm.pastMonths).value)
-            assertEquals(emptyList<StatsPeriod>(), subscribed(vm.years).value)
+            assertTrue(shown(vm).data.isEmpty)
+            assertEquals(listOf("2026-11"), subscribed(vm.months).value.map { it.key })
         }
 
     @Test
-    fun `past months and years list the periods since the first play, newest first`() =
+    fun `month to year opens its year, and back the last month with data`() =
         runTest {
-            val vm = viewModel(play("2025-12-15T10:00:00Z"))
+            val vm = viewModel(play("2025-03-15T10:00:00Z"))
+            vm.show(StatsPeriod.Month(YearMonth.of(2025, 4)))
 
-            assertEquals(StatsPeriod.Month(YearMonth.of(2026, 10)), subscribed(vm.pastMonths).value?.first())
-            assertEquals(listOf(StatsPeriod.Year(2026), StatsPeriod.Year(2025)), subscribed(vm.years).value)
+            vm.switchTo(PeriodKind.YEAR)
+            assertEquals(StatsPeriod.Year(2025), vm.period.value)
+            assertFalse(shown(vm).data.running)
+            vm.switchTo(PeriodKind.MONTH)
+            assertEquals(StatsPeriod.Month(YearMonth.of(2025, 3)), vm.period.value)
+
+            vm.show(StatsPeriod.Year(2026))
+            vm.switchTo(PeriodKind.MONTH)
+            assertEquals(StatsPeriod.Month(YearMonth.of(2026, 11)), vm.period.value)
         }
 }

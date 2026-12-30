@@ -6,11 +6,10 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import dev.tomasflopes.musicplayer.ui.stats.WrappedCard
-import dev.tomasflopes.musicplayer.ui.stats.cards.ComebackArtistCard
+import dev.tomasflopes.musicplayer.ui.stats.cards.DiscoveriesCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.ListeningClockCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.MinutesListenedCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.MostSkippedCard
-import dev.tomasflopes.musicplayer.ui.stats.cards.NewDiscoveriesCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.TopAlbumsCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.TopArtistsCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.TopSongsCard
@@ -32,14 +31,11 @@ abstract class StatsModule {
     abstract fun minutes(card: MinutesListenedCard): WrappedCard
 
     @Binds @IntoSet
-    abstract fun discoveries(card: NewDiscoveriesCard): WrappedCard
+    abstract fun discoveries(card: DiscoveriesCard): WrappedCard
 
     @Binds @IntoSet
     abstract fun mostSkipped(card: MostSkippedCard): WrappedCard
 
     @Binds @IntoSet
     abstract fun clock(card: ListeningClockCard): WrappedCard
-
-    @Binds @IntoSet
-    abstract fun comeback(card: ComebackArtistCard): WrappedCard
 }

@@ -37,6 +37,6 @@ class TabTapRuleTest {
     @Test
     fun `any other tab on its first screen does nothing`() {
         assertEquals(TabTap.NOTHING, TabTapRule.onTap(HOME, listOf("home")))
-        assertEquals(TabTap.NOTHING, TabTapRule.onTap(STATS, listOf("home", "stats")))
+        assertEquals(TabTap.RESET_STATS, TabTapRule.onTap(STATS, listOf("home", "stats")))
     }
 }

@@ -82,6 +82,8 @@ private fun Tabs(onPickFolder: () -> Unit) {
     val routes = remember(backStackEntry) { navController.tabRoutesOnStack() + backStackEntry?.destination?.route }
     // Raised when Search is opened or tapped again on its first screen; the screen opens the keyboard once per value.
     val searchFocusRequest = rememberSaveable { mutableIntStateOf(0) }
+    // Raised when Stats is tapped again on its first screen.
+    val statsResetRequest = rememberSaveable { mutableIntStateOf(0) }
     val onSelectTab: (TopLevelDestination) -> Unit = { destination ->
         when (TabTapRule.onTap(destination, routes)) {
             TabTap.SWITCH -> {
@@ -90,6 +92,7 @@ private fun Tabs(onPickFolder: () -> Unit) {
             }
             TabTap.POP_TO_ROOT -> navController.popBackStack(destination.route, inclusive = false)
             TabTap.REFOCUS_SEARCH -> searchFocusRequest.intValue++
+            TabTap.RESET_STATS -> statsResetRequest.intValue++
             TabTap.NOTHING -> Unit
         }
     }
@@ -119,7 +122,7 @@ private fun Tabs(onPickFolder: () -> Unit) {
                 // Consumed, so a screen that makes room for the keyboard does not count the bottom bar twice.
                 modifier = Modifier.padding(padding).consumeWindowInsets(padding),
             ) {
-                appDestinations(navController, searchFocusRequest, onPickFolder)
+                appDestinations(navController, searchFocusRequest, statsResetRequest, onPickFolder)
             }
         }
     }
@@ -128,6 +131,7 @@ private fun Tabs(onPickFolder: () -> Unit) {
 private fun NavGraphBuilder.appDestinations(
     navController: NavHostController,
     searchFocusRequest: IntState,
+    statsResetRequest: IntState,
     onPickFolder: () -> Unit,
 ) {
     composable(TopLevelDestination.HOME.route) {
@@ -144,7 +148,7 @@ private fun NavGraphBuilder.appDestinations(
     playlistDestinations(navController)
     mixDestinations(navController)
     searchDestination(navController, searchFocusRequest)
-    statsDestinations(navController)
+    statsDestinations(navController, statsResetRequest)
     composable(
         route = AlbumRoute.PATTERN,
         arguments = listOf(navArgument(AlbumRoute.ARG_ID) { type = NavType.LongType }),

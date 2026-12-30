@@ -26,7 +26,8 @@ class WrappedDataResolver
             val songIds =
                 (
                     stats.topSongs.map { it.songId } + stats.mostSkipped.map { it.songId } +
-                        stats.newDiscoveries.first.map { it.songId } + albumsById.values.mapNotNull { it.coverSongId }
+                        stats.newDiscoveries.first.map { it.songId } + albumsById.values.mapNotNull { it.coverSongId } +
+                        stats.topArtistSongs.map { it.songId }
                 ).distinct()
             val songsById = songs.songsByIds(songIds).associateBy { it.id }
             val artistsById = artistsOf(listOfNotNull(stats.comeback?.artistId) + stats.topArtists.map { it.artistId })
@@ -61,6 +62,12 @@ class WrappedDataResolver
                             ComebackData(RankedArtist(comeback.artistId, it, comeback.plays), comeback.previousPlays)
                         }
                     },
+                artistCover =
+                    artistCoverSong(
+                        stats.topArtistSongs.mapNotNull { plays ->
+                            songsById[plays.songId]?.let { RankedSong(it, plays.plays) }
+                        },
+                    ),
             )
         }
 
