@@ -11,6 +11,8 @@ enum class PeriodKind { MONTH, YEAR }
 sealed interface StatsPeriod {
     val kind: PeriodKind
 
+    val firstDay: LocalDate
+
     fun range(zone: ZoneId): TimeRange
 
     fun previous(): StatsPeriod
@@ -38,6 +40,8 @@ sealed interface StatsPeriod {
     ) : StatsPeriod {
         override val kind: PeriodKind get() = PeriodKind.MONTH
 
+        override val firstDay: LocalDate get() = value.atDay(1)
+
         override val key: String get() = "%04d-%02d".format(value.year, value.monthValue)
 
         override fun range(zone: ZoneId) =
@@ -52,6 +56,8 @@ sealed interface StatsPeriod {
         val value: Int,
     ) : StatsPeriod {
         override val kind: PeriodKind get() = PeriodKind.YEAR
+
+        override val firstDay: LocalDate get() = LocalDate.of(value, 1, 1)
 
         override val key: String get() = "%04d".format(value)
 

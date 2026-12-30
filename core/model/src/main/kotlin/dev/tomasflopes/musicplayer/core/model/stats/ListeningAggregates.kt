@@ -44,6 +44,12 @@ data class TimeBucketPlays(
     val plays: Int,
 )
 
+/** Time listened by the plays that started in one [ListeningAggregates.BUCKET_MS] bucket. */
+data class TimeBucketListened(
+    val bucketStartEpochMs: Long,
+    val listenedMs: Long,
+)
+
 /**
  * The listening log as numbers, one period at a time (design §7.10, ADR 0088). Every method is an aggregate over
  * the rows of the range, so no screen loads the log; [playsInOrder] is the single exception, for rules that read
@@ -55,6 +61,13 @@ interface ListeningAggregates {
     /** Songs by counted plays, best first, at most [limit] ([ALL] for every song). */
     suspend fun songPlays(
         range: TimeRange,
+        limit: Int,
+    ): List<SongPlays>
+
+    /** One main artist's songs by counted plays, ranked as [songPlays]. */
+    suspend fun artistSongPlays(
+        range: TimeRange,
+        artistId: ArtistId,
         limit: Int,
     ): List<SongPlays>
 
@@ -72,6 +85,9 @@ interface ListeningAggregates {
 
     /** Time listened in the range, by [ListenedTime.countedMs] row by row. */
     suspend fun listenedMs(range: TimeRange): Long
+
+    /** [listenedMs] per [BUCKET_MS] bucket, oldest first, buckets that add nothing left out. */
+    suspend fun listenedPerBucket(range: TimeRange): List<TimeBucketListened>
 
     /** Songs whose first play in the whole log is in [range], earliest first, at most [limit]. */
     suspend fun firstPlays(

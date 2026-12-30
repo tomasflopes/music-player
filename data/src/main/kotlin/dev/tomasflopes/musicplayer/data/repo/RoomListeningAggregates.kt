@@ -11,6 +11,7 @@ import dev.tomasflopes.musicplayer.core.model.stats.FirstPlay
 import dev.tomasflopes.musicplayer.core.model.stats.ListenedTime
 import dev.tomasflopes.musicplayer.core.model.stats.ListeningAggregates
 import dev.tomasflopes.musicplayer.core.model.stats.SongPlays
+import dev.tomasflopes.musicplayer.core.model.stats.TimeBucketListened
 import dev.tomasflopes.musicplayer.core.model.stats.TimeBucketPlays
 import dev.tomasflopes.musicplayer.core.model.stats.TimeRange
 import dev.tomasflopes.musicplayer.data.db.MusicDatabase
@@ -34,6 +35,30 @@ class RoomListeningAggregates(
                 countedPlay.minListenedMs,
                 countedPlay.completedFraction,
             ).map { SongPlays(SongId(it.id), it.plays) }
+
+    override suspend fun artistSongPlays(
+        range: TimeRange,
+        artistId: ArtistId,
+        limit: Int,
+    ): List<SongPlays> =
+        dao
+            .artistSongPlays(
+                range.startEpochMs,
+                range.endEpochMs,
+                artistId.value,
+                limit,
+                countedPlay.minListenedMs,
+                countedPlay.completedFraction,
+            ).map { SongPlays(SongId(it.id), it.plays) }
+
+    override suspend fun listenedPerBucket(range: TimeRange): List<TimeBucketListened> =
+        dao
+            .listenedPerBucket(
+                range.startEpochMs,
+                range.endEpochMs,
+                ListeningAggregates.BUCKET_MS,
+                ListenedTime.MAX_SONG_MS,
+            ).map { TimeBucketListened(it.bucketStart, it.listened) }
 
     override suspend fun artistPlays(
         range: TimeRange,

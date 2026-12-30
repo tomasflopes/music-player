@@ -55,12 +55,14 @@ class PeriodStatsSource(
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observe(period: StatsPeriod): Flow<PeriodStats> =
         if (calendar.isClosed(period, clock.millis(), config.closedAfterMs)) {
-            flow { emit(closed[period] ?: computer.compute(period).also { closed[period] = it }) }.flowOn(dispatcher)
+            flow {
+                emit(closed[period] ?: computer.compute(period, clock.millis()).also { closed[period] = it })
+            }.flowOn(dispatcher)
         } else {
             history
                 .observeCount()
                 .distinctUntilChanged()
-                .mapLatest { computer.compute(period) }
+                .mapLatest { computer.compute(period, clock.millis()) }
                 .flowOn(dispatcher)
         }
 }

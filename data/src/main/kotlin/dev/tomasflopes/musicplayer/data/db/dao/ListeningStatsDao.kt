@@ -21,6 +21,11 @@ data class BucketRow(
     val plays: Int,
 )
 
+data class ListenedBucketRow(
+    @ColumnInfo(name = "bucket_start") val bucketStart: Long,
+    val listened: Long,
+)
+
 /** `CountedPlay.counts` in SQL: enough listening, or a completed play of a shorter song (ADR 0150). */
 private const val COUNTED_PLAY = """
     (listened_ms >= :minListenedMs OR (song_duration_ms < :minListenedMs AND (ended_by = 'completed'
@@ -77,6 +82,38 @@ interface ListeningStatsDao {
         minListenedMs: Long,
         completedFraction: Double,
     ): List<IdPlays>
+
+    @Query(
+        """
+        SELECT p.song_id AS id, COUNT(*) AS plays FROM play_event p JOIN song s ON s.id = p.song_id
+        WHERE p.started_at >= :from AND p.started_at < :to AND s.artist_id = :artistId AND $COUNTED_PLAY
+        GROUP BY p.song_id ORDER BY plays DESC, p.song_id ASC LIMIT :limit
+        """,
+    )
+    suspend fun artistSongPlays(
+        from: Long,
+        to: Long,
+        artistId: Long,
+        limit: Int,
+        minListenedMs: Long,
+        completedFraction: Double,
+    ): List<IdPlays>
+
+    @Query(
+        """
+        SELECT (started_at / :bucketMs) * :bucketMs AS bucket_start,
+               SUM(MIN(listened_ms, song_duration_ms)) AS listened FROM play_event
+        WHERE started_at >= :from AND started_at < :to
+          AND listened_ms > 0 AND song_duration_ms > 0 AND song_duration_ms <= :maxSongMs
+        GROUP BY started_at / :bucketMs ORDER BY bucket_start ASC
+        """,
+    )
+    suspend fun listenedPerBucket(
+        from: Long,
+        to: Long,
+        bucketMs: Long,
+        maxSongMs: Long,
+    ): List<ListenedBucketRow>
 
     /** `ListenedTime.countedMs` in SQL: a possible row counts what was listened, up to the duration. */
     @Query(

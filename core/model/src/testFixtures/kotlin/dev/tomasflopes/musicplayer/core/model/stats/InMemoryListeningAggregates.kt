@@ -34,6 +34,15 @@ class InMemoryListeningAggregates(
             .take(limit)
             .map { SongPlays(SongId(it.key), it.value) }
 
+    override suspend fun artistSongPlays(
+        range: TimeRange,
+        artistId: ArtistId,
+        limit: Int,
+    ): List<SongPlays> =
+        songPlays(range, ListeningAggregates.ALL)
+            .filter { bySong[it.songId.value]?.artistId == artistId.value }
+            .take(limit)
+
     override suspend fun artistPlays(
         range: TimeRange,
         limit: Int,
@@ -62,6 +71,17 @@ class InMemoryListeningAggregates(
 
     override suspend fun listenedMs(range: TimeRange): Long =
         inRange(range).sumOf { ListenedTime.countedMs(it.listenedMs, it.songDurationMs) }
+
+    override suspend fun listenedPerBucket(range: TimeRange): List<TimeBucketListened> =
+        inRange(range)
+            .groupBy { it.startedAtEpochMs / ListeningAggregates.BUCKET_MS }
+            .toSortedMap()
+            .map { (bucket, rows) ->
+                TimeBucketListened(
+                    bucket * ListeningAggregates.BUCKET_MS,
+                    rows.sumOf { ListenedTime.countedMs(it.listenedMs, it.songDurationMs) },
+                )
+            }.filter { it.listenedMs > 0 }
 
     private fun firstPlaysInRange(range: TimeRange): List<FirstPlay> =
         log

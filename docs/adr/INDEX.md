@@ -169,3 +169,4 @@ One line per decision. Open only the ADRs relevant to the task. Accepted ADRs ar
 | [0163](0163-homes-lists-have-one-compact-row.md) | Home's lists have one compact row: Shuffle as an icon, Save as playlist in a menu, no Play in order; amends 0048, 0044 for these lists only | proposed |
 | [0164](0164-featured-artists-are-matched-by-a-folded-name.md) | Featured artists matched by a folded name without spaces or punctuation; exact spelling, then most songs | proposed |
 | [0165](0165-artists-with-spellings-of-one-name-are-one-artist.md) | Spellings differing in case, accents, punctuation or spaces are one artist; the scan moves songs to the biggest | proposed |
+| [0166](0166-minutes-per-day-come-from-quarter-hour-buckets.md) | Stats: minutes per day from quarter-hour buckets; a running period is compared with the same stretch before; no comparison or new songs where the log is incomplete; amends 0089 | proposed |

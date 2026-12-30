@@ -64,6 +64,8 @@ object ListeningAggregatesContract {
             AggregatesCheck("artists are the main artist of the song, summed") { artists(factory) },
             AggregatesCheck("albums leave out songs without one") { albums(factory) },
             AggregatesCheck("listened time clamps to the duration and skips impossible rows") { listened(factory) },
+            AggregatesCheck("listened time per bucket adds up to the listened time") { listenedBuckets(factory) },
+            AggregatesCheck("an artist's songs rank as the songs do") { artistSongs(factory) },
             AggregatesCheck("first plays are checked against the whole log") { firstPlays(factory) },
             AggregatesCheck("plays are counted per time bucket, oldest first") { buckets(factory) },
             AggregatesCheck("rows in order keep the logging order of equal times") { inOrder(factory) },
@@ -199,6 +201,44 @@ object ListeningAggregatesContract {
         expect(250_000L, runBlocking { aggregates.listenedMs(everything) })
     }
 
+    private fun listenedBuckets(factory: AggregatesFactory) {
+        val plays =
+            listOf(
+                play(1, 5 * B + 7, listenedMs = 50_000),
+                play(2, 2 * B + 5, listenedMs = 300_000),
+                play(1, 2 * B + 10, listenedMs = 10_000),
+                play(1, 3 * B, listenedMs = 100, durationMs = 0),
+                play(1, 4 * B, listenedMs = 10_000, durationMs = ListenedTime.MAX_SONG_MS + 1),
+            )
+        val aggregates = factory.create(songs, plays)
+        val buckets = runBlocking { aggregates.listenedPerBucket(everything) }
+        expect(listOf(TimeBucketListened(2 * B, 210_000), TimeBucketListened(5 * B, 50_000)), buckets)
+        expect(runBlocking { aggregates.listenedMs(everything) }, buckets.sumOf { it.listenedMs })
+        expect(
+            listOf(TimeBucketListened(5 * B, 50_000)),
+            runBlocking { aggregates.listenedPerBucket(TimeRange(5 * B, 6 * B)) },
+        )
+    }
+
+    private fun artistSongs(factory: AggregatesFactory) {
+        val plays =
+            listOf(
+                play(2, 1),
+                play(1, 2),
+                play(1, 3),
+                play(2, 4),
+                play(2, 5),
+                play(4, 6),
+                play(1, 7, listenedMs = 1_000, endedBy = EndedBy.SKIPPED),
+                play(1, 2_000_000_000),
+            )
+        val aggregates = factory.create(songs, plays)
+        val expected = listOf(SongPlays(SongId(2), 3), SongPlays(SongId(1), 2))
+        expect(expected, runBlocking { aggregates.artistSongPlays(everything, ArtistId(10), ListeningAggregates.ALL) })
+        expect(expected.take(1), runBlocking { aggregates.artistSongPlays(everything, ArtistId(10), 1) })
+        expect(emptyList<SongPlays>(), runBlocking { aggregates.artistSongPlays(everything, ArtistId(99), 5) })
+    }
+
     private fun firstPlays(factory: AggregatesFactory) {
         val aggregates =
             factory.create(
@@ -245,6 +285,7 @@ object ListeningAggregatesContract {
             expect(0L, aggregates.listenedMs(everything))
             expect(0, aggregates.firstPlayCount(everything))
             expect(emptyList<TimeBucketPlays>(), aggregates.playsPerBucket(everything))
+            expect(emptyList<TimeBucketListened>(), aggregates.listenedPerBucket(everything))
             expect(emptyList<PlayEvent>(), aggregates.playsInOrder(everything))
         }
     }
