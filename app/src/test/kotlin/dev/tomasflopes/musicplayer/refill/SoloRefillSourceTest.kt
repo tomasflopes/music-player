@@ -2,6 +2,7 @@ package dev.tomasflopes.musicplayer.refill
 
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
+import dev.tomasflopes.musicplayer.core.model.queue.Steering
 import dev.tomasflopes.musicplayer.core.taste.config.RadioConfig
 import dev.tomasflopes.musicplayer.core.taste.config.SoloExtensionConfig
 import dev.tomasflopes.musicplayer.core.taste.lists.RadioPolicy
@@ -85,5 +86,25 @@ class SoloRefillSourceTest {
             val batch = source().batch(signal(RefillSeed.Song(999), refs(999)))
 
             assertTrue(batch.songs.isEmpty())
+        }
+
+    @Test
+    fun `a steered queue gets a whole radio batch at the steered level`() =
+        runTest {
+            val space = spaceOf(level = { if (it <= 30) 0.8f else 0.3f })
+            val source =
+                SoloRefillSource(
+                    settings,
+                    FixedVectors(space),
+                    refillLibrary(),
+                    RadioPolicy(solo.radioConfig(radio)),
+                    solo,
+                    radio,
+                )
+
+            val batch = source.batch(signal(seed, refs(1)).copy(steering = Steering(0.3)))
+
+            assertEquals(25, batch.songs.size)
+            assertTrue(batch.songs.all { it.id.value > 30 }, "batch: ${batch.songs.map { it.id.value }}")
         }
 }

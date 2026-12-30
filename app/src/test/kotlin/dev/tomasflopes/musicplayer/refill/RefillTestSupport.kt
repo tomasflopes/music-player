@@ -25,8 +25,15 @@ import java.time.ZoneOffset
 internal val refillSongs: List<Song> =
     (1L..60L).map { testSong(it, artistId = it, title = "Title $it", artistName = "Artist $it") }
 
-internal fun spaceOf(ids: List<Long> = refillSongs.map { it.id.value }) =
-    SoundSpace(ids.toLongArray(), 1, ids.map { it.toFloat() }.toFloatArray())
+internal fun spaceOf(
+    ids: List<Long> = refillSongs.map { it.id.value },
+    level: ((Long) -> Float)? = null,
+) = SoundSpace(
+    ids.toLongArray(),
+    1,
+    ids.map { it.toFloat() }.toFloatArray(),
+    level?.let { of -> ids.map(of).toFloatArray() },
+)
 
 internal class FakeMixReader(
     mix: Mix?,

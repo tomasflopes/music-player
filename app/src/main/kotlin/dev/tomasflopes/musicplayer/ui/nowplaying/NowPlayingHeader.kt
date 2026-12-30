@@ -2,6 +2,8 @@ package dev.tomasflopes.musicplayer.ui.nowplaying
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +18,7 @@ import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,11 +33,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
+import dev.tomasflopes.musicplayer.core.taste.steer.SteerAction
 import dev.tomasflopes.musicplayer.playback.PlaybackPosition
 import dev.tomasflopes.musicplayer.playback.PlaybackState
 import dev.tomasflopes.musicplayer.playback.queue.RepeatMode
@@ -67,8 +73,36 @@ internal fun NowPlayingHeader(
         }
         SeekBar(position, actions.onSeek, Modifier.padding(top = Spacing.s))
         TransportRow(state, actions)
+        SteerChips(actions.onSteer)
         StartRadioButton { actions.onStartRadio(song.id) }
     }
+}
+
+/** Calmer, More like this and Harder (ADR 0147): they change the songs still to come, in every context. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SteerChips(onSteer: (SteerAction) -> Unit) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(top = Spacing.xxs),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xxs, Alignment.CenterHorizontally),
+    ) {
+        SteerChip("Calmer", "Play calmer songs next") { onSteer(SteerAction.CALMER) }
+        SteerChip("More like this", "Play songs like this one next") { onSteer(SteerAction.MORE_LIKE_THIS) }
+        SteerChip("Harder", "Play harder songs next") { onSteer(SteerAction.HARDER) }
+    }
+}
+
+@Composable
+private fun SteerChip(
+    label: String,
+    clickLabel: String,
+    onClick: () -> Unit,
+) {
+    AssistChip(
+        onClick = onClick,
+        label = { Text(label) },
+        modifier = Modifier.semantics { onClick(label = clickLabel, action = null) },
+    )
 }
 
 /** "Start radio" (ADR 0072): a radio seeded with the song playing now. */

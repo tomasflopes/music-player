@@ -32,9 +32,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
+import dev.tomasflopes.musicplayer.core.taste.steer.SteerAction
 import dev.tomasflopes.musicplayer.playback.PlaybackPosition
 import dev.tomasflopes.musicplayer.playback.PlaybackState
 import dev.tomasflopes.musicplayer.radio.RadioViewModel
+import dev.tomasflopes.musicplayer.steer.SteerViewModel
 import dev.tomasflopes.musicplayer.ui.components.EmptyState
 import dev.tomasflopes.musicplayer.ui.components.SectionHeader
 import dev.tomasflopes.musicplayer.ui.components.SongRow
@@ -54,6 +56,7 @@ fun NowPlayingSheet(
     onDismiss: () -> Unit,
     viewModel: NowPlayingViewModel = hiltViewModel(),
     radio: RadioViewModel = hiltViewModel(),
+    steer: SteerViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ModalBottomSheet(
@@ -77,6 +80,7 @@ fun NowPlayingSheet(
                         onRemove = viewModel::remove,
                         onMove = viewModel::move,
                         onStartRadio = radio::start,
+                        onSteer = steer::steer,
                     ),
             )
             // The sheet covers the shell's snackbar, so it carries its own.
@@ -99,6 +103,7 @@ internal data class NowPlayingActions(
     /** Drags the Up next row at the first row number to the second (ADR 0081). */
     val onMove: (Int, Int) -> Unit,
     val onStartRadio: (SongId) -> Unit,
+    val onSteer: (SteerAction) -> Unit,
 )
 
 @Composable
@@ -140,7 +145,7 @@ private fun QueueList(
         playedRows(state, actions)
         item(key = "now-playing") { NowPlayingHeader(state, position, song, actions) }
         item(key = "save") { SaveAsPlaylistButton("Queue", enabled = true) { saveQueue(it) } }
-        upNextRows(drag, actions)
+        upNextRows(drag, actions, steered = state.steering != null)
     }
 }
 
@@ -232,8 +237,9 @@ private fun LazyListScope.playedRows(
 private fun LazyListScope.upNextRows(
     drag: UpNextDrag,
     actions: NowPlayingActions,
+    steered: Boolean,
 ) {
-    item(key = "up-next") { SectionHeader("Up next") }
+    item(key = "up-next") { SectionHeader(if (steered) "Up next (steered)" else "Up next") }
     if (drag.rows.isEmpty()) {
         item(key = "nothing-up-next") { NothingUpNext() }
     }

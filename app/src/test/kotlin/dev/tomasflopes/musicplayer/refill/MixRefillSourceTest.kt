@@ -1,11 +1,13 @@
 package dev.tomasflopes.musicplayer.refill
 
+import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.mixes.Mix
 import dev.tomasflopes.musicplayer.core.model.mixes.MixId
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeed
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeedKind
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
+import dev.tomasflopes.musicplayer.core.model.queue.Steering
 import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
 import dev.tomasflopes.musicplayer.core.taste.mix.MixEngine
 import dev.tomasflopes.musicplayer.core.taste.mix.MixLearning
@@ -123,5 +125,52 @@ class MixRefillSourceTest {
 
             assertEquals(25, batch.size)
             assertTrue(batch.none { it in plain.take(3) })
+        }
+
+    /** Songs up to 30 are loud, the rest quiet. */
+    private val levelled = spaceOf(level = { if (it <= 30) 0.8f else 0.3f })
+
+    private fun steeredSource() =
+        MixRefillSource(
+            FakeMixReader(mix(1)),
+            FixedVectors(levelled),
+            refillLibrary(),
+            board,
+            MixEngine(config, ordering = BatchOrdering.Identity),
+            config,
+        )
+
+    @Test
+    fun `a steered mix keeps its level and stays a mix`() =
+        runTest {
+            val batch = steeredSource().batch(signal(seed, refs(1)).copy(steering = Steering(0.3)))
+
+            assertTrue(batch.songs.all { it.id.value > 30 }, "batch: ${batch.songs.map { it.id.value }}")
+            assertEquals(PlaySource.MIX, batch.source)
+        }
+
+    @Test
+    fun `the anchor stands in for the seeds while it is in the library`() =
+        runTest {
+            val source = steeredSource()
+            val anchored = signal(seed, refs(50)).copy(steering = Steering(0.3, SongId(50)))
+            val gone = signal(seed, refs(50)).copy(steering = Steering(0.3, SongId(999)))
+
+            assertEquals(
+                49L,
+                source
+                    .batch(anchored)
+                    .songs
+                    .first()
+                    .id.value,
+            )
+            assertEquals(
+                31L,
+                source
+                    .batch(gone)
+                    .songs
+                    .first()
+                    .id.value,
+            )
         }
 }
