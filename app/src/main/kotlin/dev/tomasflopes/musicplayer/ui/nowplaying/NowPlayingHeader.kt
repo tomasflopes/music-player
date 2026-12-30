@@ -45,6 +45,7 @@ import dev.tomasflopes.musicplayer.playback.PlaybackPosition
 import dev.tomasflopes.musicplayer.playback.PlaybackState
 import dev.tomasflopes.musicplayer.playback.queue.RepeatMode
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
+import dev.tomasflopes.musicplayer.ui.components.subtitle
 import dev.tomasflopes.musicplayer.ui.playlists.AddTarget
 import dev.tomasflopes.musicplayer.ui.playlists.AddToPlaylistSheet
 import dev.tomasflopes.musicplayer.ui.sound.SoundSheet
@@ -128,7 +129,7 @@ private fun SongText(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = song.artistName,
+            text = song.subtitle(),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,

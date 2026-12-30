@@ -2,7 +2,8 @@ package dev.tomasflopes.musicplayer.ui.home.sections
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +26,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 private val PlaylistCover = 56.dp
+private const val PLAYLISTS_SHOWN = 6
 
 /** The owner's playlists as rows, most recently used first, with "New playlist" in the header (design 8.2). */
 class PlaylistsSection
@@ -38,6 +40,7 @@ class PlaylistsSection
             val viewModel: PlaylistsViewModel = hiltViewModel()
             val items by viewModel.items.collectAsStateWithLifecycle()
             var naming by rememberSaveable { mutableStateOf(false) }
+            var expanded by rememberSaveable { mutableStateOf(false) }
             val scope = rememberCoroutineScope()
             Column {
                 SectionHeader(
@@ -46,12 +49,17 @@ class PlaylistsSection
                     onSeeAll = { naming = true },
                     actionLabel = "New playlist",
                 )
-                items.forEach { item ->
+                (if (expanded) items else items.take(PLAYLISTS_SHOWN)).forEach { item ->
                     PlaylistRow(
                         item = item,
                         onClick = { onNavigate(PlaylistRoute.create(item.playlist.id)) },
                         artSize = PlaylistCover,
                     )
+                }
+                if (!expanded && items.size > PLAYLISTS_SHOWN) {
+                    TextButton(onClick = { expanded = true }, Modifier.padding(horizontal = Spacing.xxs)) {
+                        Text("Show all")
+                    }
                 }
             }
             if (naming) {

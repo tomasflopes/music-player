@@ -21,12 +21,15 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private val RowHeight = 56.dp
 
-/** Stays at the top while the list scrolls: close, where the queue came from, and the way to Up next. */
+/**
+ * Stays at the top while the list scrolls: close, where the queue came from, and the way to Up next. With no song
+ * ([from] is `null`) only close is there.
+ */
 @Composable
 internal fun NowPlayingTopRow(
-    from: String,
+    from: String?,
     onClose: () -> Unit,
-    onShowQueue: () -> Unit,
+    onShowQueue: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -34,6 +37,7 @@ internal fun NowPlayingTopRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClose) { Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Close") }
+        if (from == null) return@Row
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = "Playing from",

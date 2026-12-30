@@ -155,7 +155,10 @@ private fun NowPlayingContent(
 ) {
     val song = state.current
     if (song == null) {
-        EmptyState("Nothing is playing.")
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            NowPlayingTopRow(from = null, onClose = onClose)
+            EmptyState("Nothing is playing.")
+        }
         return
     }
     val from by source.name.collectAsStateWithLifecycle()

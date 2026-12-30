@@ -68,5 +68,5 @@ fun SongRow(
     }
 }
 
-private fun Song.subtitle(): String =
+internal fun Song.subtitle(): String =
     listOfNotNull(artistName, albumTitle?.takeIf { it.isNotBlank() }).joinToString(" · ")

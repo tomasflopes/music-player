@@ -55,6 +55,9 @@ private const val PILL_ALPHA = 0.3f
 /** Above this font scale the three parts no longer fit side by side. */
 private const val ONE_LINE_FONT_SCALE = 1.15f
 
+/** The middle part's share beside the two short ones, so its label stays on one line at 360 dp. */
+private const val MIDDLE_WEIGHT = 1.3f
+
 private val steps =
     listOf(
         Triple("Calmer", "Play calmer songs next", SteerAction.CALMER),
@@ -87,7 +90,8 @@ internal fun SteerControl(onSteer: (SteerAction) -> Unit) {
         Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
             steps.forEachIndexed { index, (label, clickLabel, action) ->
                 if (index > 0) VerticalDivider(Modifier.fillMaxHeight().padding(vertical = DividerInset))
-                SteerPart(label, clickLabel, Modifier.weight(1f)) { onSteer(action) }
+                val weight = if (action == SteerAction.MORE_LIKE_THIS) MIDDLE_WEIGHT else 1f
+                SteerPart(label, clickLabel, Modifier.weight(weight)) { onSteer(action) }
             }
         }
     }
@@ -106,7 +110,7 @@ private fun SteerPart(
                 .heightIn(min = TouchHeight)
                 .clickable(role = Role.Button, onClick = onClick)
                 .semantics { onClick(label = clickLabel, action = null) }
-                .padding(horizontal = Spacing.xs),
+                .padding(horizontal = Spacing.xxs),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)

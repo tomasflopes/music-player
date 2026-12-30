@@ -4,15 +4,16 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverProvider
 import dev.tomasflopes.musicplayer.core.taste.lists.RecentlyAddedProvider
@@ -20,6 +21,7 @@ import dev.tomasflopes.musicplayer.core.taste.lists.TopHundredProvider
 import dev.tomasflopes.musicplayer.ui.art.rememberCoverTint
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
 import javax.inject.Inject
+import kotlin.math.min
 
 /**
  * How one list's tile on Home looks, registered by the list's id (`@IntoSet` in `ExtensionPointsModule`). A list
@@ -81,7 +83,7 @@ internal class PlainTileLook(
     }
 }
 
-private val HundredSize = 58.dp
+private val HundredHeight = 72.dp
 
 class TopHundredTileLook
     @Inject
@@ -99,16 +101,18 @@ class TopHundredTileLook
 
         @Composable
         override fun Art(card: DynamicListCard) {
-            // A picture, not text: sized from the tile, not the font scale, and silent.
-            val size = with(LocalDensity.current) { HundredSize.toSp() }
-            Text(
-                text = "100",
-                style = MaterialTheme.typography.displayLarge,
-                fontSize = size,
-                lineHeight = size,
-                softWrap = false,
-                modifier = Modifier.offset(TileArtPadding, TileArtPadding).clearAndSetSemantics {},
-            )
+            // A picture, not text: drawn to the tile's width whatever the font scale, and silent.
+            val measurer = rememberTextMeasurer()
+            val style = MaterialTheme.typography.displayLarge.copy(color = LocalContentColor.current)
+            Canvas(Modifier.fillMaxSize()) {
+                val hundred = measurer.measure("100", style, softWrap = false)
+                val margin = TileArtPadding.toPx()
+                // As wide as the margins allow, but never down into the tile's two lines of text.
+                val factor =
+                    min((size.width - 2 * margin) / hundred.size.width, HundredHeight.toPx() / hundred.size.height)
+                val topLeft = Offset((size.width - hundred.size.width * factor) / 2, margin)
+                scale(factor, pivot = topLeft) { drawText(hundred, topLeft = topLeft) }
+            }
         }
     }
 
