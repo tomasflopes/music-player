@@ -111,13 +111,12 @@ private fun Comeback(
             .semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Row(Modifier.fillMaxWidth().padding(bottom = Spacing.s)) {
-            Text(
-                "Comeback",
-                style = MaterialTheme.typography.labelLarge,
-                color = colour,
-                modifier = Modifier.weight(1f),
-            )
+        // The picture goes under the word: beside it, a narrow tile broke the word.
+        Column(
+            verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+            modifier = Modifier.padding(bottom = Spacing.s),
+        ) {
+            Text("Comeback", style = MaterialTheme.typography.labelLarge, color = colour)
             ArtistAvatar(comeback.artist.artistId, comeback.artist.name, 56.dp)
         }
         Column {

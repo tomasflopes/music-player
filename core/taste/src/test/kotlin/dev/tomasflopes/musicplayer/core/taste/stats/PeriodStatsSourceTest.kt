@@ -134,44 +134,48 @@ class PeriodStatsSourceTest {
         }
 
     @Test
-    fun `past months and years come from the first play`() =
+    fun `months and years run from the current one back to the first play`() =
         runTest {
             val s = setup(rows = arrayOf(row(1, epoch("2025-12-15T10:00:00Z"))))
 
             assertEquals(november, s.source.currentMonth())
+            val periods = s.source.periods(s.source.currentMonth())
             assertEquals(
-                listOf(10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 12),
-                s.source.pastMonths().map {
-                    (it as StatsPeriod.Month).value.monthValue
-                },
+                listOf(11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 12),
+                periods.months.map { (it as StatsPeriod.Month).value.monthValue },
             )
-            assertEquals(listOf(StatsPeriod.Year(2026), StatsPeriod.Year(2025)), s.source.years())
+            assertEquals(listOf(StatsPeriod.Year(2026), StatsPeriod.Year(2025)), periods.years)
         }
 
     @Test
-    fun `with an empty log there are no past months and no years`() =
+    fun `with an empty log there is only the current month and year`() =
         runTest {
             val s = setup()
 
-            assertEquals(emptyList<StatsPeriod>(), s.source.pastMonths())
-            assertEquals(emptyList<StatsPeriod>(), s.source.years())
+            assertEquals(
+                Periods(listOf(november), listOf(StatsPeriod.Year(2026))),
+                s.source.periods(s.source.currentMonth()),
+            )
         }
 
     @Test
-    fun `the lists of periods follow the log, so a first play adds this year`() =
+    fun `the lists of periods follow the log, so an earlier play adds its year`() =
         runTest {
             val s = setup()
             val seen = mutableListOf<List<StatsPeriod>>()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                s.source.observeYears().collect {
-                    seen +=
-                        it
-                }
+                s.source.observePeriods(s.source.currentMonth()).collect { seen += it.years }
             }
 
-            s.inner.append(row(1, epoch("2026-11-10T10:00:00Z")))
+            s.inner.append(row(1, epoch("2025-11-10T10:00:00Z")))
             s.history.size.value = 1
 
-            assertEquals(listOf(emptyList(), listOf(StatsPeriod.Year(2026))), seen)
+            assertEquals(
+                listOf(
+                    listOf(StatsPeriod.Year(2026)),
+                    listOf(StatsPeriod.Year(2026), StatsPeriod.Year(2025)),
+                ),
+                seen,
+            )
         }
 }

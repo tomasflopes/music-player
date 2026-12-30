@@ -60,14 +60,15 @@ class TopSongsPage
                 Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.background)
-                    .padding(top = safe.calculateTopPadding()),
+                    // Both outside the scroll, so no row is ever drawn under a system bar.
+                    .padding(top = safe.calculateTopPadding(), bottom = safe.calculateBottomPadding()),
             ) {
                 // The first cover gives way first on a short page.
                 val side = min(LargestCover, maxHeight * COVER_SHARE)
                 Column(
                     Modifier
                         .verticalScroll(rememberScrollState())
-                        .padding(bottom = safe.calculateBottomPadding() + Spacing.s),
+                        .padding(bottom = Spacing.s),
                 ) {
                     Text(
                         "The songs you played most",
@@ -105,6 +106,8 @@ private fun First(
                     ranked.song.artistName,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Text(

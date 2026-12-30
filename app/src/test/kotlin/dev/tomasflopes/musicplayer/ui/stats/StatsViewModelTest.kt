@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -80,9 +81,24 @@ class StatsViewModelTest {
             true,
         )
 
+    private class MovingClock(
+        var now: Instant = Instant.parse("2026-11-22T10:00:00Z"),
+    ) : Clock() {
+        override fun instant() = now
+
+        override fun getZone(): ZoneId = ZoneId.of("UTC")
+
+        override fun withZone(zone: ZoneId?) = this
+
+        fun moveTo(iso: String) {
+            now = Instant.parse(iso)
+        }
+    }
+
     private fun viewModel(
         vararg plays: PlayEvent,
         saved: SavedStateHandle = SavedStateHandle(),
+        clock: Clock = MovingClock(),
     ): StatsViewModel {
         val aggregates = InMemoryListeningAggregates(library, plays.toList(), countedPlay)
         val config = StatsConfig()
@@ -92,7 +108,7 @@ class StatsViewModelTest {
                 LogSize(),
                 aggregates,
                 PeriodCalendar(utc),
-                Clock.fixed(Instant.parse("2026-11-22T10:00:00Z"), utc),
+                clock,
                 config,
                 UnconfinedTestDispatcher(),
             )
@@ -136,8 +152,8 @@ class StatsViewModelTest {
         runTest {
             val vm = viewModel(play("2026-09-15T10:00:00Z"))
 
-            assertEquals(listOf("2026-11", "2026-10", "2026-09"), subscribed(vm.months).value.map { it.key })
-            assertEquals(listOf("2026"), subscribed(vm.years).value.map { it.key })
+            assertEquals(listOf("2026-11", "2026-10", "2026-09"), subscribed(vm.periods).value.months.map { it.key })
+            assertEquals(listOf("2026"), subscribed(vm.periods).value.years.map { it.key })
         }
 
     @Test
@@ -146,7 +162,7 @@ class StatsViewModelTest {
             val vm = viewModel()
 
             assertTrue(shown(vm).data.isEmpty)
-            assertEquals(listOf("2026-11"), subscribed(vm.months).value.map { it.key })
+            assertEquals(listOf("2026-11"), subscribed(vm.periods).value.months.map { it.key })
         }
 
     @Test
@@ -164,5 +180,103 @@ class StatsViewModelTest {
             vm.show(StatsPeriod.Year(2026))
             vm.switchTo(PeriodKind.MONTH)
             assertEquals(StatsPeriod.Month(YearMonth.of(2026, 11)), vm.period.value)
+        }
+
+    private fun month(
+        year: Int,
+        month: Int,
+    ) = StatsPeriod.Month(YearMonth.of(year, month))
+
+    private fun TestScope.onScreen(vm: StatsViewModel) =
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.keepCurrent() }
+
+    @Test
+    fun `midnight on screen moves to the new month, and the old one closes after the hour`() =
+        runTest {
+            val clock = MovingClock(Instant.parse("2026-11-30T23:59:00Z"))
+            val vm = viewModel(play("2026-11-05T10:00:00Z"), clock = clock)
+            val periods = subscribed(vm.periods)
+            val state = subscribed(vm.state)
+            onScreen(vm)
+
+            clock.moveTo("2026-12-01T00:00:00Z")
+            advanceTimeBy(60_001)
+
+            assertEquals(month(2026, 12), vm.period.value)
+            assertEquals(listOf("2026-12", "2026-11"), periods.value.months.map { it.key })
+            assertTrue((state.value as WrappedState.Ready).data.running)
+
+            vm.show(month(2026, 11))
+            val november = state.value as WrappedState.Ready
+            assertFalse(november.data.running)
+            assertFalse(november.data.closed)
+
+            clock.moveTo("2026-12-01T01:00:00Z")
+            onScreen(vm)
+            assertTrue((state.value as WrappedState.Ready).data.closed)
+        }
+
+    @Test
+    fun `coming back in the new year shows January and no period twice`() =
+        runTest {
+            val clock = MovingClock(Instant.parse("2026-12-31T22:00:00Z"))
+            val vm = viewModel(play("2026-12-05T10:00:00Z"), clock = clock)
+            val periods = subscribed(vm.periods)
+
+            clock.moveTo("2027-01-02T10:00:00Z")
+            onScreen(vm)
+
+            assertEquals(month(2027, 1), vm.period.value)
+            assertEquals(month(2027, 1), vm.current.value)
+            assertEquals(listOf("2027-01", "2026-12"), periods.value.months.map { it.key })
+            assertEquals(listOf("2027", "2026"), periods.value.years.map { it.key })
+            vm.show(month(2026, 12))
+            assertFalse(shown(vm).data.running)
+            assertTrue(shown(vm).data.closed)
+        }
+
+    @Test
+    fun `the current year moves to the new year`() =
+        runTest {
+            val clock = MovingClock(Instant.parse("2026-12-31T22:00:00Z"))
+            val vm = viewModel(clock = clock)
+            vm.switchTo(PeriodKind.YEAR)
+
+            clock.moveTo("2027-01-01T00:00:00Z")
+            onScreen(vm)
+
+            assertEquals(StatsPeriod.Year(2027), vm.period.value)
+            assertTrue(shown(vm).data.running)
+        }
+
+    @Test
+    fun `a period chosen by hand stays`() =
+        runTest {
+            val clock = MovingClock(Instant.parse("2026-12-31T22:00:00Z"))
+            val vm = viewModel(clock = clock)
+            vm.show(month(2026, 11))
+
+            clock.moveTo("2027-01-02T10:00:00Z")
+            onScreen(vm)
+
+            assertEquals(month(2026, 11), vm.period.value)
+        }
+
+    @Test
+    fun `saved state restored in the next month opens it, unless a period was chosen`() =
+        runTest {
+            val clock = MovingClock(Instant.parse("2026-12-31T22:00:00Z"))
+            val followed = SavedStateHandle()
+            viewModel(saved = followed, clock = clock).apply {
+                show(month(2026, 11))
+                showCurrentMonth()
+            }
+            val chosen = SavedStateHandle()
+            viewModel(saved = chosen, clock = clock).show(month(2026, 11))
+
+            clock.moveTo("2027-01-02T10:00:00Z")
+
+            assertEquals(month(2027, 1), viewModel(saved = followed, clock = clock).period.value)
+            assertEquals(month(2026, 11), viewModel(saved = chosen, clock = clock).period.value)
         }
 }

@@ -19,7 +19,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.taste.stats.PeriodKind
@@ -38,8 +41,12 @@ fun StatsScreen(
     viewModel: StatsViewModel = hiltViewModel(),
 ) {
     val period by viewModel.period.collectAsStateWithLifecycle()
-    val months by viewModel.months.collectAsStateWithLifecycle()
-    val years by viewModel.years.collectAsStateWithLifecycle()
+    val periods by viewModel.periods.collectAsStateWithLifecycle()
+    val current by viewModel.current.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(viewModel, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { viewModel.keepCurrent() }
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
     var handledReset by rememberSaveable { mutableIntStateOf(resetRequest.intValue) }
@@ -70,8 +77,8 @@ fun StatsScreen(
         item(key = "header") {
             StatsHeader(
                 period = period,
-                periods = if (period.kind == PeriodKind.MONTH) months else years,
-                currentYear = viewModel.currentMonth.value.year,
+                periods = if (period.kind == PeriodKind.MONTH) periods.months else periods.years,
+                currentYear = current.value.year,
                 onShow = viewModel::show,
                 onSwitch = viewModel::switchTo,
             )
@@ -80,7 +87,7 @@ fun StatsScreen(
         val visible = if (data.isEmpty) emptyList() else viewModel.cards.filter { it.hasContent(data) }
         if (visible.isEmpty()) {
             item(key = "empty") {
-                val name = periodName(data.stats.period, viewModel.currentMonth.value.year)
+                val name = periodName(data.stats.period, current.value.year)
                 Text(
                     "Nothing played in $name" + if (data.running) " yet." else ".",
                     style = MaterialTheme.typography.bodyLarge,

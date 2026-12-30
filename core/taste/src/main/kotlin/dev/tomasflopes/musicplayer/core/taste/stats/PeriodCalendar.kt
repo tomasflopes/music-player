@@ -47,6 +47,16 @@ class PeriodCalendar(
         return (last downTo first).map { StatsPeriod.Year(it) }
     }
 
+    fun nextDayStart(atEpochMs: Long): Long =
+        Instant
+            .ofEpochMilli(atEpochMs)
+            .atZone(zone)
+            .toLocalDate()
+            .plusDays(1)
+            .atStartOfDay(zone)
+            .toInstant()
+            .toEpochMilli()
+
     fun range(period: StatsPeriod): TimeRange = period.range(zone)
 
     /** True once [graceMs] have passed since the period ended: no row can still arrive for it. */
