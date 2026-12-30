@@ -33,6 +33,7 @@ import dev.tomasflopes.musicplayer.ui.playlists.SaveAsPlaylistButton
 import dev.tomasflopes.musicplayer.ui.selection.SelectionBar
 import dev.tomasflopes.musicplayer.ui.selection.SelectionState
 import dev.tomasflopes.musicplayer.ui.theme.ArtSize
+import dev.tomasflopes.musicplayer.ui.theme.tabular
 
 /** One album: [albumId] is the route argument; [onBack] pops it. */
 @Composable
@@ -121,7 +122,7 @@ private fun TrackNumber(number: Int?) {
     Box(Modifier.width(ArtSize.row), contentAlignment = Alignment.Center) {
         Text(
             text = number?.toString().orEmpty(),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.tabular(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

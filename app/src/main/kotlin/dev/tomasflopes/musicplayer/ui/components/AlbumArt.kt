@@ -5,25 +5,33 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.ui.art.LocalCoverArtLoader
 import dev.tomasflopes.musicplayer.ui.art.coverKey
+import dev.tomasflopes.musicplayer.ui.art.coverTile
 
-/** A song's embedded cover, or a music-note tile when it has none. Decorative: the row's text names the song. */
+/** A song's embedded cover, or its initials tile when it has none. Decorative: the row's text names the song. */
 @Composable
 fun AlbumArt(
     song: Song?,
@@ -32,34 +40,77 @@ fun AlbumArt(
 ) {
     val loader = LocalCoverArtLoader.current
     val sizePx = with(LocalDensity.current) { size.roundToPx() }
-    val cover by produceState<ImageBitmap?>(initialValue = null, song?.coverKey(sizePx), loader) {
-        value = null
-        value = song?.let { loader.load(it, sizePx) }
+    val load by produceState(CoverLoad(done = false), song?.coverKey(sizePx), loader) {
+        value = CoverLoad(done = false)
+        value = CoverLoad(done = true, bitmap = song?.let { loader.load(it, sizePx) })
     }
+    val tile = remember(song?.albumTitle, song?.title) { song?.coverTile() }
 
     Box(
         modifier =
             modifier
                 .size(size)
-                .clip(MaterialTheme.shapes.medium)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                .clip(coverShape(size))
+                .background(tile?.color ?: MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center,
     ) {
-        val bitmap = cover
-        if (bitmap != null) {
-            Image(
-                bitmap = bitmap,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            Icon(
-                imageVector = Icons.Default.MusicNote,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(size / 2),
-            )
+        val bitmap = load.bitmap
+        when {
+            bitmap != null ->
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            // No letters while the cover may still arrive.
+            !load.done -> Unit
+            tile != null && tile.initials.isNotEmpty() -> Initials(tile.initials, size)
+            else ->
+                Icon(
+                    imageVector = Icons.Default.MusicNote,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(size / 2),
+                )
         }
     }
+}
+
+private class CoverLoad(
+    val done: Boolean,
+    val bitmap: ImageBitmap? = null,
+)
+
+private const val INITIALS_SHARE = 0.38f
+private val SmallCover = 60.dp
+private val MediumCover = 160.dp
+private val LargeCoverShape = RoundedCornerShape(20.dp)
+
+@Composable
+private fun coverShape(size: Dp): Shape =
+    when {
+        size <= SmallCover -> MaterialTheme.shapes.small
+        size <= MediumCover -> MaterialTheme.shapes.medium
+        else -> LargeCoverShape
+    }
+
+/** Sized from the tile, not from the font scale: the letters are a picture. */
+@Composable
+private fun Initials(
+    text: String,
+    tileSize: Dp,
+) {
+    val fontSize = with(LocalDensity.current) { (tileSize * INITIALS_SHARE).toSp() }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleLarge,
+        fontSize = fontSize,
+        lineHeight = fontSize,
+        fontWeight = FontWeight.ExtraBold,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier.clearAndSetSemantics {},
+    )
 }

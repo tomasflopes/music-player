@@ -24,7 +24,7 @@ fun SectionHeader(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.weight(1f).padding(vertical = Spacing.xxs),
         )
         if (onSeeAll != null) {

@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.playback.PlaybackPosition
+import dev.tomasflopes.musicplayer.ui.theme.tabular
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 
@@ -167,5 +168,9 @@ private fun DrawScope.drawSeekTrack(
 
 @Composable
 private fun TimeLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium.tabular(),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }

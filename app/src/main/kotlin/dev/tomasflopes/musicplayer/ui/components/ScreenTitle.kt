@@ -16,7 +16,7 @@ fun ScreenTitle(
 ) {
     Text(
         text = text,
-        style = MaterialTheme.typography.headlineMedium,
+        style = MaterialTheme.typography.displayMedium,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier.padding(horizontal = Spacing.s, vertical = Spacing.s),

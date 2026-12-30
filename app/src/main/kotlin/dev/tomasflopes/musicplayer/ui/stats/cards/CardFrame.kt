@@ -18,10 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.tomasflopes.musicplayer.ui.theme.ArtSize
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
+import dev.tomasflopes.musicplayer.ui.theme.tabular
 
 private val CardCorner = RoundedCornerShape(28.dp)
 private const val BIG_NUMBER_SP = 72
@@ -57,7 +59,12 @@ internal fun BigNumber(
 ) {
     Text(
         text = text,
-        style = MaterialTheme.typography.displayLarge.copy(fontSize = BIG_NUMBER_SP.sp, fontWeight = FontWeight.Black),
+        style =
+            MaterialTheme.typography.displayLarge.copy(
+                fontSize = BIG_NUMBER_SP.sp,
+                lineHeight = TextUnit.Unspecified,
+                fontWeight = FontWeight.ExtraBold,
+            ),
         color = MaterialTheme.colorScheme.onSurface,
         modifier = modifier,
     )
@@ -102,7 +109,11 @@ private fun HeroEntry(entry: RankedEntry) {
             overflow = TextOverflow.Ellipsis,
         )
         entry.subtitle?.let { Caption(it) }
-        Text(entry.trailing, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        Text(
+            text = entry.trailing,
+            style = MaterialTheme.typography.titleMedium.tabular(),
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 
@@ -114,7 +125,7 @@ private fun RankedRow(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = rank.toString(),
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleLarge.tabular(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.width(Spacing.l),
         )
@@ -138,6 +149,10 @@ private fun RankedRow(
             }
         }
         Spacer(Modifier.width(Spacing.xs))
-        Text(entry.trailing, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Text(
+            text = entry.trailing,
+            style = MaterialTheme.typography.labelLarge.tabular(),
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }

@@ -162,3 +162,4 @@ One line per decision. Open only the ADRs relevant to the task. Accepted ADRs ar
 | [0156](0156-a-lane-mix-is-four-seeds-drawn-by-the-local-day.md) | A lane's daily mix is four seeds drawn by the local day (two enjoyed, two distinct) played by `MixEngine` over the lane only; four of six lanes show, three-day cycle; builds on 0076, 0144 | proposed |
 | [0157](0157-lane-plays-are-logged-as-lane-and-refill-by-lane-and-day.md) | Lane plays are logged as `lane`, queues refill by lane and day; queue file v5 also reads v4; no database change; extends 0036, 0078, 0084 | proposed |
 | [0158](0158-a-lane-learns-from-its-own-rows-only.md) | A lane learns from its own rows by the mix rules; centres and rotation never learn; a steered lane may leave its lane; extends 0085, 0139, 0147 | proposed |
+| [0159](0159-figtree-is-bundled-as-the-apps-typeface.md) | Figtree is bundled as the typeface: one variable file, OFL licence in assets, 62 KB | proposed |
