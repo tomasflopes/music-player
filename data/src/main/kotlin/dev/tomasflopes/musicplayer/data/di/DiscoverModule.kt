@@ -11,6 +11,7 @@ import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.taste.config.DiscoverConfig
 import dev.tomasflopes.musicplayer.core.taste.config.HeardConfig
 import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
+import dev.tomasflopes.musicplayer.core.taste.lists.DailySeed
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverPolicy
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverProvider
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverRule
@@ -40,9 +41,8 @@ object DiscoverModule {
         SoundAwareDiscoverPolicy(config, fallback = DiscoverPolicy(config))
 
     /**
-     * One instance for the process, so the Home card and the list screen show the same songs: the seed is the
-     * start time, so the list differs from one app start to the next (ADR 0063). `DiscoverPolicy` stays as the
-     * artist-only alternative and as the sound-aware rule's fallback.
+     * One instance for the process, so the Home card and the list screen share one [DailySeed] and show the same
+     * songs (ADR 0144). `DiscoverPolicy` stays as the artist-only alternative and as the sound-aware rule's fallback.
      */
     @Provides @Singleton
     fun discoverProvider(
@@ -52,5 +52,8 @@ object DiscoverModule {
         vectors: SoundVectorSource,
         rule: DiscoverRule,
         clock: Clock,
-    ): DiscoverProvider = DiscoverProvider(songReader, heard, board, rule, clock.millis(), vectors)
+    ): DiscoverProvider {
+        val days = DailySeed(DiscoverProvider.ID, clock)
+        return DiscoverProvider(songReader, heard, board, rule, days, vectors)
+    }
 }

@@ -15,15 +15,22 @@ import dev.tomasflopes.musicplayer.core.taste.score.ArtistScore
 import dev.tomasflopes.musicplayer.core.taste.score.FakePlayEventSource
 import dev.tomasflopes.musicplayer.core.taste.score.SongScore
 import dev.tomasflopes.musicplayer.core.taste.score.completedPlay
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 import kotlin.coroutines.EmptyCoroutineContext
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DiscoverProviderTest : DynamicListProviderContract() {
     private class FakeHeard(
         initial: Set<Long> = emptySet(),
@@ -40,14 +47,17 @@ class DiscoverProviderTest : DynamicListProviderContract() {
         library: List<Song> = soloists(5),
         heard: FakeHeard = FakeHeard(),
         artists: List<ArtistScore> = emptyList(),
-        seed: Long = 1,
+        clock: MutableClock = MutableClock(),
     ) = DiscoverProvider(
         FakeSongReader(library),
         heard,
         FakeScoreBoard(emptyList(), artists),
         DiscoverPolicy(DiscoverConfig()),
-        seed,
+        daily(clock),
+        computeOn = EmptyCoroutineContext,
     )
+
+    private fun daily(clock: MutableClock = MutableClock()) = DailySeed(DiscoverProvider.ID, clock, { ZoneOffset.UTC })
 
     private suspend fun DynamicListProvider.ids() = songs().first().map { it.id.value }
 
@@ -61,6 +71,7 @@ class DiscoverProviderTest : DynamicListProviderContract() {
         assertEquals("Discover", provider.title)
         assertEquals(20, provider.order)
         assertEquals(PlaySource.DISCOVER, provider.playSource)
+        assertTrue(provider.showWhenEmpty)
     }
 
     @Test
@@ -94,7 +105,7 @@ class DiscoverProviderTest : DynamicListProviderContract() {
             HeardSongs(FakePlayEventSource(rows.toList()), HeardRule(), EmptyCoroutineContext),
             FakeScoreBoard(emptyList()),
             DiscoverPolicy(DiscoverConfig()),
-            seed = 1,
+            daily(),
         )
 
     @Test
@@ -117,13 +128,62 @@ class DiscoverProviderTest : DynamicListProviderContract() {
             assertEquals(4L, providerOf(artists = artists).ids().first())
         }
 
+    private fun at(time: String) = MutableClock(Instant.parse(time))
+
     @Test
-    fun `the same seed gives the same list and another seed another one`() =
+    fun `a restart on the same day gives the same list`() =
         runTest {
             val library = soloists(100)
 
-            assertEquals(providerOf(library, seed = 3).ids(), providerOf(library, seed = 3).ids())
-            assertNotEquals(providerOf(library, seed = 3).ids(), providerOf(library, seed = 4).ids())
+            val morning = providerOf(library, clock = at("2026-12-30T07:00:00Z")).ids()
+            val evening = providerOf(library, clock = at("2026-12-30T22:00:00Z")).ids()
+
+            assertEquals(morning, evening)
+        }
+
+    @Test
+    fun `neighbouring days give clearly different lists`() =
+        runTest {
+            val library = soloists(100)
+            val clock = MutableClock()
+            val provider = providerOf(library, clock = clock)
+            val lists =
+                (0..6).map { day ->
+                    clock.now = Instant.parse("2026-12-20T12:00:00Z").plus(day.toLong(), ChronoUnit.DAYS)
+                    provider.ids()
+                }
+
+            lists.zipWithNext { today, tomorrow ->
+                // 50 of 100 equal candidates: chance alone shares about 25, and about 5 of the first 10.
+                assertTrue(today.toSet().intersect(tomorrow.toSet()).size < 35)
+                assertTrue(
+                    today
+                        .take(10)
+                        .toSet()
+                        .intersect(tomorrow.take(10).toSet())
+                        .size < 5,
+                )
+            }
+        }
+
+    @Test
+    fun `midnight does not reshuffle a list that is being collected`() =
+        runTest {
+            val heard = FakeHeard()
+            val clock = at("2026-12-30T23:59:00Z")
+            val provider = providerOf(soloists(100), heard, clock = clock)
+            val seen = mutableListOf<List<Long>>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                provider.songs().collect { songs -> seen += songs.map { it.id.value } }
+            }
+            val before = seen.single()
+
+            clock.now = Instant.parse("2026-12-31T00:01:00Z")
+            assertEquals(1, seen.size)
+            assertEquals(before, provider.ids())
+
+            heard.ids.value = setOf(SongId(before.first()))
+            assertEquals(before.drop(1), seen.last().dropLast(1))
         }
 
     @Test
@@ -142,7 +202,7 @@ class DiscoverProviderTest : DynamicListProviderContract() {
                     FakeHeard(setOf(900)),
                     FakeScoreBoard(listOf(SongScore(SongId(900), 5.0, 1L))),
                     SoundAwareDiscoverPolicy(DiscoverConfig(explorationShare = 0.0)),
-                    seed = 1,
+                    daily(),
                     vectors = vectors,
                 )
 
@@ -160,7 +220,7 @@ class DiscoverProviderTest : DynamicListProviderContract() {
         }
 
     private fun providerWith(rule: DiscoverRule) =
-        DiscoverProvider(FakeSongReader(soloists(60)), FakeHeard(), FakeScoreBoard(emptyList()), rule, seed = 9)
+        DiscoverProvider(FakeSongReader(soloists(60)), FakeHeard(), FakeScoreBoard(emptyList()), rule, daily())
 
     @Test
     fun `an empty library gives an empty list`() =

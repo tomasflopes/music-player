@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -32,6 +33,11 @@ fun DynamicListScreen(
     onBack: () -> Unit,
     viewModel: DynamicListViewModel = hiltViewModel(),
 ) {
+    // Tied to the composition, not the view model: a saved back stack keeps the view model long after leaving.
+    DisposableEffect(listId) {
+        val hold = viewModel.hold(listId)
+        onDispose { hold.close() }
+    }
     LaunchedEffect(listId) { viewModel.open(listId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {

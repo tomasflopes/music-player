@@ -11,6 +11,7 @@ import dev.tomasflopes.musicplayer.core.model.ports.SearchEventSource
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.taste.config.RewindConfig
 import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
+import dev.tomasflopes.musicplayer.core.taste.lists.DailySeed
 import dev.tomasflopes.musicplayer.core.taste.lists.HeardRule
 import dev.tomasflopes.musicplayer.core.taste.lists.RewindLogs
 import dev.tomasflopes.musicplayer.core.taste.lists.RewindPolicy
@@ -28,8 +29,8 @@ object RewindModule {
     @Provides fun playedSinceSource(history: RoomPlayHistory): PlayedSinceSource = history
 
     /**
-     * One instance for the process, so the Home card and the list screen show the same songs: the seed is the
-     * start time, so the list differs from one app start to the next (ADR 0064).
+     * One instance for the process, so the Home card and the list screen share one [DailySeed] and show the same
+     * songs (ADR 0144).
      */
     @Provides @Singleton
     fun rewindProvider(
@@ -45,7 +46,6 @@ object RewindModule {
             songReader,
             RewindLogs(events, playlistAdds, searches),
             RewindPolicy(RewindConfig(), PastScorer(tasteConfig), heardRule),
-            clock,
-            clock.millis(),
+            DailySeed(RewindProvider.ID, clock),
         )
 }

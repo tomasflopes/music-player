@@ -19,5 +19,14 @@ interface DynamicListProvider {
     /** What plays started from this list are logged as. */
     val playSource: PlaySource
 
+    /** `false` hides the list's Home card while [songs] is empty. */
+    val showWhenEmpty: Boolean get() = true
+
     fun songs(): Flow<List<Song>>
+
+    /**
+     * Keeps [songs] from changing with the calendar until closed, also while nobody collects it. The list's screen
+     * holds this for as long as it is open. A list that does not depend on the date has nothing to keep.
+     */
+    fun hold(): AutoCloseable = AutoCloseable {}
 }

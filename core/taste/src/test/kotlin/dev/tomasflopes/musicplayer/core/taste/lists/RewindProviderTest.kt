@@ -15,9 +15,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
-import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.coroutines.EmptyCoroutineContext
@@ -48,7 +48,7 @@ class RewindProviderTest : DynamicListProviderContract() {
         library: List<Song> = soloists(5),
         plays: List<PlayEvent> = listOf(lovedThen(1)),
         events: FakePlayEventSource = FakePlayEventSource(plays),
-        seed: Long = 1,
+        clock: MutableClock = MutableClock(Instant.ofEpochMilli(now)),
     ) = RewindProvider(
         FakeSongReader(library),
         RewindLogs(
@@ -57,8 +57,7 @@ class RewindProviderTest : DynamicListProviderContract() {
             SearchEventSource { flowOf(emptyList()) },
         ),
         RewindPolicy(),
-        Clock.fixed(Instant.ofEpochMilli(now), ZoneOffset.UTC),
-        seed,
+        DailySeed(RewindProvider.ID, clock, { ZoneOffset.UTC }),
         EmptyCoroutineContext,
     )
 
@@ -74,6 +73,7 @@ class RewindProviderTest : DynamicListProviderContract() {
         assertEquals("Rewind", provider.title)
         assertEquals(30, provider.order)
         assertEquals(PlaySource.REWIND, provider.playSource)
+        assertFalse(provider.showWhenEmpty)
     }
 
     @Test
@@ -152,23 +152,44 @@ class RewindProviderTest : DynamicListProviderContract() {
         }
 
     @Test
-    fun `the log horizon comes from now`() =
+    fun `the log horizon comes from the start of the day`() =
         runTest {
             val events = FakePlayEventSource()
 
-            providerOf(events = events).ids()
+            providerOf(events = events, clock = MutableClock(Instant.ofEpochMilli(now + day - 1))).ids()
 
             assertEquals(listOf(cutoff - 240 * day), events.requestedSince)
         }
 
     @Test
-    fun `the same seed gives the same list and another seed another one`() =
+    fun `the same day gives the same list after a restart and the next day another one`() =
         runTest {
             val library = soloists(100)
             val plays = (1L..100L).map { lovedThen(it) }
+            val later = MutableClock(Instant.ofEpochMilli(now + day / 2))
+            val nextDay = MutableClock(Instant.ofEpochMilli(now + day))
 
-            assertEquals(providerOf(library, plays, seed = 3).ids(), providerOf(library, plays, seed = 3).ids())
-            assertNotEquals(providerOf(library, plays, seed = 3).ids(), providerOf(library, plays, seed = 4).ids())
+            val first = providerOf(library, plays).ids()
+
+            assertEquals(first, providerOf(library, plays, clock = later).ids())
+            assertNotEquals(first, providerOf(library, plays, clock = nextDay).ids())
+        }
+
+    @Test
+    fun `the cutoff moves with the day, not while the list is held`() =
+        runTest {
+            val clock = MutableClock(Instant.ofEpochMilli(now))
+            // Played just after today's cutoff: old enough only from tomorrow on.
+            val justInside = lovedThen(1).copy(startedAtEpochMs = cutoff + 1)
+            val provider = providerOf(plays = listOf(justInside), clock = clock)
+            val hold = provider.hold()
+            assertEquals(emptyList<Long>(), provider.ids())
+
+            clock.now = Instant.ofEpochMilli(now + day)
+            assertEquals(emptyList<Long>(), provider.ids())
+
+            hold.close()
+            assertEquals(listOf(1L), provider.ids())
         }
 
     @Test

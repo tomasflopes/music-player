@@ -9,6 +9,7 @@ import dev.tomasflopes.musicplayer.core.model.ports.HeardSongSource
 import dev.tomasflopes.musicplayer.core.model.ports.PlayEventSource
 import dev.tomasflopes.musicplayer.core.model.ports.PlaylistAddSource
 import dev.tomasflopes.musicplayer.core.model.ports.SearchEventSource
+import dev.tomasflopes.musicplayer.core.taste.lists.DailySeed
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverPolicy
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverProvider
 import dev.tomasflopes.musicplayer.core.taste.lists.RewindLogs
@@ -106,7 +107,7 @@ class DynamicListsViewModelTest {
                     },
                     NoScores,
                     DiscoverPolicy(),
-                    1,
+                    DailySeed(DiscoverProvider.ID, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)),
                     computeOn = EmptyCoroutineContext,
                 )
 
@@ -147,8 +148,9 @@ class DynamicListsViewModelTest {
                         SearchEventSource { flowOf(emptyList()) },
                     ),
                     RewindPolicy(),
-                    Clock.fixed(Instant.ofEpochMilli(now), ZoneOffset.UTC),
-                    1,
+                    Clock.fixed(Instant.ofEpochMilli(now), ZoneOffset.UTC).let { clock ->
+                        DailySeed(RewindProvider.ID, clock) { ZoneOffset.UTC }
+                    },
                     EmptyCoroutineContext,
                 )
             val discover = FakeDynamicListProvider(id = "discover", order = 20, title = "Discover")
@@ -168,6 +170,23 @@ class DynamicListsViewModelTest {
 
             assertEquals(0, cards.value.single().songCount)
             assertNull(cards.value.single().cover)
+        }
+
+    @Test
+    fun `a list that hides when empty has a card only while it has songs, in its place`() =
+        runTest {
+            val rewind = FakeDynamicListProvider(id = "rewind", order = 30, showWhenEmpty = false)
+            val discover = FakeDynamicListProvider(id = "discover", order = 20)
+            val last = FakeDynamicListProvider(id = "last", order = 40)
+            val cards = subscribed(DynamicListsViewModel(setOf(last, rewind, discover)).cards)
+
+            assertEquals(listOf("discover", "last"), cards.value.map { it.id })
+
+            rewind.list.value = listOf(testSong(1))
+            assertEquals(listOf("discover", "rewind", "last"), cards.value.map { it.id })
+
+            rewind.list.value = emptyList()
+            assertEquals(listOf("discover", "last"), cards.value.map { it.id })
         }
 
     @Test

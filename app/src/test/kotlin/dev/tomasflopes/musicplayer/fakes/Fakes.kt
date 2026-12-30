@@ -324,10 +324,20 @@ class FakeDynamicListProvider(
     override val title: String = id,
     override val playSource: PlaySource = PlaySource.MIX,
     songs: List<Song> = emptyList(),
+    override val showWhenEmpty: Boolean = true,
 ) : DynamicListProvider {
     val list = MutableStateFlow(songs)
 
+    /** How many holds are open now. */
+    var holds = 0
+        private set
+
     override fun songs(): Flow<List<Song>> = list
+
+    override fun hold(): AutoCloseable {
+        holds++
+        return AutoCloseable { holds-- }
+    }
 }
 
 /** A Home section that draws nothing; tests look at which sections Home would show and in what order. */

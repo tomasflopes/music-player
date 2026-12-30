@@ -83,10 +83,12 @@ private const val UNIT_SCALE = 1.0 / (1L shl 53)
 internal fun seededUnit(
     salt: Long,
     id: Long,
-): Double {
-    var z = salt + id * GOLDEN
+): Double = (mix64(salt + id * GOLDEN) ushr UNIT_SHIFT) * UNIT_SCALE
+
+/** The splitmix64 finaliser: neighbouring inputs give unrelated outputs. */
+internal fun mix64(value: Long): Long {
+    var z = value
     z = (z xor (z ushr SHIFT_1)) * MIX_1
     z = (z xor (z ushr SHIFT_2)) * MIX_2
-    z = z xor (z ushr SHIFT_3)
-    return (z ushr UNIT_SHIFT) * UNIT_SCALE
+    return z xor (z ushr SHIFT_3)
 }

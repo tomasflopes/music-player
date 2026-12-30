@@ -51,6 +51,9 @@ class DynamicListViewModel
             listId.value = id
         }
 
+        /** Keeps list [id] as it is while its screen is open, also with the app in the background (ADR 0144). */
+        fun hold(id: String): AutoCloseable = providersById[id]?.hold() ?: AutoCloseable {}
+
         fun onPlay() = start(startIndex = 0, shuffle = false, picked = false)
 
         fun onShuffle() = start(startIndex = 0, shuffle = true, picked = false)

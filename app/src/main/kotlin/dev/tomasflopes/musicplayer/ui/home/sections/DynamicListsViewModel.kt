@@ -22,7 +22,10 @@ data class DynamicListCard(
     val cover: Song?,
 )
 
-/** One card per registered [DynamicListProvider], in provider order; a new provider needs no change here. */
+/**
+ * One card per registered [DynamicListProvider], in provider order; a new provider needs no change here. An empty
+ * list gets no card if its [DynamicListProvider.showWhenEmpty] says so.
+ */
 @HiltViewModel
 class DynamicListsViewModel
     @Inject
@@ -36,10 +39,10 @@ class DynamicListsViewModel
                 .combined()
                 .stateIn(viewModelScope, WhileSubscribed, emptyList())
 
-        private fun DynamicListProvider.toCard(songs: List<Song>) =
-            DynamicListCard(id, title, songs.size, songs.firstOrNull())
+        private fun DynamicListProvider.toCard(songs: List<Song>): DynamicListCard? =
+            if (songs.isEmpty() && !showWhenEmpty) null else DynamicListCard(id, title, songs.size, songs.firstOrNull())
 
         /** `combine` of no flows never emits; no providers must still mean "no cards". */
-        private fun List<Flow<DynamicListCard>>.combined(): Flow<List<DynamicListCard>> =
-            if (isEmpty()) flowOf(emptyList()) else combine(this) { cards -> cards.toList() }
+        private fun List<Flow<DynamicListCard?>>.combined(): Flow<List<DynamicListCard>> =
+            if (isEmpty()) flowOf(emptyList()) else combine(this) { cards -> cards.filterNotNull() }
     }

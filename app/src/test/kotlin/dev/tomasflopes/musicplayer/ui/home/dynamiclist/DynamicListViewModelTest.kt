@@ -71,6 +71,19 @@ class DynamicListViewModelTest {
     private fun DynamicListViewModel.ready() = state.value as DynamicListUiState.Ready
 
     @Test
+    fun `holding a list holds its provider until closed, and an unknown id holds nothing`() {
+        val daily = FakeDynamicListProvider(id = "daily")
+        val viewModel = viewModel(daily)
+
+        val hold = viewModel.hold("daily")
+        assertEquals(1, daily.holds)
+
+        hold.close()
+        viewModel.hold("gone").close()
+        assertEquals(0, daily.holds)
+    }
+
+    @Test
     fun `shows the list's title, its songs newest first and the window from settings`() =
         runTest {
             val viewModel = open(viewModel())
