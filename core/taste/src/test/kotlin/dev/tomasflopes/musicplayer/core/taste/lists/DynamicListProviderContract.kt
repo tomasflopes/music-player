@@ -12,6 +12,14 @@ abstract class DynamicListProviderContract {
     /** A provider over a library that has at least one song that belongs in the list. */
     abstract fun provider(): DynamicListProvider
 
+    /** Only a ranking says `true`. */
+    open val showsPlaces = false
+
+    @Test
+    fun `only a ranked list numbers its songs`() {
+        assertEquals(showsPlaces, provider().showsPlaces)
+    }
+
     @Test
     fun `id is non-blank and stable`() {
         assertTrue(provider().id.isNotBlank())

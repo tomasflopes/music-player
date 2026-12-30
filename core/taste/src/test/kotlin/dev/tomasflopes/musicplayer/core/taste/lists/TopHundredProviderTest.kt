@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class TopHundredProviderTest : DynamicListProviderContract() {
+    override val showsPlaces = true
+
     private fun scored(
         id: Long,
         score: Double,

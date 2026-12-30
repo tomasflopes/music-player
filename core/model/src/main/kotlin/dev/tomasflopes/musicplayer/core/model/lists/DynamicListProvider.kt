@@ -22,6 +22,9 @@ interface DynamicListProvider {
     /** `false` hides the list's Home card while [songs] is empty. */
     val showWhenEmpty: Boolean get() = true
 
+    /** `true` when the order is a ranking and the list's screen numbers its songs from 1. */
+    val showsPlaces: Boolean get() = false
+
     fun songs(): Flow<List<Song>>
 
     /**

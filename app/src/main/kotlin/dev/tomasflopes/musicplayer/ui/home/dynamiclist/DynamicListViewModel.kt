@@ -24,8 +24,8 @@ import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 /**
- * The screen of one dynamic list (design 7.7): its songs, Play and Shuffle logged with the list's own
- * [DynamicListProvider.playSource], and, for Recently added, the "Last N days" window it shows as a caption.
+ * The screen of one dynamic list (design 7.7): its songs and Shuffle, logged with the list's own
+ * [DynamicListProvider.playSource], and, for Recently added, the "Last N days" window its row names.
  *
  * The window is a Settings value and is edited only there (ADR 0022); changing it re-emits the list at once because
  * the provider reads the same value. The list is chosen by [open], called by the screen with its route argument.
@@ -53,8 +53,6 @@ class DynamicListViewModel
 
         /** Keeps list [id] as it is while its screen is open, also with the app in the background (ADR 0144). */
         fun hold(id: String): AutoCloseable = providersById[id]?.hold() ?: AutoCloseable {}
-
-        fun onPlay() = start(startIndex = 0, shuffle = false, picked = false)
 
         fun onShuffle() = start(startIndex = 0, shuffle = true, picked = false)
 
@@ -102,7 +100,7 @@ class DynamicListViewModel
 
         private fun ready(provider: DynamicListProvider): Flow<DynamicListUiState> =
             combine(provider.songs(), windowDays(provider)) { songs, days ->
-                DynamicListUiState.Ready(provider.title, songs, provider.playSource, days)
+                DynamicListUiState.Ready(provider.title, songs, provider.playSource, days, provider.showsPlaces)
             }
 
         // Only Recently added has a days window today. A second windowed list would need the provider to say so
