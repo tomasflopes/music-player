@@ -3,6 +3,7 @@ package dev.tomasflopes.musicplayer
 import android.Manifest
 import android.content.ComponentName
 import android.content.Context
+import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.test.core.app.ApplicationProvider
@@ -85,6 +86,8 @@ class PlaybackServiceTest {
     @After
     fun tearDown() {
         runBlocking { onMain { second.pause() } }
+        // The queue outlives the test, and its repeat mode with it: the next one starts from OFF again.
+        runBlocking { onMain { second.repeatMode = Player.REPEAT_MODE_OFF } }
         runBlocking { onMain { playback.setShuffle(false) } }
     }
 

@@ -165,8 +165,9 @@ internal class MediaControllerPlaybackController(
 
     override fun cycleRepeatMode() =
         withController {
+            // The controller's own value: it changes at once, the queue only when the service handles the command.
             it.repeatMode =
-                when (queue.repeatMode) {
+                when (repeatModeOf(it)) {
                     RepeatMode.OFF -> Player.REPEAT_MODE_ALL
                     RepeatMode.ALL -> Player.REPEAT_MODE_ONE
                     RepeatMode.ONE -> Player.REPEAT_MODE_OFF
@@ -195,6 +196,13 @@ internal class MediaControllerPlaybackController(
         controller?.let(action) ?: waiting.add(action)
     }
 
+    private fun repeatModeOf(player: Player) =
+        when (player.repeatMode) {
+            Player.REPEAT_MODE_ALL -> RepeatMode.ALL
+            Player.REPEAT_MODE_ONE -> RepeatMode.ONE
+            else -> RepeatMode.OFF
+        }
+
     private suspend fun publish() {
         val player = controller
         val currentIndex = queue.index
@@ -214,6 +222,8 @@ internal class MediaControllerPlaybackController(
                 window.map { (index, entry) -> QueueSlot(index, entry.ref.songId, entry.manual) },
                 currentIndex,
             ) { it in loaded }
+        // Not the queue's: the one event for a mode set here comes before the service has applied it.
+        val repeat = player?.let(::repeatModeOf) ?: queue.repeatMode
         _state.value =
             PlaybackState(
                 current = layout.current?.let { loaded[it.songId] },
@@ -224,10 +234,10 @@ internal class MediaControllerPlaybackController(
                 playedIndices = layout.played.map { it.index },
                 currentIndex = layout.current?.index ?: currentIndex,
                 upcomingIndices = layout.upcoming.map { it.index },
-                hasPrevious = queue.index > 0 || (queue.repeatMode != RepeatMode.OFF && queue.size > 0),
-                hasNext = queue.index < queue.size - 1 || (queue.repeatMode != RepeatMode.OFF && queue.size > 0),
+                hasPrevious = queue.index > 0 || (repeat != RepeatMode.OFF && queue.size > 0),
+                hasNext = queue.index < queue.size - 1 || (repeat != RepeatMode.OFF && queue.size > 0),
                 shuffle = queue.shuffled,
-                repeatMode = queue.repeatMode,
+                repeatMode = repeat,
                 refill = queue.refillSignal(),
             )
     }
