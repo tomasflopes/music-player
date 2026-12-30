@@ -14,6 +14,7 @@ import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.ui.theme.ArtSize
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
+private const val TITLE_LINES = 2
 private const val SUBTITLE_LINES = 2
 
 /**
@@ -56,7 +57,7 @@ internal fun CardCaption(
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
+            maxLines = TITLE_LINES,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = Spacing.xxs),
         )
