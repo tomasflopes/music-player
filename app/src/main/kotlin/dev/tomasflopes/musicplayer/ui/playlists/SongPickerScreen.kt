@@ -4,11 +4,11 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,8 +23,10 @@ import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistId
 import dev.tomasflopes.musicplayer.core.taste.suggest.SuggestionPlace
 import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
 import dev.tomasflopes.musicplayer.ui.components.EmptyState
+import dev.tomasflopes.musicplayer.ui.components.PickBox
 import dev.tomasflopes.musicplayer.ui.components.SearchField
 import dev.tomasflopes.musicplayer.ui.components.SongRow
+import dev.tomasflopes.musicplayer.ui.components.pickedBackground
 import dev.tomasflopes.musicplayer.ui.home.sections.songCountLabel
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import kotlinx.coroutines.launch
@@ -60,18 +62,16 @@ fun SongPickerScreen(
                 }
                 items(state.songs, key = { it.id.value }) { song ->
                     val inside = song.id in state.alreadyIn
+                    val picked = song.id in state.selected
                     SongRow(
                         song = song,
                         onClick = { if (!inside) viewModel.onToggle(song.id) },
-                        selected = song.id in state.selected,
+                        modifier = Modifier.pickedBackground(picked),
                         trailing = {
                             if (inside) {
                                 Text("Added", style = MaterialTheme.typography.labelLarge)
                             } else {
-                                Checkbox(
-                                    checked = song.id in state.selected,
-                                    onCheckedChange = { viewModel.onToggle(song.id) },
-                                )
+                                PickBox(picked, onCheckedChange = { viewModel.onToggle(song.id) })
                             }
                         },
                     )
@@ -85,7 +85,7 @@ fun SongPickerScreen(
                         viewModel.addSelected()?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
                     }
                 },
-                modifier = Modifier.fillMaxWidth().padding(Spacing.s),
+                modifier = Modifier.fillMaxWidth().padding(Spacing.s).heightIn(min = Spacing.xxl),
             ) {
                 Text("Add ${songCountLabel(state.selected.size)}")
             }

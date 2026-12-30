@@ -1,21 +1,27 @@
 package dev.tomasflopes.musicplayer.ui.playlists
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -26,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,11 +40,15 @@ import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistId
 import dev.tomasflopes.musicplayer.core.taste.suggest.SuggestionPlace
+import dev.tomasflopes.musicplayer.ui.components.ActionRow
+import dev.tomasflopes.musicplayer.ui.components.ActionSheet
 import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
+import dev.tomasflopes.musicplayer.ui.components.CompactRow
 import dev.tomasflopes.musicplayer.ui.components.EmptyState
-import dev.tomasflopes.musicplayer.ui.components.PlayShuffleButtons
+import dev.tomasflopes.musicplayer.ui.components.SheetTitle
 import dev.tomasflopes.musicplayer.ui.components.SongRow
 import dev.tomasflopes.musicplayer.ui.components.SwipeToRemove
+import dev.tomasflopes.musicplayer.ui.components.songCountLabel
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
@@ -62,14 +73,23 @@ fun PlaylistScreen(
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
-        val ready = state as? PlaylistUiState.Ready
-        BackTitleRow(onBack, title = ready?.name.orEmpty()) {
-            if (ready != null) PlaylistMenu(ready.name, viewModel, onDeleted)
-        }
         when (val shown = state) {
-            PlaylistUiState.Loading -> Unit
-            PlaylistUiState.NotFound -> EmptyState("This playlist does not exist.")
-            is PlaylistUiState.Ready -> ReadyContent(shown, viewModel, suggestionsViewModel, onAddSongs)
+            PlaylistUiState.Loading -> BackTitleRow(onBack)
+            PlaylistUiState.NotFound -> {
+                BackTitleRow(onBack)
+                EmptyState("This playlist does not exist.")
+            }
+            is PlaylistUiState.Ready -> {
+                val hasSongs = shown.songs.isNotEmpty()
+                CompactRow(shown.name, songCountLabel(shown.songs.size), onBack, viewModel::onShuffle, hasSongs) {
+                    PlaylistMenu(shown, viewModel, onAddSongs, onDeleted)
+                }
+                if (hasSongs) {
+                    SongList(shown.songs, viewModel, suggestionsViewModel, onAddSongs)
+                } else {
+                    NoSongs(onAddSongs)
+                }
+            }
         }
     }
 }
@@ -78,25 +98,27 @@ private enum class Dialog { NONE, RENAME, DELETE }
 
 @Composable
 private fun PlaylistMenu(
-    name: String,
+    ready: PlaylistUiState.Ready,
     viewModel: PlaylistViewModel,
+    onAddSongs: () -> Unit,
     onDeleted: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     var open by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf(Dialog.NONE) }
     val scope = rememberCoroutineScope()
-    Box(modifier) {
-        IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Playlist menu") }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text("Rename") }, onClick = {
-                open = false
-                dialog = Dialog.RENAME
-            })
-            DropdownMenuItem(text = { Text("Delete") }, onClick = {
-                open = false
-                dialog = Dialog.DELETE
-            })
+    IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More options") }
+    if (open) {
+        ActionSheet(onDismiss = { open = false }, header = { SheetTitle(ready.name) }) { choose ->
+            PlaylistAction.entries.forEach { action ->
+                val (icon, run) =
+                    when (action) {
+                        PlaylistAction.PLAY_IN_ORDER -> Icons.Default.PlayArrow to viewModel::onPlay
+                        PlaylistAction.ADD_SONGS -> Icons.Default.Add to onAddSongs
+                        PlaylistAction.RENAME -> Icons.Default.Edit to { dialog = Dialog.RENAME }
+                        PlaylistAction.DELETE -> Icons.Default.Delete to { dialog = Dialog.DELETE }
+                    }
+                ActionRow(icon, action.label, action.enabled(ready.songs.isNotEmpty())) { choose(run) }
+            }
         }
     }
     when (dialog) {
@@ -105,14 +127,14 @@ private fun PlaylistMenu(
             PlaylistNameDialog(
                 title = "Rename playlist",
                 confirmLabel = "Rename",
-                initial = name,
+                initial = ready.name,
                 onConfirm = { scope.launch { if (viewModel.rename(it)) dialog = Dialog.NONE } },
                 onDismiss = { dialog = Dialog.NONE },
             )
         Dialog.DELETE ->
             AlertDialog(
                 onDismissRequest = { dialog = Dialog.NONE },
-                title = { Text("Delete \"$name\"?") },
+                title = { Text("Delete \"${ready.name}\"?") },
                 text = { Text("Its songs stay in your library.") },
                 confirmButton = {
                     TextButton(onClick = {
@@ -127,24 +149,18 @@ private fun PlaylistMenu(
 }
 
 @Composable
-private fun ReadyContent(
-    ready: PlaylistUiState.Ready,
-    viewModel: PlaylistViewModel,
-    suggestionsViewModel: PlaylistSuggestionsViewModel,
-    onAddSongs: () -> Unit,
-) {
-    PlayShuffleButtons(
-        onPlay = viewModel::onPlay,
-        onShuffle = viewModel::onShuffle,
-        enabled = ready.songs.isNotEmpty(),
-    )
-    OutlinedButton(onClick = onAddSongs, modifier = Modifier.padding(horizontal = Spacing.s)) {
-        Text("Add songs")
-    }
-    if (ready.songs.isEmpty()) {
-        EmptyState("No songs yet. Tap Add songs, or use + on any song.")
-    } else {
-        SongList(ready.songs, viewModel, suggestionsViewModel)
+private fun NoSongs(onAddSongs: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(Spacing.xl),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            "No songs yet.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(onClick = onAddSongs, modifier = Modifier.padding(top = Spacing.s)) { Text("Add songs") }
     }
 }
 
@@ -155,6 +171,7 @@ private fun SongList(
     songs: List<Song>,
     viewModel: PlaylistViewModel,
     suggestionsViewModel: PlaylistSuggestionsViewModel,
+    onAddSongs: () -> Unit,
 ) {
     val suggested by suggestionsViewModel.songs.collectAsStateWithLifecycle()
     var shown by remember(songs) { mutableStateOf(songs) }
@@ -198,6 +215,16 @@ private fun SongList(
                         },
                     )
                 }
+            }
+        }
+        item(key = "add-songs") {
+            TextButton(
+                onClick = onAddSongs,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.xxl).padding(horizontal = Spacing.s),
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Text("Add songs", modifier = Modifier.padding(start = Spacing.xxs))
             }
         }
         suggestionsBlock(suggested, suggestionsViewModel::onAdd, suggestionsViewModel::onDismiss)
