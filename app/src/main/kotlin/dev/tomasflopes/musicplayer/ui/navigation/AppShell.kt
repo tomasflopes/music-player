@@ -7,6 +7,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -301,6 +302,9 @@ private fun BottomChrome(
                         Icon(icon, contentDescription = null)
                     },
                     label = { Text(destination.label) },
+                    // The default selected label is the theme's brown secondary, too dark to read on the bar.
+                    colors =
+                        NavigationBarItemDefaults.colors(selectedTextColor = MaterialTheme.colorScheme.primary),
                 )
             }
         }
