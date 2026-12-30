@@ -374,6 +374,20 @@ class PlaybackEngineCrossfadeTest {
     }
 
     @Test
+    fun `previous that restarts the incoming song during a fade cuts it`() {
+        val h = playing()
+        h.time += 6_000
+        h.startFade()
+        h.time += 3_500
+        h.secondState.position = 3_500
+        val before = fake.invalidations
+
+        h.engine.previous()
+
+        assertEquals(before + 1, fake.invalidations)
+    }
+
+    @Test
     fun `release releases the crossfade engine`() {
         val h = playing()
 

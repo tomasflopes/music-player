@@ -515,18 +515,22 @@ internal class PlaybackEngine(
 
     fun previous() =
         serial {
-            if (player.currentPosition > config.restartThresholdMs) {
-                player.seekTo(0)
-                log.restarted()
-                return@serial
-            }
-            if (queue.previous() == null) {
-                player.seekTo(0)
-                log.restarted()
+            if (player.currentPosition > config.restartThresholdMs || queue.previous() == null) {
+                restartCurrent()
                 return@serial
             }
             moveTo(forward = false)
         }
+
+    /**
+     * Previous played the current song again from the start. A running fade is cut, as by a seek: the restarted song
+     * would otherwise fade in a second time, over the song it was replacing.
+     */
+    private fun restartCurrent() {
+        player.seekTo(0)
+        replan()
+        log.restarted()
+    }
 
     fun setShuffle(on: Boolean) =
         serial {
