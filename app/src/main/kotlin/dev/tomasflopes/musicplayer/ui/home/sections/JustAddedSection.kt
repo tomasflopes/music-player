@@ -29,6 +29,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
+import dev.tomasflopes.musicplayer.ui.components.MarkedCover
+import dev.tomasflopes.musicplayer.ui.components.marked
+import dev.tomasflopes.musicplayer.ui.components.playingMark
 import dev.tomasflopes.musicplayer.ui.home.HomeSection
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import javax.inject.Inject
@@ -101,11 +104,12 @@ private fun AddedCover(
     song: Song,
     onClick: () -> Unit,
 ) {
+    val mark = playingMark(song.id)
     Column(Modifier.width(CoverSize).clip(MaterialTheme.shapes.medium).clickable(onClick = onClick)) {
-        AlbumArt(song, CoverSize)
+        MarkedCover(mark, CoverSize) { AlbumArt(song, CoverSize) }
         Text(
             text = song.title,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.marked(mark),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = Spacing.xxs),

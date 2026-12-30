@@ -56,6 +56,7 @@ fun TopResultCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     menu: (@Composable () -> Unit)? = null,
+    mark: PlayingMark? = null,
 ) {
     Card(
         onClick = onClick,
@@ -71,7 +72,7 @@ fun TopResultCard(
                 Column(Modifier.weight(1f).padding(horizontal = Spacing.xs)) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.headlineSmall.marked(mark),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )

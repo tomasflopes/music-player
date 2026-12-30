@@ -251,6 +251,7 @@ private fun LazyListScope.searchResults(
     items(state.songs, key = { "song-${it.id.value}" }) { song ->
         val seed = MixSeed(MixSeedKind.SONG, song.id.value)
         SongRow(
+            showsPlaying = false,
             song = song,
             onClick = { viewModel.toggle(seed) },
             modifier = Modifier.pickedBackground(seed in picked),

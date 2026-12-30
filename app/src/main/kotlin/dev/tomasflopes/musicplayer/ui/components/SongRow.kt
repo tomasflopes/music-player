@@ -13,6 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import dev.tomasflopes.musicplayer.core.model.Song
@@ -25,7 +27,8 @@ private const val SELECTED_ALPHA = 0.18f
  * One song in any list: cover, title as tagged, "artist · album". Stateless: the caller decides what a tap does and
  * what, if anything, goes at the end of the row ([trailing], e.g. a [SongMenuButton]). An album page swaps the cover
  * for the track number ([leading]) and drops the album from the [subtitle]. A long press ([onLongClick]) starts a
- * selection (ADR 0040); a [selected] row is tinted.
+ * selection (ADR 0040); a [selected] row is tinted. The loaded song's row marks itself (ADR 0173) unless
+ * [showsPlaying] is off, as in the queue and the pickers.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -34,12 +37,14 @@ fun SongRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
-    leading: @Composable () -> Unit = { AlbumArt(song, ArtSize.row) },
+    leading: @Composable (PlayingMark?) -> Unit = { MarkedCover(it, ArtSize.row) { AlbumArt(song, ArtSize.row) } },
     subtitle: String? = song.subtitle(),
     onLongClick: (() -> Unit)? = null,
     selected: Boolean = false,
     verticalPadding: Dp = Spacing.xxs,
+    showsPlaying: Boolean = true,
 ) {
+    val mark = if (showsPlaying) playingMark(song.id) else null
     Row(
         modifier =
             modifier
@@ -50,11 +55,11 @@ fun SongRow(
                 .padding(horizontal = Spacing.s, vertical = verticalPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        leading()
+        leading(mark)
         Column(Modifier.weight(1f).padding(start = Spacing.s)) {
             Text(
                 text = song.title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.marked(mark),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -71,6 +76,11 @@ fun SongRow(
         trailing?.invoke()
     }
 }
+
+/** The loaded song's title: orange and bold. */
+@Composable
+internal fun TextStyle.marked(mark: PlayingMark?): TextStyle =
+    if (mark == null) this else copy(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
 
 internal fun Song.subtitle(): String =
     listOfNotNull(artistName, albumTitle?.takeIf { it.isNotBlank() }).joinToString(" · ")

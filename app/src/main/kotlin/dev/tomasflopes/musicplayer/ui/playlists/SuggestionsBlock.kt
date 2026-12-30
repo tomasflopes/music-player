@@ -26,6 +26,7 @@ fun LazyListScope.suggestionsBlock(
     items(songs.size, key = { "suggested-${songs[it].id.value}" }) { index ->
         val song = songs[index]
         SongRow(
+            showsPlaying = false,
             song = song,
             onClick = {},
             trailing = {

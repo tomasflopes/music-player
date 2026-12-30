@@ -51,6 +51,7 @@ import dev.tomasflopes.musicplayer.ui.components.AlbumRow
 import dev.tomasflopes.musicplayer.ui.components.ArtistAvatar
 import dev.tomasflopes.musicplayer.ui.components.ArtistRow
 import dev.tomasflopes.musicplayer.ui.components.EmptyState
+import dev.tomasflopes.musicplayer.ui.components.MarkedCover
 import dev.tomasflopes.musicplayer.ui.components.ScreenTitle
 import dev.tomasflopes.musicplayer.ui.components.SearchField
 import dev.tomasflopes.musicplayer.ui.components.SectionHeader
@@ -58,6 +59,7 @@ import dev.tomasflopes.musicplayer.ui.components.SongMenuButton
 import dev.tomasflopes.musicplayer.ui.components.TopButton
 import dev.tomasflopes.musicplayer.ui.components.TopPictureSize
 import dev.tomasflopes.musicplayer.ui.components.TopResultCard
+import dev.tomasflopes.musicplayer.ui.components.playingMark
 import dev.tomasflopes.musicplayer.ui.library.artist.rememberArtistTint
 import dev.tomasflopes.musicplayer.ui.selection.SelectionBar
 import dev.tomasflopes.musicplayer.ui.selection.SelectionState
@@ -264,12 +266,16 @@ private fun TopResult(
                 onButton = press,
                 onClick = { actions.onOpen(item) },
             )
-        is SongItem ->
+        is SongItem -> {
+            val mark = playingMark(item.song.id)
             TopResultCard(
+                mark = mark,
                 title = item.song.title,
                 subtitle = "Song · ${item.song.artistName}",
                 tint = rememberCoverTint(item.song),
-                leading = { AlbumArt(item.song, TopPictureSize, onTint = true) },
+                leading = {
+                    MarkedCover(mark, TopPictureSize) { AlbumArt(item.song, TopPictureSize, onTint = true) }
+                },
                 buttons = buttons,
                 onButton = press,
                 onClick = { actions.onPlayTop(item) },
@@ -281,6 +287,7 @@ private fun TopResult(
                     )
                 },
             )
+        }
     }
 }
 

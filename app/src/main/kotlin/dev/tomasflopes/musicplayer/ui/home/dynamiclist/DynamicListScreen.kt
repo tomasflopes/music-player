@@ -1,5 +1,6 @@
 package dev.tomasflopes.musicplayer.ui.home.dynamiclist
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -23,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -36,6 +38,9 @@ import dev.tomasflopes.musicplayer.ui.components.AlbumArt
 import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
 import dev.tomasflopes.musicplayer.ui.components.CompactRow
 import dev.tomasflopes.musicplayer.ui.components.EmptyState
+import dev.tomasflopes.musicplayer.ui.components.MarkedCover
+import dev.tomasflopes.musicplayer.ui.components.PlayingBars
+import dev.tomasflopes.musicplayer.ui.components.PlayingMark
 import dev.tomasflopes.musicplayer.ui.components.SongMenuButton
 import dev.tomasflopes.musicplayer.ui.components.SongRow
 import dev.tomasflopes.musicplayer.ui.playlists.SaveAsPlaylistButton
@@ -126,9 +131,9 @@ private fun ReadyContent(
             itemsIndexed(ready.songs, key = { _, song -> song.id.value }) { index, song ->
                 SongRow(
                     song = song,
-                    leading = {
-                        if (ready.showsPlaces) Place(index + 1)
-                        AlbumArt(song, ArtSize.row)
+                    leading = { mark ->
+                        if (ready.showsPlaces) Place(index + 1, mark)
+                        MarkedCover(mark.takeUnless { ready.showsPlaces }, ArtSize.row) { AlbumArt(song, ArtSize.row) }
                     },
                     onClick = { selection.onTap(song.id) { viewModel.onSongClick(index) } },
                     onLongClick = { selection.onLongPress(song.id) },
@@ -148,7 +153,16 @@ private fun ReadyContent(
 
 /** A song's place in a ranked list; the digits shrink rather than outgrow their width at large text. */
 @Composable
-private fun Place(place: Int) {
+private fun Place(
+    place: Int,
+    mark: PlayingMark?,
+) {
+    if (mark != null) {
+        Box(Modifier.padding(end = Spacing.xxs).width(PlaceWidth), contentAlignment = Alignment.Center) {
+            PlayingBars(mark)
+        }
+        return
+    }
     Text(
         text = place.toString(),
         style =

@@ -105,7 +105,7 @@ private val MediumCover = 160.dp
 private val LargeCoverShape = RoundedCornerShape(20.dp)
 
 @Composable
-private fun coverShape(size: Dp): Shape =
+internal fun coverShape(size: Dp): Shape =
     when {
         size <= SmallCover -> MaterialTheme.shapes.small
         size <= MediumCover -> MaterialTheme.shapes.medium

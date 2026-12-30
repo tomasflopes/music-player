@@ -286,6 +286,7 @@ private fun LazyListScope.playedRows(
         val index = state.playedIndices[i]
         SwipeToRemove(onRemove = { actions.onRemove(index, played) }, resetKey = index) {
             SongRow(
+                showsPlaying = false,
                 song = played,
                 onClick = { actions.onJumpTo(index, played) },
                 modifier = Modifier.alpha(PLAYED_ALPHA),
@@ -312,6 +313,7 @@ private fun LazyListScope.upNextRows(
                     resetKey = row.index,
                 ) {
                     SongRow(
+                        showsPlaying = false,
                         song = row.song,
                         onClick = { actions.onJumpTo(row.index, row.song) },
                         trailing = {
@@ -333,6 +335,7 @@ private fun LazyListScope.upNextRows(
         } else {
             // A row that repeat ALL wrapped round has no place of its own, so it cannot be removed or moved.
             SongRow(
+                showsPlaying = false,
                 song = row.song,
                 onClick = { actions.onJumpToUpcoming(row.row) },
                 trailing = if (row.manual) ({ QueuedMark() }) else null,

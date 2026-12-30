@@ -2,6 +2,7 @@ package dev.tomasflopes.musicplayer.ui.stats.cards
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +27,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
+import dev.tomasflopes.musicplayer.ui.components.PlayingBars
 import dev.tomasflopes.musicplayer.ui.components.SongMenu
+import dev.tomasflopes.musicplayer.ui.components.marked
+import dev.tomasflopes.musicplayer.ui.components.playingMark
 import dev.tomasflopes.musicplayer.ui.stats.RankedSong
 import dev.tomasflopes.musicplayer.ui.stats.StatsActions
 import dev.tomasflopes.musicplayer.ui.stats.WrappedCard
@@ -83,6 +87,7 @@ private fun SongLine(
 ) {
     var menu by remember { mutableStateOf(false) }
     val song = ranked.song
+    val mark = playingMark(song.id)
     Row(
         Modifier
             .fillMaxWidth()
@@ -91,17 +96,18 @@ private fun SongLine(
             .padding(vertical = Spacing.xxxs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            rank.toString(),
-            style = MaterialTheme.typography.bodyMedium.tabular(),
-            color = quiet(),
-            modifier = Modifier.widthIn(min = 26.dp),
-        )
+        Box(Modifier.widthIn(min = 26.dp)) {
+            if (mark != null) {
+                PlayingBars(mark)
+            } else {
+                Text(rank.toString(), style = MaterialTheme.typography.bodyMedium.tabular(), color = quiet())
+            }
+        }
         AlbumArt(song, ArtSize.row)
         Column(Modifier.weight(1f).padding(horizontal = Spacing.xs)) {
             Text(
                 song.title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.marked(mark),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

@@ -1,5 +1,6 @@
 package dev.tomasflopes.musicplayer.ui.library.album
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -20,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -39,6 +41,8 @@ import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
 import dev.tomasflopes.musicplayer.ui.components.CoverFill
 import dev.tomasflopes.musicplayer.ui.components.DetailPage
 import dev.tomasflopes.musicplayer.ui.components.EmptyState
+import dev.tomasflopes.musicplayer.ui.components.PlayingBars
+import dev.tomasflopes.musicplayer.ui.components.PlayingMark
 import dev.tomasflopes.musicplayer.ui.components.RoundButton
 import dev.tomasflopes.musicplayer.ui.components.SectionHeader
 import dev.tomasflopes.musicplayer.ui.components.SheetTitle
@@ -195,20 +199,28 @@ private fun TrackRow(
                 onAddToQueue = { viewModel.onAddToQueue(song) },
             )
         },
-        leading = { TrackNumber(song.trackNumber) },
+        leading = { TrackNumber(song.trackNumber, it) },
         subtitle = trackArtist(song, album),
         verticalPadding = Spacing.xxxs,
     )
 }
 
-/** The tagged track number; blank when the file has none. */
+/** The tagged track number, blank when the file has none; the bars take its place for the loaded song. */
 @Composable
-private fun TrackNumber(number: Int?) {
-    Text(
-        text = number?.toString().orEmpty(),
-        style = MaterialTheme.typography.bodyMedium.tabular(),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.widthIn(min = NumberWidth),
-    )
+private fun TrackNumber(
+    number: Int?,
+    mark: PlayingMark?,
+) {
+    Box(Modifier.widthIn(min = NumberWidth), contentAlignment = Alignment.Center) {
+        if (mark != null) {
+            PlayingBars(mark)
+        } else {
+            Text(
+                text = number?.toString().orEmpty(),
+                style = MaterialTheme.typography.bodyMedium.tabular(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
 }

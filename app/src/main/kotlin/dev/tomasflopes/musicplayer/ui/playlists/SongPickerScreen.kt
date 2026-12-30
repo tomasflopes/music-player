@@ -64,6 +64,7 @@ fun SongPickerScreen(
                     val inside = song.id in state.alreadyIn
                     val picked = song.id in state.selected
                     SongRow(
+                        showsPlaying = false,
                         song = song,
                         onClick = { if (!inside) viewModel.onToggle(song.id) },
                         modifier = Modifier.pickedBackground(picked),

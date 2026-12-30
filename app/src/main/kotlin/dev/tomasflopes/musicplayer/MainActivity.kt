@@ -12,6 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dev.tomasflopes.musicplayer.shortcut.ShortcutIntents
 import dev.tomasflopes.musicplayer.shortcut.ShortcutPublisher
@@ -22,6 +23,7 @@ import dev.tomasflopes.musicplayer.ui.art.CoverTints
 import dev.tomasflopes.musicplayer.ui.art.LocalArtistImageHost
 import dev.tomasflopes.musicplayer.ui.art.LocalCoverArtLoader
 import dev.tomasflopes.musicplayer.ui.art.LocalCoverTints
+import dev.tomasflopes.musicplayer.ui.components.LocalPlayingSong
 import dev.tomasflopes.musicplayer.ui.navigation.AppShell
 import dev.tomasflopes.musicplayer.ui.shell.ShellViewModel
 import dev.tomasflopes.musicplayer.ui.theme.MusicPlayerTheme
@@ -62,7 +64,9 @@ class MainActivity : ComponentActivity() {
         audioPermission.launch(Manifest.permission.READ_MEDIA_AUDIO)
         setContent {
             MusicPlayerTheme {
+                val playing = shell.playingSong.collectAsStateWithLifecycle()
                 CompositionLocalProvider(
+                    LocalPlayingSong provides playing,
                     LocalCoverArtLoader provides coverArtLoader,
                     LocalCoverTints provides coverTints,
                     LocalArtistImageHost provides artistImageHost,

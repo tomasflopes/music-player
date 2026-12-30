@@ -176,3 +176,4 @@ One line per decision. Open only the ADRs relevant to the task. Accepted ADRs ar
 | [0170](0170-the-current-period-is-read-live.md) | Stats reads the current month and year on resume and at midnight; saved state names only another period; amends 0167 | proposed |
 | [0171](0171-detail-pages-have-one-main-button-and-a-menu.md) | Artist, album and playlist pages: one main round button and a "More options" sheet instead of rows of buttons; amends 0048, 0044 | proposed |
 | [0172](0172-settings-entries-name-their-group.md) | Settings entries name their group; the screen draws groups and still names no entry; amends 0019 | proposed |
+| [0173](0173-the-playing-song-is-marked-from-one-shared-state.md) | The playing song is marked in every song list, from one shared state with only id and playing; rows show it themselves | proposed |
