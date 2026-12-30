@@ -78,7 +78,11 @@ class FullSizeLogBenchmarkTest {
     }
 
     private fun measure(data: FullSizeLog) {
-        val days = data.plays.map { it.startedAtEpochMs / MS_PER_DAY }.distinct().size
+        val days =
+            data.plays
+                .map { it.startedAtEpochMs / MS_PER_DAY }
+                .distinct()
+                .size
         line("rows ${data.rows}, $days days played")
         Bench(data).operations().forEach { time(it) }
     }
@@ -92,7 +96,8 @@ class FullSizeLogBenchmarkTest {
                 runBlocking { operation.run() }
                 (System.nanoTime() - start) / NANOS_PER_MS
             }.sorted()
-        line("%-28s median %7.1f ms, worst %7.1f ms, size %d".format(operation.name, times[RUNS / 2], times.last(), size))
+        val format = "%-28s median %7.1f ms, worst %7.1f ms, size %d"
+        line(format.format(operation.name, times[RUNS / 2], times.last(), size))
     }
 
     private fun line(text: String) {
