@@ -6,6 +6,7 @@ import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
 import dev.tomasflopes.musicplayer.data.scan.MediaStoreObserver
 import dev.tomasflopes.musicplayer.refill.QueueRefiller
+import dev.tomasflopes.musicplayer.shortcut.ShortcutPublisher
 import javax.inject.Inject
 
 @HiltAndroidApp
@@ -18,6 +19,8 @@ class MusicPlayerApp :
 
     @Inject lateinit var queueRefiller: QueueRefiller
 
+    @Inject lateinit var shortcutPublisher: ShortcutPublisher
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
@@ -28,5 +31,7 @@ class MusicPlayerApp :
         // Collects only the engine's small refill signal; nothing is read until a seeded queue needs a batch
         // (ADR 0078).
         queueRefiller.start()
+        // The app icon shortcuts, read and set off the main thread (ADR 0154).
+        shortcutPublisher.start()
     }
 }

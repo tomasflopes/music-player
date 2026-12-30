@@ -49,11 +49,10 @@ class HelperChoices(
     }
 
     private fun mixes(context: HelperContext): List<HelperChoice> {
-        val rank = context.recentMixIds.withIndex().associate { (place, id) -> id to place }
         val playing = context.playingMixId.takeIf { context.playingSource == PlaySource.MIX }
         return context.mixes
             .filter { it.id.value != playing }
-            .sortedBy { rank[it.id.value] ?: Int.MAX_VALUE }
+            .lastPlayedFirst(context.recentMixIds)
             .map { HelperChoice.OfMix(it.id, it.name) }
     }
 

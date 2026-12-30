@@ -13,6 +13,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
 import dagger.hilt.android.AndroidEntryPoint
+import dev.tomasflopes.musicplayer.shortcut.ShortcutIntents
+import dev.tomasflopes.musicplayer.shortcut.ShortcutPublisher
+import dev.tomasflopes.musicplayer.shortcut.ShortcutViewModel
 import dev.tomasflopes.musicplayer.ui.art.ArtistImageHost
 import dev.tomasflopes.musicplayer.ui.art.CoverArtLoader
 import dev.tomasflopes.musicplayer.ui.art.LocalArtistImageHost
@@ -25,6 +28,10 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val shell: ShellViewModel by viewModels()
+
+    private val shortcuts: ShortcutViewModel by viewModels()
+
+    @Inject lateinit var shortcutPublisher: ShortcutPublisher
 
     @Inject lateinit var coverArtLoader: CoverArtLoader
 
@@ -42,6 +49,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        runShortcut(intent, restored = savedInstanceState != null)
         // The app has one dark theme, so the system bars are always drawn for a dark background.
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -58,5 +66,24 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        runShortcut(intent, restored = false)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        shortcutPublisher.refresh()
+    }
+
+    private fun runShortcut(
+        intent: Intent,
+        restored: Boolean,
+    ) {
+        val mixId = intent.getLongExtra(ShortcutIntents.EXTRA_MIX_ID, 0)
+        ShortcutIntents.toRun(intent.action, mixId, intent.flags, restored)?.let(shortcuts::run)
     }
 }
