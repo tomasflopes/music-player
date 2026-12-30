@@ -42,7 +42,7 @@ import dev.tomasflopes.musicplayer.data.db.entity.SoundProfileEntity
 import dev.tomasflopes.musicplayer.data.db.entity.SyncedFileEntity
 
 @Database(
-    version = 8,
+    version = 9,
     exportSchema = true,
     entities = [
         SongEntity::class,

@@ -239,6 +239,34 @@ class MusicDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migration8To9KeepsEveryProfileAndLetsTwoVersionsLiveSideBySide() {
+        helper.createDatabase(db, 8).use { v8 ->
+            v8.execSQL(
+                "INSERT INTO sound_profile (song_id, profiler_version, features, source, file_size, analysed_at) " +
+                    "VALUES (1, 1, X'0102', 'mac', 100, 5), (2, 1, X'03', 'phone', 200, 6)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(db, 9, true, Migrations.MIGRATION_8_9).use { v9 ->
+            v9.execSQL(
+                "INSERT INTO sound_profile (song_id, profiler_version, features, source, file_size, analysed_at) " +
+                    "VALUES (1, 2, X'04', 'mac', 100, 7)",
+            )
+            v9
+                .query(
+                    "SELECT song_id, profiler_version, hex(features), source, file_size, analysed_at " +
+                        "FROM sound_profile ORDER BY song_id, profiler_version",
+                ).use { cursor ->
+                    val rows =
+                        buildList {
+                            while (cursor.moveToNext()) add((0..5).joinToString("|") { cursor.getString(it) })
+                        }
+                    assertEquals(listOf("1|1|0102|mac|100|5", "1|2|04|mac|100|7", "2|1|03|phone|200|6"), rows)
+                }
+        }
+    }
+
     private fun foreignKeys(
         database: androidx.sqlite.db.SupportSQLiteDatabase,
         table: String,

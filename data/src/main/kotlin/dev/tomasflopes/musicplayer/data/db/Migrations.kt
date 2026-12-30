@@ -143,6 +143,30 @@ object Migrations {
             }
         }
 
+    /**
+     * Two profiler versions side by side (ADR 0150): the key of `sound_profile` becomes `(song_id, profiler_version)`.
+     * SQLite can't change a primary key, so the table is made again and every row copied.
+     */
+    val MIGRATION_8_9: Migration =
+        object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `sound_profile_new` (`song_id` INTEGER NOT NULL, " +
+                        "`profiler_version` INTEGER NOT NULL, `features` BLOB NOT NULL, `source` TEXT NOT NULL, " +
+                        "`file_size` INTEGER NOT NULL, `analysed_at` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`song_id`, `profiler_version`))",
+                )
+                db.execSQL(
+                    "INSERT INTO `sound_profile_new` " +
+                        "(`song_id`, `profiler_version`, `features`, `source`, `file_size`, `analysed_at`) " +
+                        "SELECT `song_id`, `profiler_version`, `features`, `source`, `file_size`, `analysed_at` " +
+                        "FROM `sound_profile`",
+                )
+                db.execSQL("DROP TABLE `sound_profile`")
+                db.execSQL("ALTER TABLE `sound_profile_new` RENAME TO `sound_profile`")
+            }
+        }
+
     val ALL: Array<Migration> =
         arrayOf(
             MIGRATION_1_2,
@@ -152,5 +176,6 @@ object Migrations {
             MIGRATION_5_6,
             MIGRATION_6_7,
             MIGRATION_7_8,
+            MIGRATION_8_9,
         )
 }

@@ -2,15 +2,14 @@ package dev.tomasflopes.musicplayer.data.db.entity
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
-import androidx.room.PrimaryKey
 
 /**
- * The sound profile of one song (ADR 0058, 0065). No foreign key to `song` (as in ADR 0037): a row can outlive a
- * retired song. [features] is the ProfileBlobCodec BLOB; [fileSize] spots a file that was replaced later.
+ * One sound profile of one song per profiler version (ADR 0058, 0065, 0150). No foreign key to `song` (as in
+ * ADR 0037): a row can outlive a retired song. [features] is the ProfileBlobCodec BLOB; [fileSize] spots a file that was replaced later.
  */
-@Entity(tableName = "sound_profile")
+@Entity(tableName = "sound_profile", primaryKeys = ["song_id", "profiler_version"])
 data class SoundProfileEntity(
-    @PrimaryKey @ColumnInfo(name = "song_id") val songId: Long,
+    @ColumnInfo(name = "song_id") val songId: Long,
     @ColumnInfo(name = "profiler_version") val profilerVersion: Int,
     val features: ByteArray,
     val source: String,
