@@ -5,6 +5,7 @@ import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.stats.ContractSong
 import dev.tomasflopes.musicplayer.core.model.stats.FirstPlay
 import dev.tomasflopes.musicplayer.core.model.stats.InMemoryListeningAggregates
+import dev.tomasflopes.musicplayer.core.model.stats.ListeningAggregatesContract.countedPlay
 import dev.tomasflopes.musicplayer.core.taste.config.StatsConfig
 import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
 import kotlinx.coroutines.test.runTest
@@ -26,7 +27,7 @@ class StatsComputerTest {
         vararg rows: dev.tomasflopes.musicplayer.core.model.log.PlayEvent,
         zone: ZoneId = UTC,
     ) = StatsComputer(
-        InMemoryListeningAggregates(library, rows.toList()),
+        InMemoryListeningAggregates(library, rows.toList(), countedPlay),
         zone,
         StatsConfig(),
         MostSkipped(TasteConfig(), StatsConfig()),

@@ -26,8 +26,14 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object DiscoverModule {
+    /** Also Wrapped's minimum for a counted play (ADR 0150). */
+    @Provides fun heardConfig() = HeardConfig()
+
     /** Shared by Discover and Rewind (ADR 0143); bursts and outcomes follow the scorer's [TasteConfig]. */
-    @Provides fun heardRule(tasteConfig: TasteConfig) = HeardRule(HeardConfig(), tasteConfig)
+    @Provides fun heardRule(
+        config: HeardConfig,
+        tasteConfig: TasteConfig,
+    ) = HeardRule(config, tasteConfig)
 
     @Provides fun heardSongSource(
         events: PlayEventSource,

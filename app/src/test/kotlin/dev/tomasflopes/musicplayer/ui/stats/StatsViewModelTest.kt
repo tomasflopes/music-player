@@ -8,6 +8,7 @@ import dev.tomasflopes.musicplayer.core.model.log.StartedBy
 import dev.tomasflopes.musicplayer.core.model.ports.PlayHistoryReader
 import dev.tomasflopes.musicplayer.core.model.stats.ContractSong
 import dev.tomasflopes.musicplayer.core.model.stats.InMemoryListeningAggregates
+import dev.tomasflopes.musicplayer.core.model.stats.ListeningAggregatesContract.countedPlay
 import dev.tomasflopes.musicplayer.core.taste.config.StatsConfig
 import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
 import dev.tomasflopes.musicplayer.core.taste.stats.ComebackArtist
@@ -80,7 +81,7 @@ class StatsViewModelTest {
         vararg plays: PlayEvent,
         cards: Set<WrappedCard> = emptySet(),
     ): StatsViewModel {
-        val aggregates = InMemoryListeningAggregates(library, plays.toList())
+        val aggregates = InMemoryListeningAggregates(library, plays.toList(), countedPlay)
         val config = StatsConfig()
         val source =
             PeriodStatsSource(

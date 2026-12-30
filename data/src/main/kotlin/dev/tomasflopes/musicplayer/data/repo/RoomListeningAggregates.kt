@@ -6,6 +6,7 @@ import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
 import dev.tomasflopes.musicplayer.core.model.stats.AlbumPlays
 import dev.tomasflopes.musicplayer.core.model.stats.ArtistPlays
+import dev.tomasflopes.musicplayer.core.model.stats.CountedPlay
 import dev.tomasflopes.musicplayer.core.model.stats.FirstPlay
 import dev.tomasflopes.musicplayer.core.model.stats.ListenedTime
 import dev.tomasflopes.musicplayer.core.model.stats.ListeningAggregates
@@ -17,6 +18,7 @@ import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 /** [ListeningAggregates] over Room: one GROUP BY query per method, run by Room off the main thread (ADR 0088). */
 class RoomListeningAggregates(
     db: MusicDatabase,
+    private val countedPlay: CountedPlay,
 ) : ListeningAggregates {
     private val dao = db.listeningStatsDao()
 
@@ -24,23 +26,40 @@ class RoomListeningAggregates(
         range: TimeRange,
         limit: Int,
     ): List<SongPlays> =
-        dao.songPlays(range.startEpochMs, range.endEpochMs, limit).map {
-            SongPlays(SongId(it.id), it.plays)
-        }
+        dao
+            .songPlays(
+                range.startEpochMs,
+                range.endEpochMs,
+                limit,
+                countedPlay.minListenedMs,
+                countedPlay.completedFraction,
+            ).map { SongPlays(SongId(it.id), it.plays) }
 
     override suspend fun artistPlays(
         range: TimeRange,
         limit: Int,
     ): List<ArtistPlays> =
-        dao.artistPlays(range.startEpochMs, range.endEpochMs, limit).map { ArtistPlays(ArtistId(it.id), it.plays) }
+        dao
+            .artistPlays(
+                range.startEpochMs,
+                range.endEpochMs,
+                limit,
+                countedPlay.minListenedMs,
+                countedPlay.completedFraction,
+            ).map { ArtistPlays(ArtistId(it.id), it.plays) }
 
     override suspend fun albumPlays(
         range: TimeRange,
         limit: Int,
     ): List<AlbumPlays> =
-        dao.albumPlays(range.startEpochMs, range.endEpochMs, limit).map {
-            AlbumPlays(AlbumId(it.id), it.plays)
-        }
+        dao
+            .albumPlays(
+                range.startEpochMs,
+                range.endEpochMs,
+                limit,
+                countedPlay.minListenedMs,
+                countedPlay.completedFraction,
+            ).map { AlbumPlays(AlbumId(it.id), it.plays) }
 
     override suspend fun listenedMs(range: TimeRange): Long =
         dao.listenedMs(range.startEpochMs, range.endEpochMs, ListenedTime.MAX_SONG_MS)

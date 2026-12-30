@@ -47,23 +47,24 @@ data class TimeBucketPlays(
 /**
  * The listening log as numbers, one period at a time (design §7.10, ADR 0088). Every method is an aggregate over
  * the rows of the range, so no screen loads the log; [playsInOrder] is the single exception, for rules that read
- * neighbouring rows. Every log row is one play, whatever its source or how it ended. Rankings are by plays, then
- * by id. Implemented by `:data`; the contract is `ListeningAggregatesContract`.
+ * neighbouring rows. The song, artist and album rankings count the rows that are a [CountedPlay] (ADR 0150);
+ * everything else reads every log row. No answer depends on a row's source. Rankings are by plays, then by id.
+ * Implemented by `:data`; the contract is `ListeningAggregatesContract`.
  */
 interface ListeningAggregates {
-    /** Songs by plays, best first, at most [limit] ([ALL] for every song). */
+    /** Songs by counted plays, best first, at most [limit] ([ALL] for every song). */
     suspend fun songPlays(
         range: TimeRange,
         limit: Int,
     ): List<SongPlays>
 
-    /** Main artists (the song's artist tag) by plays, best first. */
+    /** Main artists (the song's artist tag) by counted plays, best first. */
     suspend fun artistPlays(
         range: TimeRange,
         limit: Int,
     ): List<ArtistPlays>
 
-    /** Albums by plays, best first; songs without an album are left out. */
+    /** Albums by counted plays, best first; songs without an album are left out. */
     suspend fun albumPlays(
         range: TimeRange,
         limit: Int,

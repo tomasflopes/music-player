@@ -23,6 +23,7 @@ import dev.tomasflopes.musicplayer.core.taste.config.RadioConfig
 import dev.tomasflopes.musicplayer.core.taste.config.RewindConfig
 import dev.tomasflopes.musicplayer.core.taste.config.StatsConfig
 import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
+import dev.tomasflopes.musicplayer.core.taste.config.countedPlay
 import dev.tomasflopes.musicplayer.core.taste.lists.DailySeed
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverInput
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverPolicy
@@ -221,7 +222,7 @@ class FullSizeLogRoomBenchmarkTest {
                 .sortedByDescending { it.value }
                 .take(SEEDS)
                 .map { it.key }
-        private val aggregates = RoomListeningAggregates(db)
+        private val aggregates = RoomListeningAggregates(db, countedPlay(HeardConfig(), taste.weights))
         private val stats = StatsConfig()
         private val mostSkipped = MostSkipped(taste, stats)
         private val computer =

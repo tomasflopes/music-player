@@ -9,6 +9,7 @@ import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
 class InMemoryListeningAggregates(
     songs: List<ContractSong>,
     plays: List<PlayEvent>,
+    private val countedPlay: CountedPlay,
 ) : ListeningAggregates {
     private val log = plays.toMutableList()
     private val bySong = songs.associateBy { it.songId }
@@ -19,11 +20,13 @@ class InMemoryListeningAggregates(
 
     private fun inRange(range: TimeRange) = log.filter { it.startedAtEpochMs in range }
 
+    private fun countedIn(range: TimeRange) = inRange(range).filter(countedPlay::counts)
+
     override suspend fun songPlays(
         range: TimeRange,
         limit: Int,
     ): List<SongPlays> =
-        inRange(range)
+        countedIn(range)
             .groupingBy { it.songId.value }
             .eachCount()
             .entries
@@ -35,7 +38,7 @@ class InMemoryListeningAggregates(
         range: TimeRange,
         limit: Int,
     ): List<ArtistPlays> =
-        inRange(range)
+        countedIn(range)
             .mapNotNull { bySong[it.songId.value]?.artistId }
             .groupingBy { it }
             .eachCount()
@@ -48,7 +51,7 @@ class InMemoryListeningAggregates(
         range: TimeRange,
         limit: Int,
     ): List<AlbumPlays> =
-        inRange(range)
+        countedIn(range)
             .mapNotNull { bySong[it.songId.value]?.albumId }
             .groupingBy { it }
             .eachCount()

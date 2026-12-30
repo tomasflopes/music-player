@@ -22,7 +22,10 @@ class AggregatesCheck(
     val run: () -> Unit,
 )
 
-/** Builds a fresh [ListeningAggregates] holding exactly these songs and log rows (rows in logging order). */
+/**
+ * Builds a fresh [ListeningAggregates] holding exactly these songs and log rows (rows in logging order), counting
+ * plays by [ListeningAggregatesContract.countedPlay].
+ */
 fun interface AggregatesFactory {
     fun create(
         songs: List<ContractSong>,
@@ -31,8 +34,8 @@ fun interface AggregatesFactory {
 }
 
 /**
- * What every [ListeningAggregates] must do (ADR 0088): count every log row once whatever its source or outcome,
- * rank by plays then by id, treat a range as half-open, count main artists and albums through the song, apply the
+ * What every [ListeningAggregates] must do (ADR 0088): count in the rankings each row with enough listening, once
+ * and whatever its source (ADR 0150), keep every row for the other numbers, rank by plays then by id, treat a range as half-open, count main artists and albums through the song, apply the
  * listened-time rule, find first-ever plays against the whole log, bucket by time, and keep log order.
  */
 object ListeningAggregatesContract {
@@ -46,9 +49,16 @@ object ListeningAggregatesContract {
         )
     private val everything = TimeRange(0, 1_000_000_000)
 
+    val countedPlay = CountedPlay(minListenedMs = 30_000, completedFraction = 0.8)
+
     fun checks(factory: AggregatesFactory): List<AggregatesCheck> =
         listOf(
-            AggregatesCheck("every play counts once, whatever its source or how it ended") { everyPlayCounts(factory) },
+            AggregatesCheck("every long enough play counts once, whatever its source") { everySourceCounts(factory) },
+            AggregatesCheck("a play counts from the minimum listening on, however it ended") { minimum(factory) },
+            AggregatesCheck("a shorter song counts when it was completed") { shortSong(factory) },
+            AggregatesCheck("a song with only short plays is in no ranking") { onlyShort(factory) },
+            AggregatesCheck("short plays do not move a song up") { shortPlaysAndOrder(factory) },
+            AggregatesCheck("short plays stay in the time, the clock and the first plays") { shortPlaysKept(factory) },
             AggregatesCheck("songs rank by plays then song id, and the limit keeps the best") { songRanking(factory) },
             AggregatesCheck("a range includes its start and leaves out its end") { halfOpen(factory) },
             AggregatesCheck("artists are the main artist of the song, summed") { artists(factory) },
@@ -75,17 +85,77 @@ object ListeningAggregatesContract {
         actual: Any?,
     ) = check(expected == actual) { "expected $expected but was $actual" }
 
-    private fun everyPlayCounts(factory: AggregatesFactory) {
+    private fun everySourceCounts(factory: AggregatesFactory) {
         val plays =
             listOf(
                 play(1, 10),
                 play(1, 20, source = PlaySource.MIX),
                 play(1, 30, source = PlaySource.PLAYLIST),
-                play(1, 40, listenedMs = 3_000, endedBy = EndedBy.SKIPPED),
+                play(1, 40, listenedMs = 40_000, endedBy = EndedBy.SKIPPED),
                 play(2, 50),
             )
         val aggregates = factory.create(songs, plays)
         expect(listOf(SongPlays(SongId(1), 4), SongPlays(SongId(2), 1)), songPlays(aggregates, everything))
+    }
+
+    private fun minimum(factory: AggregatesFactory) {
+        val plays =
+            listOf(
+                play(1, 1, listenedMs = 29_999, endedBy = EndedBy.SKIPPED),
+                play(2, 2, listenedMs = 30_000, endedBy = EndedBy.SKIPPED),
+                play(3, 3, listenedMs = 30_000, endedBy = EndedBy.STOPPED),
+                // Logged as completed, but the song is long enough to need the minimum.
+                play(4, 4, listenedMs = 29_999),
+            )
+        val aggregates = factory.create(songs, plays)
+        expect(listOf(SongPlays(SongId(2), 1), SongPlays(SongId(3), 1)), songPlays(aggregates, everything))
+    }
+
+    private fun shortSong(factory: AggregatesFactory) {
+        val plays =
+            listOf(
+                play(1, 1, listenedMs = 20_000, durationMs = 20_000),
+                play(2, 2, listenedMs = 17_000, durationMs = 20_000, endedBy = EndedBy.SKIPPED),
+                play(3, 3, listenedMs = 16_000, durationMs = 20_000, endedBy = EndedBy.SKIPPED),
+                play(4, 4, listenedMs = 2_000, durationMs = 20_000, endedBy = EndedBy.STOPPED),
+            )
+        val aggregates = factory.create(songs, plays)
+        expect(listOf(SongPlays(SongId(1), 1), SongPlays(SongId(2), 1)), songPlays(aggregates, everything))
+    }
+
+    private fun skip(
+        song: Long,
+        at: Long,
+    ) = play(song, at, listenedMs = 3_000, endedBy = EndedBy.SKIPPED)
+
+    private fun onlyShort(factory: AggregatesFactory) {
+        val aggregates = factory.create(songs, listOf(skip(4, 1), skip(4, 2), play(1, 3)))
+        runBlocking {
+            val all = ListeningAggregates.ALL
+            expect(listOf(SongPlays(SongId(1), 1)), aggregates.songPlays(everything, all))
+            expect(listOf(ArtistPlays(ArtistId(10), 1)), aggregates.artistPlays(everything, all))
+            expect(listOf(AlbumPlays(AlbumId(100), 1)), aggregates.albumPlays(everything, all))
+        }
+    }
+
+    private fun shortPlaysAndOrder(factory: AggregatesFactory) {
+        val plays = listOf(play(1, 1), skip(1, 2), skip(1, 3), play(4, 4), play(4, 5))
+        val aggregates = factory.create(songs, plays)
+        expect(listOf(SongPlays(SongId(4), 2), SongPlays(SongId(1), 1)), songPlays(aggregates, everything))
+        expect(
+            listOf(ArtistPlays(ArtistId(12), 2), ArtistPlays(ArtistId(10), 1)),
+            runBlocking { aggregates.artistPlays(everything, ListeningAggregates.ALL) },
+        )
+    }
+
+    private fun shortPlaysKept(factory: AggregatesFactory) {
+        val aggregates = factory.create(songs, listOf(skip(1, 5), play(2, 10)))
+        runBlocking {
+            expect(203_000L, aggregates.listenedMs(everything))
+            expect(listOf(TimeBucketPlays(0, 2)), aggregates.playsPerBucket(everything))
+            expect(2, aggregates.firstPlayCount(everything))
+            expect(2, aggregates.playsInOrder(everything).size)
+        }
     }
 
     private fun songRanking(factory: AggregatesFactory) {

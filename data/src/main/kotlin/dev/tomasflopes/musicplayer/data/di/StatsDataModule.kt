@@ -6,8 +6,10 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dev.tomasflopes.musicplayer.core.model.ports.PlayHistoryReader
 import dev.tomasflopes.musicplayer.core.model.stats.ListeningAggregates
+import dev.tomasflopes.musicplayer.core.taste.config.HeardConfig
 import dev.tomasflopes.musicplayer.core.taste.config.StatsConfig
 import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
+import dev.tomasflopes.musicplayer.core.taste.config.countedPlay
 import dev.tomasflopes.musicplayer.core.taste.stats.ComebackArtist
 import dev.tomasflopes.musicplayer.core.taste.stats.MostSkipped
 import dev.tomasflopes.musicplayer.core.taste.stats.PeriodCalendar
@@ -27,7 +29,11 @@ object StatsDataModule {
     @Provides fun statsConfig(): StatsConfig = StatsConfig()
 
     @Provides @Singleton
-    fun listeningAggregates(db: MusicDatabase): ListeningAggregates = RoomListeningAggregates(db)
+    fun listeningAggregates(
+        db: MusicDatabase,
+        heardConfig: HeardConfig,
+        tasteConfig: TasteConfig,
+    ): ListeningAggregates = RoomListeningAggregates(db, countedPlay(heardConfig, tasteConfig.weights))
 
     /**
      * One instance for the process, so the cache of closed periods is shared by every screen. Periods are the

@@ -21,7 +21,7 @@ class RoomListeningAggregatesTest {
         AggregatesFactory { songs, plays ->
             val db = inMemoryDatabase()
             seed(db, songs, plays)
-            RoomListeningAggregates(db)
+            RoomListeningAggregates(db, ListeningAggregatesContract.countedPlay)
         }
 
     private fun seed(

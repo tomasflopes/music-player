@@ -5,8 +5,8 @@ import dev.tomasflopes.musicplayer.core.model.log.EndedBy
 import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
 import dev.tomasflopes.musicplayer.core.taste.config.HeardConfig
 import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
+import dev.tomasflopes.musicplayer.core.taste.config.countedPlay
 import dev.tomasflopes.musicplayer.core.taste.score.BrowsingBursts
-import dev.tomasflopes.musicplayer.core.taste.score.PlayOutcome
 import dev.tomasflopes.musicplayer.core.taste.score.SignalRules
 
 /**
@@ -20,6 +20,7 @@ class HeardRule(
 ) {
     private val rules = SignalRules(tasteConfig.weights)
     private val bursts = BrowsingBursts(tasteConfig.burst)
+    private val countedPlay = countedPlay(config, tasteConfig.weights)
 
     /**
      * The songs heard by the rows of [events] that started at or after [sinceEpochMs]. [events] is oldest first.
@@ -35,17 +36,10 @@ class HeardRule(
         val skips = HashMap<SongId, Int>()
         events.forEachIndexed { index, event ->
             if (event.startedAtEpochMs < sinceEpochMs || inBurst[index]) return@forEachIndexed
-            if (playedEnough(event, outcomes[index])) heard += event.songId
+            if (countedPlay.counts(event)) heard += event.songId
             if (event.endedBy == EndedBy.SKIPPED) skips.merge(event.songId, 1, Int::plus)
         }
         skips.forEach { (song, count) -> if (count >= config.minSkips) heard += song }
         return heard
     }
-
-    private fun playedEnough(
-        event: PlayEvent,
-        outcome: PlayOutcome,
-    ): Boolean =
-        event.listenedMs >= config.minListenedMs ||
-            (outcome == PlayOutcome.COMPLETED && event.songDurationMs < config.minListenedMs)
 }

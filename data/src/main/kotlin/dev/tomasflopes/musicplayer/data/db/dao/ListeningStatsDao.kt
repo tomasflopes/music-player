@@ -21,6 +21,12 @@ data class BucketRow(
     val plays: Int,
 )
 
+/** `CountedPlay.counts` in SQL: enough listening, or a completed play of a shorter song (ADR 0150). */
+private const val COUNTED_PLAY = """
+    (listened_ms >= :minListenedMs OR (song_duration_ms < :minListenedMs AND (ended_by = 'completed'
+        OR (song_duration_ms > 0 AND CAST(listened_ms AS REAL) / song_duration_ms > :completedFraction))))
+"""
+
 /**
  * Aggregates over the listening log for Wrapped (ADR 0088). Read only: every query is a GROUP BY or a single
  * range scan on `started_at`, and the ranges are half-open (`>= from AND < to`). Ranking is by plays, then by id.
@@ -30,7 +36,7 @@ interface ListeningStatsDao {
     @Query(
         """
         SELECT song_id AS id, COUNT(*) AS plays FROM play_event
-        WHERE started_at >= :from AND started_at < :to
+        WHERE started_at >= :from AND started_at < :to AND $COUNTED_PLAY
         GROUP BY song_id ORDER BY plays DESC, song_id ASC LIMIT :limit
         """,
     )
@@ -38,12 +44,14 @@ interface ListeningStatsDao {
         from: Long,
         to: Long,
         limit: Int,
+        minListenedMs: Long,
+        completedFraction: Double,
     ): List<IdPlays>
 
     @Query(
         """
         SELECT s.artist_id AS id, COUNT(*) AS plays FROM play_event p JOIN song s ON s.id = p.song_id
-        WHERE p.started_at >= :from AND p.started_at < :to
+        WHERE p.started_at >= :from AND p.started_at < :to AND $COUNTED_PLAY
         GROUP BY s.artist_id ORDER BY plays DESC, s.artist_id ASC LIMIT :limit
         """,
     )
@@ -51,12 +59,14 @@ interface ListeningStatsDao {
         from: Long,
         to: Long,
         limit: Int,
+        minListenedMs: Long,
+        completedFraction: Double,
     ): List<IdPlays>
 
     @Query(
         """
         SELECT s.album_id AS id, COUNT(*) AS plays FROM play_event p JOIN song s ON s.id = p.song_id
-        WHERE p.started_at >= :from AND p.started_at < :to AND s.album_id IS NOT NULL
+        WHERE p.started_at >= :from AND p.started_at < :to AND s.album_id IS NOT NULL AND $COUNTED_PLAY
         GROUP BY s.album_id ORDER BY plays DESC, s.album_id ASC LIMIT :limit
         """,
     )
@@ -64,6 +74,8 @@ interface ListeningStatsDao {
         from: Long,
         to: Long,
         limit: Int,
+        minListenedMs: Long,
+        completedFraction: Double,
     ): List<IdPlays>
 
     /** `ListenedTime.countedMs` in SQL: a possible row counts what was listened, up to the duration. */

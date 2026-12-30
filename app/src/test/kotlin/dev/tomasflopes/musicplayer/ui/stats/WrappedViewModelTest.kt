@@ -9,6 +9,7 @@ import dev.tomasflopes.musicplayer.core.model.log.StartedBy
 import dev.tomasflopes.musicplayer.core.model.ports.PlayHistoryReader
 import dev.tomasflopes.musicplayer.core.model.stats.ContractSong
 import dev.tomasflopes.musicplayer.core.model.stats.InMemoryListeningAggregates
+import dev.tomasflopes.musicplayer.core.model.stats.ListeningAggregatesContract.countedPlay
 import dev.tomasflopes.musicplayer.core.taste.config.StatsConfig
 import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
 import dev.tomasflopes.musicplayer.core.taste.stats.ComebackArtist
@@ -75,6 +76,7 @@ class WrappedViewModelTest {
             InMemoryListeningAggregates(
                 listOf(ContractSong(1, 10, 100)),
                 listOf(play("2026-10-05T10:00:00Z"), play("2026-10-06T10:00:00Z"), play("2026-11-05T10:00:00Z")),
+                countedPlay,
             )
         val config = StatsConfig()
         val source =

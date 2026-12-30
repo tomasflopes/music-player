@@ -5,6 +5,7 @@ import dev.tomasflopes.musicplayer.core.model.ports.PlayHistoryReader
 import dev.tomasflopes.musicplayer.core.model.stats.ContractSong
 import dev.tomasflopes.musicplayer.core.model.stats.InMemoryListeningAggregates
 import dev.tomasflopes.musicplayer.core.model.stats.ListeningAggregates
+import dev.tomasflopes.musicplayer.core.model.stats.ListeningAggregatesContract.countedPlay
 import dev.tomasflopes.musicplayer.core.model.stats.SongPlays
 import dev.tomasflopes.musicplayer.core.model.stats.TimeRange
 import dev.tomasflopes.musicplayer.core.taste.config.StatsConfig
@@ -58,7 +59,7 @@ class PeriodStatsSourceTest {
         initial: List<PlayEvent>,
         library: List<ContractSong>,
     ) {
-        val inner = InMemoryListeningAggregates(library, initial)
+        val inner = InMemoryListeningAggregates(library, initial, countedPlay)
         val aggregates = CountingAggregates(inner)
         val history = FakeHistory()
         val clock: Clock = Clock.fixed(Instant.parse(now), UTC)

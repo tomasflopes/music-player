@@ -9,8 +9,9 @@ class InMemoryListeningAggregatesTest {
     fun `the in-memory aggregates meet the contract`() {
         val failures =
             ListeningAggregatesContract
-                .checks { songs, plays -> InMemoryListeningAggregates(songs, plays) }
-                .mapNotNull { check ->
+                .checks { songs, plays ->
+                    InMemoryListeningAggregates(songs, plays, ListeningAggregatesContract.countedPlay)
+                }.mapNotNull { check ->
                     runCatching { check.run() }.exceptionOrNull()?.let { "${check.name}: ${it.message}" }
                 }
 
