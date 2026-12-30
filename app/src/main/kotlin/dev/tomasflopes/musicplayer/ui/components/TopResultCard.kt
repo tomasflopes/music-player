@@ -1,6 +1,10 @@
 package dev.tomasflopes.musicplayer.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,6 +51,7 @@ fun TopResultCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TopResultBody(
     title: String,
@@ -74,22 +79,23 @@ private fun TopResultBody(
         )
         Spacer(Modifier.height(Spacing.s))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (onShuffle != null) {
-                ShuffleButton(onShuffle)
-                Spacer(Modifier.width(Spacing.xxs))
-                PlayInOrderButton(onPlay)
-            } else {
-                // A single song has nothing to shuffle, so Play stays the primary button.
-                Button(onClick = onPlay) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = null)
-                    Spacer(Modifier.width(Spacing.xxs))
-                    Text("Play")
+            // The menu keeps its place at the end; the buttons wrap in what is left of the row.
+            FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+                // Each button is as wide as its label on one line, so large text moves one below the other.
+                val natural = Modifier.width(IntrinsicSize.Max)
+                if (onShuffle != null) {
+                    ShuffleButton(onShuffle, natural)
+                    PlayInOrderButton(onPlay, natural)
+                } else {
+                    // A single song has nothing to shuffle, so Play stays the primary button.
+                    Button(onClick = onPlay) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null)
+                        Spacer(Modifier.width(Spacing.xxs))
+                        Text("Play")
+                    }
                 }
             }
-            if (menu != null) {
-                Spacer(Modifier.weight(1f))
-                menu()
-            }
+            if (menu != null) menu()
         }
     }
 }

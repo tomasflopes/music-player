@@ -1,7 +1,5 @@
 package dev.tomasflopes.musicplayer.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,6 +13,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 /**
@@ -28,12 +28,52 @@ fun PlayShuffleButtons(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.s, vertical = Spacing.xxs),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
-    ) {
-        ShuffleButton(onShuffle, Modifier.weight(1f), enabled)
-        PlayInOrderButton(onPlay, Modifier.weight(1f), enabled)
+    HalvesOrStacked(modifier.fillMaxWidth().padding(horizontal = Spacing.s, vertical = Spacing.xxs)) {
+        ShuffleButton(onShuffle, enabled = enabled)
+        PlayInOrderButton(onPlay, enabled = enabled)
+    }
+}
+
+/** Whether children this wide, each on one line, all fit in equal shares of [width] with [gap] between them. */
+internal fun fitsInEqualShares(
+    childWidths: List<Int>,
+    width: Int,
+    gap: Int,
+): Boolean {
+    if (childWidths.isEmpty()) return true
+    val share = (width - gap * (childWidths.size - 1)) / childWidths.size
+    return childWidths.all { it <= share }
+}
+
+/**
+ * The children side by side in equal shares of the width, or one under the other, each as wide as the screen, when a
+ * label would have to wrap in its share (large text).
+ */
+@Composable
+private fun HalvesOrStacked(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Layout(content, modifier) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val gap = Spacing.xxs.roundToPx()
+        val natural = measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val sideBySide = fitsInEqualShares(natural, width, gap)
+        val childWidth = if (sideBySide) (width - gap * (measurables.size - 1)) / measurables.size else width
+        val placeables = measurables.map { it.measure(Constraints(minWidth = childWidth, maxWidth = childWidth)) }
+        val height =
+            if (sideBySide) {
+                placeables.maxOfOrNull { it.height } ?: 0
+            } else {
+                placeables.sumOf { it.height }
+            }
+        layout(width, height) {
+            var offset = 0
+            placeables.forEach {
+                if (sideBySide) it.placeRelative(offset, 0) else it.placeRelative(0, offset)
+                offset += if (sideBySide) childWidth + gap else it.height
+            }
+        }
     }
 }
 
