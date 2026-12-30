@@ -306,6 +306,19 @@ class TwoPlayerTransitionEngineTest {
             assertEquals(1f, s.outgoing.speed)
         }
 
+    @Test
+    fun `a fade cut by invalidate is never reported finished`() =
+        runTest {
+            val s = setup()
+            advance(SWITCH_MS + 1_000)
+
+            s.engine.invalidate()
+            advance(DURATION_MS)
+
+            assertEquals(1, s.host.started)
+            assertEquals(0, s.host.finished)
+        }
+
     /** Three bars of ease-back after an overlap whose incoming song covers 7 680 ms of its file at speed 0.96. */
     private val easeSteps =
         listOf(SpeedStep(9_680, 0.97f), SpeedStep(11_680, 0.98f), SpeedStep(13_680, 1f))

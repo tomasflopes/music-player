@@ -330,6 +330,40 @@ class PlaybackEngineCrossfadeTest {
         assertEquals(StartedBy.NAV, restarted.startedBy)
     }
 
+    /** A fade to B is cut by [cut]; the engine never reports it finished. Then B plays on for 5 s and is skipped. */
+    private fun listenedAfterCut(cut: EngineHarness.() -> Unit): Long {
+        val h = playing()
+        h.time += 6_000
+        h.startFade()
+        h.time += 1_000
+
+        h.cut()
+        h.time += 5_000
+        h.engine.next()
+
+        return h.history.events[1].listenedMs
+    }
+
+    @Test
+    fun `a queue edit that cuts a fade starts the incoming clock`() {
+        assertEquals(5_000L, listenedAfterCut { engine.addToQueue(listOf(ref('Z'))) })
+    }
+
+    @Test
+    fun `a repeat change that cuts a fade starts the incoming clock`() {
+        assertEquals(5_000L, listenedAfterCut { engine.setRepeat(RepeatMode.ALL) })
+    }
+
+    @Test
+    fun `a seek that cuts a fade starts the incoming clock`() {
+        assertEquals(5_000L, listenedAfterCut { engine.exposed.seekTo(30_000L) })
+    }
+
+    @Test
+    fun `new settings that cut a fade start the incoming clock`() {
+        assertEquals(5_000L, listenedAfterCut { engine.crossfadeSettingsChanged() })
+    }
+
     @Test
     fun `release releases the crossfade engine`() {
         val h = playing()

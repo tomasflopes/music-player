@@ -82,6 +82,9 @@ internal class PlaybackEngine(
 
     /** The owner moved the position inside the current song: its end is a hard cut (crossfade policy). */
     private var seeked = false
+
+    /** A fade was handed over and not reported finished: the incoming row's clock is still held. */
+    private var fading = false
     private val log = PlaybackLog(recorder, queue, { cache[it]?.durationMs ?: 0L }, { player.isPlaying })
     private val playerEvents =
         PlaybackPlayerListener(
@@ -228,24 +231,21 @@ internal class PlaybackEngine(
             queue.current?.ref?.let(sync::adopt)
             seeked = false
             log.startedDuringFade(StartedBy.AUTO)
+            fading = true
             onPlayerChanged(exposed)
             saving.changed()
         }
 
-    override suspend fun fadeFinished() =
-        mutex.withLock {
-            log.fadeEnded()
-            if (lingering) libraryChanged()
-        }
+    override suspend fun fadeFinished() = mutex.withLock { endFade() }
 
     /** The owner dragged or tapped the seek bar, or fast-forwarded: the end of this song is a hard cut. */
     fun userSeeked() {
         seeked = true
-        crossfade.invalidate()
+        replan()
     }
 
     /** New crossfade settings arrived: the plan for the next transition is made again. */
-    fun crossfadeSettingsChanged() = crossfade.invalidate()
+    fun crossfadeSettingsChanged() = replan()
 
     /** Every path that ends a song and starts another goes through here, so the seek flag always starts clean. */
     private fun trackStarted(startedBy: StartedBy) {
@@ -257,7 +257,19 @@ internal class PlaybackEngine(
     /** The queue or the current song changed: save it, and plan the next transition again. */
     private fun queueChanged() {
         saving.changed()
+        replan()
+    }
+
+    /** Plans the next transition again. That cuts a running fade, which then never reports itself finished. */
+    private fun replan() {
+        if (fading) endFade()
         crossfade.invalidate()
+    }
+
+    private fun endFade() {
+        fading = false
+        log.fadeEnded()
+        if (lingering) libraryChanged()
     }
 
     fun play(request: PlayRequest) =
