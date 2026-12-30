@@ -8,13 +8,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-private val Orange = Color(0xFFFF8A00)
+private val Orange = Palette.orange
 private val OnOrange = Color(0xFF1A0F00)
 private val OrangeContainer = Color(0xFF332200)
 private val OnOrangeContainer = Color(0xFFFFD9A6)
 private val Background = Color(0xFF0E0E0E)
 private val Surface = Color(0xFF181818)
-private val OnSurface = Color(0xFFEDEDED)
+private val OnSurface = Palette.onSurface
 private val Container = Color(0xFF1C1B1A)
 private val ContainerHigh = Color(0xFF232221)
 

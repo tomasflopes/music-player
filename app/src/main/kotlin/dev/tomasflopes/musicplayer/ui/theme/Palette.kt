@@ -7,6 +7,12 @@ object Palette {
     val bone = Color(0xFFEDE6DC)
     val onBone = Color(0xFF1A0F00)
 
+    val orange = Color(0xFFFF8A00)
+    val onSurface = Color(0xFFEDEDED)
+
+    /** The tint of a cover with hardly any colour. */
+    val greyTint = Color(0xFF22211F)
+
     /** Backgrounds of the tiles that stand in for a missing cover. */
     val coverTiles =
         listOf(

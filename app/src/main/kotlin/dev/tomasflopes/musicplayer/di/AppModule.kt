@@ -11,8 +11,10 @@ import dev.tomasflopes.musicplayer.core.model.undo.SingleUndoSlot
 import dev.tomasflopes.musicplayer.core.model.undo.UndoSlot
 import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
 import dev.tomasflopes.musicplayer.playback.CoverBitmapSource
+import dev.tomasflopes.musicplayer.ui.art.CachedCoverTints
 import dev.tomasflopes.musicplayer.ui.art.CoverArtBitmapSource
 import dev.tomasflopes.musicplayer.ui.art.CoverArtLoader
+import dev.tomasflopes.musicplayer.ui.art.CoverTints
 import dev.tomasflopes.musicplayer.ui.art.MediaStoreCoverArtLoader
 import dev.tomasflopes.musicplayer.ui.search.CoreSearchEngineFactory
 import dev.tomasflopes.musicplayer.ui.search.SearchEngineFactory
@@ -24,6 +26,8 @@ import java.time.Clock
 import javax.inject.Singleton
 
 /** Where tunables and app-level services that several modules read are created, once. */
+private const val TINT_PIXELS = 32
+
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
@@ -49,6 +53,15 @@ object AppModule {
     fun coverArtLoader(
         @ApplicationContext context: Context,
     ): CoverArtLoader = MediaStoreCoverArtLoader(context.contentResolver)
+
+    @Provides
+    @Singleton
+    fun coverTints(loader: CoverArtLoader): CoverTints =
+        CachedCoverTints({ song ->
+            loader.load(song, TINT_PIXELS)?.let { cover ->
+                IntArray(cover.width * cover.height).also { cover.readPixels(it) }
+            }
+        })
 
     /** What the playback service reads covers through (notification, lock screen, car); shares the screens' cache. */
     @Provides

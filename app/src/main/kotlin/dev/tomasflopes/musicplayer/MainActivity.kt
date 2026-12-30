@@ -18,8 +18,10 @@ import dev.tomasflopes.musicplayer.shortcut.ShortcutPublisher
 import dev.tomasflopes.musicplayer.shortcut.ShortcutViewModel
 import dev.tomasflopes.musicplayer.ui.art.ArtistImageHost
 import dev.tomasflopes.musicplayer.ui.art.CoverArtLoader
+import dev.tomasflopes.musicplayer.ui.art.CoverTints
 import dev.tomasflopes.musicplayer.ui.art.LocalArtistImageHost
 import dev.tomasflopes.musicplayer.ui.art.LocalCoverArtLoader
+import dev.tomasflopes.musicplayer.ui.art.LocalCoverTints
 import dev.tomasflopes.musicplayer.ui.navigation.AppShell
 import dev.tomasflopes.musicplayer.ui.shell.ShellViewModel
 import dev.tomasflopes.musicplayer.ui.theme.MusicPlayerTheme
@@ -34,6 +36,8 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var shortcutPublisher: ShortcutPublisher
 
     @Inject lateinit var coverArtLoader: CoverArtLoader
+
+    @Inject lateinit var coverTints: CoverTints
 
     @Inject lateinit var artistImageHost: ArtistImageHost
 
@@ -60,6 +64,7 @@ class MainActivity : ComponentActivity() {
             MusicPlayerTheme {
                 CompositionLocalProvider(
                     LocalCoverArtLoader provides coverArtLoader,
+                    LocalCoverTints provides coverTints,
                     LocalArtistImageHost provides artistImageHost,
                 ) {
                     AppShell(shell, onPickFolder = { picker.launch(null) })
