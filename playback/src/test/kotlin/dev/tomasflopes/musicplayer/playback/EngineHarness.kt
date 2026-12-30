@@ -47,6 +47,7 @@ internal class FakeMapper : MediaItemMapper() {
 internal class FakePlayerState {
     var position = 0L
     var playing = false
+    var playbackState = Player.STATE_READY
     var itemIndex = 0
     var itemCount = 0
     var listener: Player.Listener? = null
@@ -69,6 +70,8 @@ internal class EngineHarness(
     private val songOf: (Long) -> Song = { song(it) },
     planner: TransitionPlanner = TransitionPlanner(emptyList()),
     profiles: TransitionProfileSource = TransitionProfileSource { null },
+    /** The player keeps its item count and index in step with the window's edits, as ExoPlayer would. */
+    tracksItems: Boolean = false,
 ) {
     var time = 1_000L
     val state = FakePlayerState()
@@ -89,7 +92,7 @@ internal class EngineHarness(
         )
     val engine =
         PlaybackEngine(
-            fakeExoPlayer(state),
+            if (tracksItems) trackingExoPlayer(state) else fakeExoPlayer(state),
             queue,
             songs(),
             mapper,
@@ -133,9 +136,12 @@ internal class EngineHarness(
 
             override suspend fun songsByIds(ids: List<SongId>) = ids.filter(inLibrary).map { songOf(it.value) }
 
-            override suspend fun allSongRefs(): List<SongRef> = emptyList()
+            /** The whole library: the letters A to Z that have not left it. */
+            override suspend fun allSongRefs(): List<SongRef> = refs(LIBRARY).filter { inLibrary(it.songId) }
         }
 }
+
+private const val LIBRARY = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 private fun fakeExoPlayer(state: FakePlayerState): ExoPlayer =
     Proxy.newProxyInstance(
@@ -157,6 +163,7 @@ private class FakePlayerHandler(
             "getCurrentPosition" -> state.position
             "isPlaying" -> state.playing
             "getPlayWhenReady" -> state.playing
+            "getPlaybackState" -> state.playbackState
             "getCurrentMediaItemIndex" -> state.itemIndex
             "getMediaItemCount" -> state.itemCount
             "getMediaItemAt" -> MediaItem.EMPTY

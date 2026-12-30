@@ -18,6 +18,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import dagger.hilt.android.AndroidEntryPoint
 import dev.tomasflopes.musicplayer.core.model.crossfade.CrossfadeSettings
+import dev.tomasflopes.musicplayer.core.model.ports.LibraryChanges
 import dev.tomasflopes.musicplayer.core.model.ports.PlayHistoryWriter
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
@@ -36,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -46,6 +48,8 @@ class PlaybackService : MediaSessionService() {
     @Inject lateinit var queue: PlayQueue
 
     @Inject lateinit var songs: SongReader
+
+    @Inject lateinit var libraryChanges: LibraryChanges
 
     @Inject lateinit var config: PlaybackConfig
 
@@ -130,6 +134,8 @@ class PlaybackService : MediaSessionService() {
                 .setCallback(CommandCallback(engine, scope) { restoring })
                 .build()
         restoring = engine.restore()
+        // After the restore was launched, so the first check already sees the restored queue.
+        scope.launch { libraryChanges.observe().conflate().collect { engine.libraryChanged() } }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session

@@ -313,13 +313,20 @@ class PlayQueue(
     fun snapshot() = QueueSnapshot(entries.toList(), originalOrder, currentIndex, shuffled, repeatMode)
 
     fun restore(snapshot: QueueSnapshot) {
+        apply(snapshot)
+        epoch++
+    }
+
+    /** The same queue without the songs that left the library (ADR 0146): unlike [restore], [epoch] stays. */
+    fun prune(snapshot: QueueSnapshot) = apply(snapshot)
+
+    private fun apply(snapshot: QueueSnapshot) {
         entries.clear()
         entries += snapshot.entries
         originalOrder = snapshot.originalOrder
         currentIndex = snapshot.index.coerceIn(-1, entries.lastIndex)
         shuffled = snapshot.shuffled
         repeatMode = snapshot.repeatMode
-        epoch++
     }
 
     private fun manualEntry(ref: SongRef) = QueueEntry(ref, PlaySource.QUEUE, manual = true)

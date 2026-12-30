@@ -34,6 +34,7 @@ import dev.tomasflopes.musicplayer.playback.queue.QueueSaving
 import dev.tomasflopes.musicplayer.playback.queue.QueueStore
 import dev.tomasflopes.musicplayer.playback.queue.QueueWindowSync
 import dev.tomasflopes.musicplayer.playback.queue.RepeatMode
+import dev.tomasflopes.musicplayer.playback.queue.SavedQueue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -76,6 +77,9 @@ internal class PlaybackEngine(
     private val mutex = Mutex()
     private var sync = QueueWindowSync(queue, ExoPlayerItems(initialPlayer, cache, mapper), config)
 
+    /** The current song left the library while audible: it stays until it is no longer what is playing. */
+    private var lingering = false
+
     /** The owner moved the position inside the current song: its end is a hard cut (crossfade policy). */
     private var seeked = false
     private val log = PlaybackLog(recorder, queue, { cache[it]?.durationMs ?: 0L }, { player.isPlaying })
@@ -96,7 +100,8 @@ internal class PlaybackEngine(
             },
             onEnded = {
                 log.completed()
-                if (queue.repeatMode == RepeatMode.ALL) {
+                if (lingering) libraryChanged()
+                if (queue.repeatMode == RepeatMode.ALL && queue.size > 0) {
                     queue.advanceOnTrackEnd()
                     prepareWindow()
                     sync.fill()
@@ -227,7 +232,11 @@ internal class PlaybackEngine(
             saving.changed()
         }
 
-    override suspend fun fadeFinished() = mutex.withLock { log.fadeEnded() }
+    override suspend fun fadeFinished() =
+        mutex.withLock {
+            log.fadeEnded()
+            if (lingering) libraryChanged()
+        }
 
     /** The owner dragged or tapped the seek bar, or fast-forwarded: the end of this song is a hard cut. */
     fun userSeeked() {
@@ -242,6 +251,7 @@ internal class PlaybackEngine(
     private fun trackStarted(startedBy: StartedBy) {
         seeked = false
         log.started(startedBy)
+        if (lingering) libraryChanged()
     }
 
     /** The queue or the current song changed: save it, and plan the next transition again. */
@@ -296,6 +306,9 @@ internal class PlaybackEngine(
                 }
             }
         }
+
+    /** Songs may have left the library (a delete, a scan): they leave the live queue too (ADR 0146). */
+    fun libraryChanged() = serial { dropGoneSongs() }
 
     fun playNext(refs: List<SongRef>) = serial { edit { queue.playNext(refs) } }
 
@@ -555,6 +568,45 @@ internal class PlaybackEngine(
             saving.changed()
         }
     }
+
+    /**
+     * The rule is [QueueRestorer.resolve]'s, the one a restart applies. An empty answer changes nothing: it is a
+     * library that was not scanned yet or a storage that is away. A removed current song ends its row as stopped,
+     * and the one taking over waits, paused and without a row, for the owner's play.
+     */
+    private suspend fun dropGoneSongs() {
+        val inLibrary = (if (queue.size == 0) null else libraryIds()) ?: return
+        val before = queue.snapshot()
+        val current = queue.current?.ref?.songId
+        val audible = player.playWhenReady && player.playbackState != Player.STATE_ENDED
+        lingering = audible && current != null && current !in inLibrary
+        val keep = if (lingering && current != null) inLibrary + current else inLibrary
+        if (before.entries.all { it.ref.songId in keep }) return
+        val currentGone = current != null && current !in keep
+        if (currentGone) {
+            log.stopped()
+            player.pause()
+        }
+        cache.keys.retainAll(keep)
+        queue.prune(
+            QueueRestorer.resolve(SavedQueue(before, 0L), keep)?.snapshot
+                ?: before.copy(entries = emptyList(), originalOrder = emptyList(), index = -1),
+        )
+        prepareWindow()
+        if (currentGone) {
+            seeked = false
+            sync.fill()
+            log.awaitFirstPlay()
+        } else {
+            sync.onQueueEdited()
+        }
+        exposed.notifyModes()
+        queueChanged()
+    }
+
+    /** Every song in the library, or null when the answer is empty or missing and must not be acted on. */
+    private suspend fun libraryIds(): Set<SongId>? =
+        runCatching { songs.allSongRefs() }.getOrNull()?.mapTo(HashSet()) { it.songId }?.ifEmpty { null }
 
     private fun serial(block: suspend () -> Unit) {
         scope.launch { mutex.withLock { block() } }
