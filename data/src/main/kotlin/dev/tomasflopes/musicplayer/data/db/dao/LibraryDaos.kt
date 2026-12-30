@@ -26,6 +26,32 @@ interface ArtistDao {
     )
     suspend fun allWithSongCount(): List<KnownArtist>
 
+    @Query("UPDATE song SET artist_id = :to WHERE artist_id = :from")
+    suspend fun moveSongs(
+        from: Long,
+        to: Long,
+    )
+
+    /** A mix that already has [to] keeps one seed: the ignored row is left for [dropMixSeeds]. */
+    @Query("UPDATE OR IGNORE mix_seed SET ref_id = :to WHERE kind = 'artist' AND ref_id = :from")
+    suspend fun moveMixSeeds(
+        from: Long,
+        to: Long,
+    )
+
+    @Query("DELETE FROM mix_seed WHERE kind = 'artist' AND ref_id = :id")
+    suspend fun dropMixSeeds(id: Long)
+
+    /** A photo [to] already has is kept: the ignored row is left for [dropImageChoice]. */
+    @Query("UPDATE OR IGNORE artist_image_override SET artist_id = :to WHERE artist_id = :from")
+    suspend fun moveImageChoice(
+        from: Long,
+        to: Long,
+    )
+
+    @Query("DELETE FROM artist_image_override WHERE artist_id = :id")
+    suspend fun dropImageChoice(id: Long)
+
     @Query(
         "SELECT artist.id, artist.name, artist.sort_name, COUNT(song.id) AS song_count, " +
             "COUNT(DISTINCT song.album_id) AS album_count FROM artist " +

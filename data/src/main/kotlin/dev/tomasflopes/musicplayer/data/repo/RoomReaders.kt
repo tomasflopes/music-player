@@ -14,6 +14,7 @@ import dev.tomasflopes.musicplayer.core.model.SongRef
 import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
 import dev.tomasflopes.musicplayer.core.model.log.PlaylistAddEvent
 import dev.tomasflopes.musicplayer.core.model.log.SearchEvent
+import dev.tomasflopes.musicplayer.core.model.log.SearchItemType
 import dev.tomasflopes.musicplayer.core.model.ports.AlbumReader
 import dev.tomasflopes.musicplayer.core.model.ports.ArtistReader
 import dev.tomasflopes.musicplayer.core.model.ports.FolderReader
@@ -28,6 +29,7 @@ import dev.tomasflopes.musicplayer.core.model.ports.SearchEventSource
 import dev.tomasflopes.musicplayer.core.model.ports.SearchHistoryWriter
 import dev.tomasflopes.musicplayer.core.model.ports.SongArtistSource
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
+import dev.tomasflopes.musicplayer.core.search.ArtistSpellings
 import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 import dev.tomasflopes.musicplayer.data.db.dao.SongRow
 import dev.tomasflopes.musicplayer.data.db.entity.PlayEventEntity
@@ -143,7 +145,17 @@ class RoomSearchHistory(
     override suspend fun append(event: SearchEvent) = db.searchEventDao().insert(SearchEventEntity.from(event))
 
     override fun observeSince(sinceEpochMs: Long): Flow<List<SearchEvent>> =
-        db.searchEventDao().observeSince(sinceEpochMs).map { rows -> rows.map { it.toDomain() } }
+        db.searchEventDao().observeSince(sinceEpochMs).map { rows -> underOneArtist(rows.map { it.toDomain() }) }
+
+    /** The log is never rewritten, so a chosen artist is mapped to the one it is a spelling of when read (ADR 0165). */
+    private suspend fun underOneArtist(events: List<SearchEvent>): List<SearchEvent> {
+        if (events.none { it.chosenType == SearchItemType.ARTIST }) return events
+        val merges = ArtistSpellings.merges(db.artistDao().allWithSongCount())
+        return events.map { event ->
+            val winner = merges[event.chosenId].takeIf { event.chosenType == SearchItemType.ARTIST }
+            if (winner == null) event else event.copy(chosenId = winner)
+        }
+    }
 }
 
 class RoomPlaylistAdds(

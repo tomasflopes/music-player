@@ -7,6 +7,7 @@ import dev.tomasflopes.musicplayer.core.model.ports.MusicRoot
 import dev.tomasflopes.musicplayer.core.model.ports.ScanPhase
 import dev.tomasflopes.musicplayer.core.model.ports.ScanProgress
 import dev.tomasflopes.musicplayer.core.search.ArtistNameIndex
+import dev.tomasflopes.musicplayer.core.search.ArtistSpellings
 import dev.tomasflopes.musicplayer.core.search.FeaturedArtistParser
 import dev.tomasflopes.musicplayer.core.tags.TagReader
 import dev.tomasflopes.musicplayer.core.tags.TagSource
@@ -78,9 +79,22 @@ class LibraryScanner(
             plan.revive.forEach { (id, _) -> db.songScanDao().setInLibrary(id.value, true) }
             plan.retire.forEach { db.songScanDao().setInLibrary(it.value, false) }
             writes.foldersFor(plan.move.map { it.second } + plan.revive.map { it.second })
+            mergeArtistSpellings()
             writeFeaturedArtists()
         }
         onProgress(ScanProgress(ScanPhase.DONE, found.size, found.size))
+    }
+
+    /** One artist per [artistKey][dev.tomasflopes.musicplayer.core.search.artistKey] (ADR 0165). */
+    private suspend fun mergeArtistSpellings() {
+        val dao = db.artistDao()
+        ArtistSpellings.merges(dao.allWithSongCount()).forEach { (from, to) ->
+            dao.moveSongs(from, to)
+            dao.moveMixSeeds(from, to)
+            dao.dropMixSeeds(from)
+            dao.moveImageChoice(from, to)
+            dao.dropImageChoice(from)
+        }
     }
 
     /** Recomputes song_feature from the current titles and known main artists (ADR 0007, §7.11). */
