@@ -1,7 +1,7 @@
 package dev.tomasflopes.musicplayer.refill
 
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
-import dev.tomasflopes.musicplayer.core.model.ports.PlayedSongSource
+import dev.tomasflopes.musicplayer.core.model.ports.HeardSongSource
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
@@ -23,7 +23,7 @@ import kotlin.random.Random
 class DiscoverRefillSource(
     private val settings: SettingsRepository,
     private val library: RefillLibrary,
-    private val played: PlayedSongSource,
+    private val heard: HeardSongSource,
     private val board: ScoreBoard,
     private val vectors: SoundVectorSource,
     private val refill: DiscoverRefill,
@@ -41,7 +41,7 @@ class DiscoverRefillSource(
             val input =
                 DiscoverInput(
                     library = songs,
-                    played = played.observePlayedIds().first(),
+                    heard = heard.observeHeardIds().first(),
                     artistScores = board.observeArtistRanked().first().associate { it.artistId to it.score },
                     songScores = board.observeRanked().first(),
                     space = vectors.space(),

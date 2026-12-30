@@ -47,7 +47,7 @@ class DuplicateKeyTest {
     fun `a copy of a played song is not a candidate`() {
         val library = listOf(copy(1, "Dillaz", "Copo"), copy(2, "Dillaz", "Copo"), copy(3, "Valete", "Fim"))
 
-        val candidates = library.neverPlayed(setOf(SongId(2)))
+        val candidates = library.unheard(setOf(SongId(2)))
 
         assertEquals(listOf(3L), candidates.map { it.id.value })
     }
@@ -56,7 +56,7 @@ class DuplicateKeyTest {
     fun `only the copy with the lowest song id is a candidate`() {
         val library = listOf(copy(9, "Dillaz", "Copo"), copy(4, "Dillaz", "Copo"), copy(7, "Dillaz", "Copo"))
 
-        assertEquals(listOf(4L), library.neverPlayed(emptySet()).map { it.id.value })
+        assertEquals(listOf(4L), library.unheard(emptySet()).map { it.id.value })
     }
 
     @Test
@@ -65,7 +65,7 @@ class DuplicateKeyTest {
         val retiredCopy = copy(1, "Dillaz", "Copo")
 
         // The played id (1) is not in the library list; only library songs can name a key, so the copy stays.
-        assertEquals(listOf(2L), library.neverPlayed(setOf(retiredCopy.id)).map { it.id.value })
+        assertEquals(listOf(2L), library.unheard(setOf(retiredCopy.id)).map { it.id.value })
     }
 
     @Test

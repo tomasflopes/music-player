@@ -8,12 +8,9 @@ import dev.tomasflopes.musicplayer.core.model.log.EndedBy
 import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.log.StartedBy
-import dev.tomasflopes.musicplayer.core.model.ports.PlayedSinceSource
 import dev.tomasflopes.musicplayer.core.model.ports.PlaylistAddSource
 import dev.tomasflopes.musicplayer.core.model.ports.SearchEventSource
 import dev.tomasflopes.musicplayer.core.taste.score.FakePlayEventSource
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -29,18 +26,6 @@ class RewindProviderTest : DynamicListProviderContract() {
     private val day = 86_400_000L
     private val now = 1_000 * day
     private val cutoff = now - 60 * day
-
-    private class FakePlayedSince(
-        initial: Set<Long> = emptySet(),
-    ) : PlayedSinceSource {
-        val ids = MutableStateFlow(initial.mapTo(HashSet()) { SongId(it) }.toSet())
-        val requestedSince = mutableListOf<Long>()
-
-        override fun observePlayedIdsSince(sinceEpochMs: Long): Flow<Set<SongId>> {
-            requestedSince += sinceEpochMs
-            return ids
-        }
-    }
 
     private fun soloists(count: Int): List<Song> =
         (1..count).map { song(it.toLong(), 0).copy(artistId = ArtistId(it.toLong())) }
@@ -62,13 +47,11 @@ class RewindProviderTest : DynamicListProviderContract() {
     private fun providerOf(
         library: List<Song> = soloists(5),
         plays: List<PlayEvent> = listOf(lovedThen(1)),
-        lately: FakePlayedSince = FakePlayedSince(),
         events: FakePlayEventSource = FakePlayEventSource(plays),
         seed: Long = 1,
     ) = RewindProvider(
         FakeSongReader(library),
         RewindLogs(
-            lately,
             events,
             PlaylistAddSource { flowOf(emptyList()) },
             SearchEventSource { flowOf(emptyList()) },
@@ -101,35 +84,80 @@ class RewindProviderTest : DynamicListProviderContract() {
             assertEquals(listOf(1L), providerOf(plays = plays).ids())
         }
 
-    @Test
-    fun `a song with a play in the quiet window is not listed`() =
-        runTest {
-            val provider = providerOf(plays = listOf(lovedThen(1), lovedThen(2)), lately = FakePlayedSince(setOf(2)))
+    private fun skip(
+        song: Long,
+        at: Long,
+    ) = lovedThen(song).copy(
+        startedAtEpochMs = at,
+        listenedMs = 2_000,
+        endedBy = EndedBy.SKIPPED,
+        startedBy = StartedBy.NAV,
+    )
 
-            assertEquals(listOf(1L), provider.ids())
+    @Test
+    fun `a song heard in the quiet window is not listed`() =
+        runTest {
+            val heard = lovedThen(2).copy(startedAtEpochMs = cutoff + day)
+
+            assertEquals(listOf(1L), providerOf(plays = listOf(lovedThen(1), lovedThen(2), heard)).ids())
         }
 
     @Test
-    fun `a song leaves the list as soon as it is played`() =
+    fun `a song leaves the list as soon as it is heard`() =
         runTest {
-            val lately = FakePlayedSince()
-            val provider = providerOf(plays = (1L..5L).map { lovedThen(it) }, lately = lately)
+            val events = FakePlayEventSource((1L..5L).map { lovedThen(it) })
+            val provider = providerOf(events = events)
             val first = provider.ids()
 
-            lately.ids.value = setOf(SongId(first.first()))
+            events.append(lovedThen(first.first()).copy(startedAtEpochMs = cutoff + day))
 
             assertEquals(first.drop(1), provider.ids())
         }
 
     @Test
-    fun `the quiet window and the log horizon come from now`() =
+    fun `one accidental skip in the quiet window keeps the song in`() =
         runTest {
-            val lately = FakePlayedSince()
+            val plays = listOf(lovedThen(1), skip(1, cutoff + day))
+
+            assertEquals(listOf(1L), providerOf(plays = plays).ids())
+        }
+
+    @Test
+    fun `two separate skips in the quiet window take the song out`() =
+        runTest {
+            val plays = listOf(lovedThen(1), skip(1, cutoff + day), skip(1, cutoff + 2 * day))
+
+            assertEquals(emptyList<Long>(), providerOf(plays = plays).ids())
+        }
+
+    @Test
+    fun `a burst that straddles the cutoff does not count`() =
+        runTest {
+            // Four quick skips, two on each side of the cutoff. Seen from the cutoff on alone, they would be no burst.
+            val before = listOf(skip(3, cutoff - 4_000), skip(4, cutoff - 2_000))
+            val burst = before + skip(1, cutoff) + skip(2, cutoff + 2_000)
+            val later = skip(2, cutoff + day)
+            val loved = listOf(lovedThen(1), lovedThen(2))
+            val plays = loved + burst + later
+
+            assertEquals(listOf(1L, 2L), providerOf(plays = plays).ids().sorted())
+        }
+
+    @Test
+    fun `a heard play before the cutoff does not take the song out`() =
+        runTest {
+            val plays = listOf(lovedThen(1, days = 30), lovedThen(1), skip(1, cutoff + day))
+
+            assertEquals(listOf(1L), providerOf(plays = plays).ids())
+        }
+
+    @Test
+    fun `the log horizon comes from now`() =
+        runTest {
             val events = FakePlayEventSource()
 
-            providerOf(lately = lately, events = events).ids()
+            providerOf(events = events).ids()
 
-            assertEquals(listOf(cutoff), lately.requestedSince)
             assertEquals(listOf(cutoff - 240 * day), events.requestedSince)
         }
 

@@ -3,7 +3,7 @@ package dev.tomasflopes.musicplayer.core.taste.lists
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.lists.DynamicListProvider
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
-import dev.tomasflopes.musicplayer.core.model.ports.PlayedSongSource
+import dev.tomasflopes.musicplayer.core.model.ports.HeardSongSource
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
@@ -15,9 +15,9 @@ import kotlinx.coroutines.flow.flow
 import kotlin.random.Random
 
 /**
- * Songs never played, led by the artists the owner likes and, with [SoundAwareDiscoverPolicy], by songs that sound
- * like the owner's liked songs (design §7.7, ADR 0063, 0071). The work is the [rule]'s; this class feeds it the
- * library, the set of songs the log has heard of, the artist and song scores and the sound space, and re-picks when
+ * Songs not heard yet ([HeardRule]), led by the artists the owner likes and, with [SoundAwareDiscoverPolicy], by
+ * songs that sound like the owner's liked songs (design §7.7, ADR 0063, 0071). The work is the [rule]'s; this class
+ * feeds it the library, the set of heard songs, the artist and song scores and the sound space, and re-picks when
  * any of them changes. The same [seed] gives the same random part each time, so the list does not reshuffle while it
  * is open; a new seed (the next app start) gives a different one.
  *
@@ -26,7 +26,7 @@ import kotlin.random.Random
  */
 class DiscoverProvider(
     private val songs: SongReader,
-    private val played: PlayedSongSource,
+    private val heard: HeardSongSource,
     private val board: ScoreBoard,
     private val rule: DiscoverRule,
     private val seed: Long,
@@ -40,12 +40,12 @@ class DiscoverProvider(
     override fun songs(): Flow<List<Song>> =
         combine(
             songs.observeSongs(),
-            played.observePlayedIds(),
+            heard.observeHeardIds(),
             board.observeArtistRanked(),
             board.observeRanked(),
             space(),
-        ) { library, heard, artists, songScores, space ->
-            val input = DiscoverInput(library, heard, artists.associate { it.artistId to it.score }, songScores, space)
+        ) { library, known, artists, songScores, space ->
+            val input = DiscoverInput(library, known, artists.associate { it.artistId to it.score }, songScores, space)
             rule.pick(input, Random(seed))
         }.distinctUntilChanged()
 

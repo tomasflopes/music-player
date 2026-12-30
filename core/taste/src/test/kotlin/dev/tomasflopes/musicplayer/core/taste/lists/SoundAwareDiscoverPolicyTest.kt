@@ -51,7 +51,7 @@ class SoundAwareDiscoverPolicyTest {
         val input =
             DiscoverInput(
                 library = candidates + likedSongs,
-                played = liked.mapTo(HashSet()) { SongId(it.first) },
+                heard = liked.mapTo(HashSet()) { SongId(it.first) },
                 artistScores = artistScores,
                 songScores = liked.mapIndexed { index, (id, _) -> SongScore(SongId(id), 100.0 - index, 1L) },
                 space = space,

@@ -4,16 +4,20 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import dev.tomasflopes.musicplayer.core.model.ports.PlayedSongSource
+import dev.tomasflopes.musicplayer.core.model.ports.HeardSongSource
+import dev.tomasflopes.musicplayer.core.model.ports.PlayEventSource
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.taste.config.DiscoverConfig
+import dev.tomasflopes.musicplayer.core.taste.config.HeardConfig
+import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverPolicy
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverProvider
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverRule
+import dev.tomasflopes.musicplayer.core.taste.lists.HeardRule
+import dev.tomasflopes.musicplayer.core.taste.lists.HeardSongs
 import dev.tomasflopes.musicplayer.core.taste.lists.SoundAwareDiscoverPolicy
 import dev.tomasflopes.musicplayer.core.taste.score.ScoreBoard
-import dev.tomasflopes.musicplayer.data.repo.RoomPlayHistory
 import java.time.Clock
 import javax.inject.Singleton
 
@@ -21,7 +25,13 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object DiscoverModule {
-    @Provides fun playedSongSource(history: RoomPlayHistory): PlayedSongSource = history
+    /** Shared by Discover and Rewind (ADR 0143); bursts and outcomes follow the scorer's [TasteConfig]. */
+    @Provides fun heardRule(tasteConfig: TasteConfig) = HeardRule(HeardConfig(), tasteConfig)
+
+    @Provides fun heardSongSource(
+        events: PlayEventSource,
+        rule: HeardRule,
+    ): HeardSongSource = HeardSongs(events, rule)
 
     @Provides fun discoverConfig() = DiscoverConfig()
 
@@ -37,10 +47,10 @@ object DiscoverModule {
     @Provides @Singleton
     fun discoverProvider(
         songReader: SongReader,
-        played: PlayedSongSource,
+        heard: HeardSongSource,
         board: ScoreBoard,
         vectors: SoundVectorSource,
         rule: DiscoverRule,
         clock: Clock,
-    ): DiscoverProvider = DiscoverProvider(songReader, played, board, rule, clock.millis(), vectors)
+    ): DiscoverProvider = DiscoverProvider(songReader, heard, board, rule, clock.millis(), vectors)
 }

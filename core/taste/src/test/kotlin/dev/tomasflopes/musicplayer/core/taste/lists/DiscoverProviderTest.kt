@@ -4,13 +4,17 @@ import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.lists.DynamicListProvider
+import dev.tomasflopes.musicplayer.core.model.log.EndedBy
+import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
-import dev.tomasflopes.musicplayer.core.model.ports.PlayedSongSource
+import dev.tomasflopes.musicplayer.core.model.ports.HeardSongSource
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import dev.tomasflopes.musicplayer.core.taste.config.DiscoverConfig
 import dev.tomasflopes.musicplayer.core.taste.score.ArtistScore
+import dev.tomasflopes.musicplayer.core.taste.score.FakePlayEventSource
 import dev.tomasflopes.musicplayer.core.taste.score.SongScore
+import dev.tomasflopes.musicplayer.core.taste.score.completedPlay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -18,14 +22,15 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
+import kotlin.coroutines.EmptyCoroutineContext
 
 class DiscoverProviderTest : DynamicListProviderContract() {
-    private class FakePlayed(
+    private class FakeHeard(
         initial: Set<Long> = emptySet(),
-    ) : PlayedSongSource {
+    ) : HeardSongSource {
         val ids = MutableStateFlow(initial.mapTo(HashSet()) { SongId(it) }.toSet())
 
-        override fun observePlayedIds(): Flow<Set<SongId>> = ids
+        override fun observeHeardIds(): Flow<Set<SongId>> = ids
     }
 
     private fun soloists(count: Int): List<Song> =
@@ -33,12 +38,12 @@ class DiscoverProviderTest : DynamicListProviderContract() {
 
     private fun providerOf(
         library: List<Song> = soloists(5),
-        played: FakePlayed = FakePlayed(),
+        heard: FakeHeard = FakeHeard(),
         artists: List<ArtistScore> = emptyList(),
         seed: Long = 1,
     ) = DiscoverProvider(
         FakeSongReader(library),
-        played,
+        heard,
         FakeScoreBoard(emptyList(), artists),
         DiscoverPolicy(DiscoverConfig()),
         seed,
@@ -59,23 +64,49 @@ class DiscoverProviderTest : DynamicListProviderContract() {
     }
 
     @Test
-    fun `only songs the log has never heard of are listed`() =
+    fun `only songs not heard yet are listed`() =
         runTest {
-            val provider = providerOf(played = FakePlayed(setOf(1, 2)))
+            val provider = providerOf(heard = FakeHeard(setOf(1, 2)))
 
             assertEquals(listOf(3L, 4L, 5L), provider.ids().sorted())
         }
 
     @Test
-    fun `a song leaves the list as soon as it is played`() =
+    fun `a song leaves the list as soon as it is heard`() =
         runTest {
-            val played = FakePlayed()
-            val provider = providerOf(played = played)
+            val heard = FakeHeard()
+            val provider = providerOf(heard = heard)
             val first = provider.ids()
 
-            played.ids.value = setOf(SongId(first.first()))
+            heard.ids.value = setOf(SongId(first.first()))
 
             assertEquals(first.drop(1), provider.ids())
+        }
+
+    private fun skip(
+        song: Long,
+        at: Long,
+    ) = completedPlay(song, at).copy(listenedMs = 2_000, endedBy = EndedBy.SKIPPED)
+
+    private fun providerOverLog(vararg rows: PlayEvent) =
+        DiscoverProvider(
+            FakeSongReader(soloists(3)),
+            HeardSongs(FakePlayEventSource(rows.toList()), HeardRule(), EmptyCoroutineContext),
+            FakeScoreBoard(emptyList()),
+            DiscoverPolicy(DiscoverConfig()),
+            seed = 1,
+        )
+
+    @Test
+    fun `one accidental skip keeps the song in`() =
+        runTest {
+            assertEquals(listOf(1L, 2L, 3L), providerOverLog(skip(1, 1_000)).ids().sorted())
+        }
+
+    @Test
+    fun `two separate skips take the song out`() =
+        runTest {
+            assertEquals(listOf(2L, 3L), providerOverLog(skip(1, 1_000), skip(1, 500_000)).ids().sorted())
         }
 
     @Test
@@ -108,7 +139,7 @@ class DiscoverProviderTest : DynamicListProviderContract() {
             val provider =
                 DiscoverProvider(
                     FakeSongReader(library),
-                    FakePlayed(setOf(900)),
+                    FakeHeard(setOf(900)),
                     FakeScoreBoard(listOf(SongScore(SongId(900), 5.0, 1L))),
                     SoundAwareDiscoverPolicy(DiscoverConfig(explorationShare = 0.0)),
                     seed = 1,
@@ -129,7 +160,7 @@ class DiscoverProviderTest : DynamicListProviderContract() {
         }
 
     private fun providerWith(rule: DiscoverRule) =
-        DiscoverProvider(FakeSongReader(soloists(60)), FakePlayed(), FakeScoreBoard(emptyList()), rule, seed = 9)
+        DiscoverProvider(FakeSongReader(soloists(60)), FakeHeard(), FakeScoreBoard(emptyList()), rule, seed = 9)
 
     @Test
     fun `an empty library gives an empty list`() =

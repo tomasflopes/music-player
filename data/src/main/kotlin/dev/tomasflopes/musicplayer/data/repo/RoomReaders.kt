@@ -22,7 +22,6 @@ import dev.tomasflopes.musicplayer.core.model.ports.PlayEventSource
 import dev.tomasflopes.musicplayer.core.model.ports.PlayHistoryReader
 import dev.tomasflopes.musicplayer.core.model.ports.PlayHistoryWriter
 import dev.tomasflopes.musicplayer.core.model.ports.PlayedSinceSource
-import dev.tomasflopes.musicplayer.core.model.ports.PlayedSongSource
 import dev.tomasflopes.musicplayer.core.model.ports.PlaylistAddSource
 import dev.tomasflopes.musicplayer.core.model.ports.SearchEventSource
 import dev.tomasflopes.musicplayer.core.model.ports.SearchHistoryWriter
@@ -114,7 +113,6 @@ class RoomPlayHistory(
 ) : PlayHistoryWriter,
     PlayHistoryReader,
     PlayEventSource,
-    PlayedSongSource,
     PlayedSinceSource {
     override suspend fun append(event: PlayEvent) = db.playEventDao().insert(PlayEventEntity.from(event))
 
@@ -125,13 +123,6 @@ class RoomPlayHistory(
         db.playEventDao().observeRecent(limit).map { rows -> rows.map { it.toDomain() } }
 
     override fun observeCount(): Flow<Int> = db.playEventDao().observeCount()
-
-    override fun observePlayedIds(): Flow<Set<SongId>> =
-        db
-            .playEventDao()
-            .observePlayedSongIds()
-            .map { ids -> ids.mapTo(HashSet()) { SongId(it) } }
-            .distinctUntilChanged()
 
     override fun observePlayedIdsSince(sinceEpochMs: Long): Flow<Set<SongId>> =
         db

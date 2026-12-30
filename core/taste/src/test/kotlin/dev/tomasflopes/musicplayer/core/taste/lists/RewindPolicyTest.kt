@@ -42,13 +42,11 @@ class RewindPolicyTest {
     private fun pick(
         library: List<Song>,
         plays: List<PlayEvent>,
-        lately: Set<Long> = emptySet(),
         config: RewindConfig = RewindConfig(),
         seed: Int = 1,
     ): List<Song> =
         RewindPolicy(config).pick(
             library,
-            lately.mapTo(HashSet()) { SongId(it) },
             TasteSignals(plays = plays),
             now,
             Random(seed),
@@ -71,15 +69,16 @@ class RewindPolicyTest {
     }
 
     @Test
-    fun `a song with a play since the cutoff is left out whatever it scored`() {
+    fun `a song heard since the cutoff is left out whatever it scored`() {
         val plays = listOf(lovedThen(1), lovedThen(2), play(2, cutoff + day))
 
-        assertEquals(listOf(1L), pick(soloists(3), plays, lately = setOf(2)).ids())
+        assertEquals(listOf(1L), pick(soloists(3), plays).ids())
     }
 
     @Test
     fun `only the score at the cutoff counts, not what came after`() {
-        val afterCutoff = (1..5).map { play(2, cutoff + it * day) }
+        // Picked and stopped at once: worth a score today, but not heard, so only the score keeps song 2 out.
+        val afterCutoff = (1..5).map { play(2, cutoff + it * day).copy(listenedMs = 2_000, endedBy = EndedBy.STOPPED) }
         val plays = listOf(lovedThen(1)) + afterCutoff
 
         assertEquals(listOf(1L), pick(soloists(3), plays).ids())
@@ -187,7 +186,7 @@ class RewindPolicyTest {
         val plays = (1L..30L).map { lovedThen(it) }
         val before = pick(soloists(30), plays)
 
-        val after = pick(soloists(30), plays, lately = setOf(before.first().id.value))
+        val after = pick(soloists(30), plays + play(before.first().id.value, cutoff + day))
 
         assertEquals(before.drop(1), after)
     }

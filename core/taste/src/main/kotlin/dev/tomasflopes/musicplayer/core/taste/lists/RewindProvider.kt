@@ -4,7 +4,6 @@ import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.lists.DynamicListProvider
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.ports.PlayEventSource
-import dev.tomasflopes.musicplayer.core.model.ports.PlayedSinceSource
 import dev.tomasflopes.musicplayer.core.model.ports.PlaylistAddSource
 import dev.tomasflopes.musicplayer.core.model.ports.SearchEventSource
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
@@ -22,14 +21,13 @@ import kotlin.random.Random
 
 /** The read-only views of the logs that [RewindProvider] needs, bundled so the provider stays small. */
 class RewindLogs(
-    val played: PlayedSinceSource,
     val events: PlayEventSource,
     val playlistAdds: PlaylistAddSource,
     val searches: SearchEventSource,
 )
 
 /**
- * Songs loved a while ago and not played since (design §7.7, ADR 0064). The work is [RewindPolicy]'s; this class
+ * Songs loved a while ago and not heard since (design §7.7, ADR 0064). The work is [RewindPolicy]'s; this class
  * feeds it the library and the logs and re-picks when any of them changes. The cutoff is fixed when collection
  * begins (the logs' lower bound is too, as in `OnDemandScoreBoard`), so a list that stays open does not drift;
  * opening it again re-anchors it. The same [seed] gives the same random part, so the list does not reshuffle while
@@ -52,17 +50,15 @@ class RewindProvider(
     override fun songs(): Flow<List<Song>> =
         flow {
             val now = clock.millis()
-            val cutoff = policy.cutoffAt(now)
             val from = policy.logsFrom(now)
             emitAll(
                 combine(
                     songs.observeSongs(),
-                    logs.played.observePlayedIdsSince(cutoff),
                     logs.events.observeSince(from),
                     logs.playlistAdds.observeSince(from),
                     logs.searches.observeSince(from),
-                ) { library, lately, plays, adds, found ->
-                    policy.pick(library, lately, TasteSignals(plays, adds, found), now, Random(seed))
+                ) { library, plays, adds, found ->
+                    policy.pick(library, TasteSignals(plays, adds, found), now, Random(seed))
                 },
             )
         }.flowOn(computeOn).distinctUntilChanged()

@@ -12,14 +12,14 @@ import kotlin.random.Random
  * input.
  *
  * @param library every song in the library.
- * @param played songs that have any log row, of any age or outcome.
+ * @param heard songs the log counts as heard (ADR 0143).
  * @param artistScores global score per main artist; an artist with no entry counts as 0.
  * @param songScores decayed global score per song, best first (what the anchors are chosen from).
  * @param space the sound of every profiled song, or `null` when it is not known.
  */
 class DiscoverInput(
     val library: List<Song>,
-    val played: Set<SongId>,
+    val heard: Set<SongId>,
     val artistScores: Map<ArtistId, Double>,
     val songScores: List<SongScore> = emptyList(),
     val space: SoundSpace? = null,

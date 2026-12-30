@@ -15,7 +15,7 @@ class DiscoverRefill(
     private val config: DiscoverConfig = DiscoverConfig(),
 ) {
     /**
-     * @param input what the Discover list reads; [DiscoverInput.played] is the songs the log has heard of.
+     * @param input what the Discover list reads; [DiscoverInput.heard] is the heard songs.
      * @param queued every song already in the queue, played ones included.
      * @param precedingArtists main artists of the songs that play right before the batch, oldest first.
      */
@@ -28,7 +28,7 @@ class DiscoverRefill(
         val asHeard =
             DiscoverInput(
                 library = input.library,
-                played = input.played + queued.map { it.id },
+                heard = input.heard + queued.map { it.id },
                 artistScores = input.artistScores,
                 songScores = input.songScores,
                 space = input.space,

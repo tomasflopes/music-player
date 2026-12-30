@@ -19,11 +19,7 @@ interface PlayEventDao {
     @Query("SELECT * FROM play_event WHERE started_at >= :since ORDER BY started_at, id")
     fun observeSince(since: Long): Flow<List<PlayEventEntity>>
 
-    /** Every song with at least one row, of any age and outcome (Discover's "never played"). */
-    @Query("SELECT DISTINCT song_id FROM play_event")
-    fun observePlayedSongIds(): Flow<List<Long>>
-
-    /** Every song with a row that started at or after [since], of any outcome (Rewind's "played lately"). */
+    /** Every song with a row that started at or after [since], of any outcome (radio and mixes' "played recently"). */
     @Query("SELECT DISTINCT song_id FROM play_event WHERE started_at >= :since")
     fun observePlayedSongIdsSince(since: Long): Flow<List<Long>>
 

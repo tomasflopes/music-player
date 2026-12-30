@@ -8,8 +8,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import dev.tomasflopes.musicplayer.core.model.mixes.MixReader
+import dev.tomasflopes.musicplayer.core.model.ports.HeardSongSource
 import dev.tomasflopes.musicplayer.core.model.ports.PlayedSinceSource
-import dev.tomasflopes.musicplayer.core.model.ports.PlayedSongSource
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
@@ -91,13 +91,13 @@ object RefillModule {
     fun discoverRefillSource(
         settings: SettingsRepository,
         library: RefillLibrary,
-        played: PlayedSongSource,
+        heard: HeardSongSource,
         board: ScoreBoard,
         vectors: SoundVectorSource,
         rule: DiscoverRule,
         config: DiscoverConfig,
     ): RefillSource =
-        DiscoverRefillSource(settings, library, played, board, vectors, DiscoverRefill(rule, config), config)
+        DiscoverRefillSource(settings, library, heard, board, vectors, DiscoverRefill(rule, config), config)
 
     @Provides @Singleton
     fun queueRefiller(

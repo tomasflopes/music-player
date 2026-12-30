@@ -25,27 +25,27 @@ import kotlin.random.Random
 class DiscoverPolicy(
     private val config: DiscoverConfig = DiscoverConfig(),
 ) : DiscoverRule {
-    /** The [DiscoverRule] form (ADR 0071): this policy reads only the library, the played set and artist scores. */
+    /** The [DiscoverRule] form (ADR 0071): this policy reads only the library, the heard set and artist scores. */
     override fun pick(
         input: DiscoverInput,
         random: Random,
-    ): List<Song> = pick(input.library, input.played, input.artistScores, random)
+    ): List<Song> = pick(input.library, input.heard, input.artistScores, random)
 
     /**
      * @param library every song in the library.
-     * @param played songs that have any log row, of any age or outcome.
+     * @param heard songs the log counts as heard (ADR 0143).
      * @param artistScores global score per main artist; an artist with no entry counts as 0.
      */
     fun pick(
         library: List<Song>,
-        played: Set<SongId>,
+        heard: Set<SongId>,
         artistScores: Map<ArtistId, Double>,
         random: Random,
     ): List<Song> {
         val salt = random.nextLong()
         val ranked =
             library
-                .neverPlayed(played)
+                .unheard(heard)
                 .map { Ranked(it, rank(it, artistScores, salt)) }
                 .sortedWith(compareByDescending<Ranked> { it.rank }.thenBy { it.song.id.value })
         val best = ranked.map { it.song }.cappedPerArtist(config.maxPerArtist, config.size)

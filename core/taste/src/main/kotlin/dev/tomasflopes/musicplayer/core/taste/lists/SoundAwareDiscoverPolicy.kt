@@ -60,7 +60,7 @@ class SoundAwareDiscoverPolicy(
     ): List<Song> {
         val salt = random.nextLong()
         val scored =
-            input.library.neverPlayed(input.played).map { song ->
+            input.library.unheard(input.heard).map { song ->
                 val row = space.indexOf(song.id.value)
                 val key = if (row >= 0) ranking.keyOf(row) else null
                 Scored(song, key, rank(song, key, input.artistScores, salt))

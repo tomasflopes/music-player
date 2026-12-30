@@ -107,26 +107,20 @@ class PlayEventDaoTest {
             )
         }
 
+    /** Radio and mixes don't repeat a song too soon: there any row counts, unlike the heard rule (ADR 0143). */
     @Test
-    fun playedSongIdsHaveEachSongOnceWhateverTheOutcome() =
+    fun oneShortSkippedRowCountsAsPlayedRecently() =
         runTest {
-            listOf(
-                EndedBy.COMPLETED to 1L,
-                EndedBy.SKIPPED to 1L,
-                EndedBy.SKIPPED to 2L,
-            ).forEachIndexed { index, (endedBy, id) ->
-                val at = index.toLong()
-                val event = PlayEvent(SongId(id), at, 0, 1, endedBy, PlaySource.DISCOVER, StartedBy.AUTO, false)
-                db.playEventDao().insert(PlayEventEntity.from(event))
-            }
+            val event =
+                PlayEvent(SongId(1), 10, 2_000, 200_000, EndedBy.SKIPPED, PlaySource.RADIO, StartedBy.NAV, false)
+            db.playEventDao().insert(PlayEventEntity.from(event))
 
             assertEquals(
-                setOf(1L, 2L),
+                listOf(1L),
                 db
                     .playEventDao()
-                    .observePlayedSongIds()
-                    .first()
-                    .toSet(),
+                    .observePlayedSongIdsSince(10)
+                    .first(),
             )
         }
 

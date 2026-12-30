@@ -5,9 +5,8 @@ import dev.tomasflopes.musicplayer.core.model.log.EndedBy
 import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.log.StartedBy
+import dev.tomasflopes.musicplayer.core.model.ports.HeardSongSource
 import dev.tomasflopes.musicplayer.core.model.ports.PlayEventSource
-import dev.tomasflopes.musicplayer.core.model.ports.PlayedSinceSource
-import dev.tomasflopes.musicplayer.core.model.ports.PlayedSongSource
 import dev.tomasflopes.musicplayer.core.model.ports.PlaylistAddSource
 import dev.tomasflopes.musicplayer.core.model.ports.SearchEventSource
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverPolicy
@@ -100,7 +99,7 @@ class DynamicListsViewModelTest {
             val top100 = FakeDynamicListProvider(id = "top_100", order = 10, title = "Top 100")
             val library = FakeSongReader(songs = listOf(testSong(1, artistId = 1), testSong(2, artistId = 2)))
             val discover =
-                DiscoverProvider(library, PlayedSongSource { flowOf(setOf(SongId(1))) }, NoScores, DiscoverPolicy(), 1)
+                DiscoverProvider(library, HeardSongSource { flowOf(setOf(SongId(1))) }, NoScores, DiscoverPolicy(), 1)
 
             val cards = subscribed(DynamicListsViewModel(setOf(discover, top100, recentlyAdded)).cards)
 
@@ -134,7 +133,6 @@ class DynamicListsViewModelTest {
                 RewindProvider(
                     library,
                     RewindLogs(
-                        PlayedSinceSource { flowOf(emptySet()) },
                         log,
                         PlaylistAddSource { flowOf(emptyList()) },
                         SearchEventSource { flowOf(emptyList()) },

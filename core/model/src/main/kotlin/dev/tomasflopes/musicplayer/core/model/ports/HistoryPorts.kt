@@ -28,13 +28,16 @@ interface PlayEventSource {
     fun observeSince(sinceEpochMs: Long): Flow<List<PlayEvent>>
 }
 
-/** Which songs the listening log has ever heard of, for lists that want songs never played (Discover). */
-fun interface PlayedSongSource {
-    /** Every song with at least one `play_event` row, of any age and any outcome. Emits again when the set changes. */
-    fun observePlayedIds(): Flow<Set<SongId>>
+/** Which songs the owner has heard, for lists that want songs not heard yet (Discover). */
+fun interface HeardSongSource {
+    /**
+     * Every song the listening log counts as heard (ADR 0143), from rows of any age. A short accidental play is not
+     * enough. Emits again when the set changes.
+     */
+    fun observeHeardIds(): Flow<Set<SongId>>
 }
 
-/** Which songs the listening log has heard since a moment, for lists that want songs not played lately (Rewind). */
+/** Which songs have a log row since a moment, for radio and mixes, which don't repeat a song too soon. */
 fun interface PlayedSinceSource {
     /**
      * Every song with at least one `play_event` row that started at or after [sinceEpochMs], of any outcome.

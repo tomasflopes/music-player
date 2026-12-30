@@ -11,6 +11,7 @@ import dev.tomasflopes.musicplayer.core.model.ports.SearchEventSource
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.taste.config.RewindConfig
 import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
+import dev.tomasflopes.musicplayer.core.taste.lists.HeardRule
 import dev.tomasflopes.musicplayer.core.taste.lists.RewindLogs
 import dev.tomasflopes.musicplayer.core.taste.lists.RewindPolicy
 import dev.tomasflopes.musicplayer.core.taste.lists.RewindProvider
@@ -23,6 +24,7 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object RewindModule {
+    /** Radio and mixes read this; Rewind itself goes by [HeardRule]. */
     @Provides fun playedSinceSource(history: RoomPlayHistory): PlayedSinceSource = history
 
     /**
@@ -32,17 +34,17 @@ object RewindModule {
     @Provides @Singleton
     fun rewindProvider(
         songReader: SongReader,
-        played: PlayedSinceSource,
         events: PlayEventSource,
         playlistAdds: PlaylistAddSource,
         searches: SearchEventSource,
         tasteConfig: TasteConfig,
+        heardRule: HeardRule,
         clock: Clock,
     ): RewindProvider =
         RewindProvider(
             songReader,
-            RewindLogs(played, events, playlistAdds, searches),
-            RewindPolicy(RewindConfig(), PastScorer(tasteConfig)),
+            RewindLogs(events, playlistAdds, searches),
+            RewindPolicy(RewindConfig(), PastScorer(tasteConfig), heardRule),
             clock,
             clock.millis(),
         )

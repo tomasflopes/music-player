@@ -20,14 +20,14 @@ class DiscoverRefillTest {
     @Test
     fun `queued songs count as heard, so the batch is the next unheard ones`() {
         var seen: DiscoverInput? = null
-        val rule = DiscoverRule { input, _ -> input.library.filter { it.id !in input.played }.also { seen = input } }
+        val rule = DiscoverRule { input, _ -> input.library.filter { it.id !in input.heard }.also { seen = input } }
         val heard = setOf(SongId(1))
 
         val input = DiscoverInput(library, heard, emptyMap())
 
         val batch = DiscoverRefill(rule).batch(input, library.subList(1, 5), emptyList(), Random(1))
 
-        assertEquals(heard + (2L..5L).map(::SongId), seen?.played)
+        assertEquals(heard + (2L..5L).map(::SongId), seen?.heard)
         assertEquals(25, batch.size)
         assertTrue(batch.none { it.id.value in 1L..5L })
     }

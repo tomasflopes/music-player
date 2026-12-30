@@ -1,13 +1,19 @@
 package dev.tomasflopes.musicplayer.refill
 
 import dev.tomasflopes.musicplayer.core.model.SongId
+import dev.tomasflopes.musicplayer.core.model.log.EndedBy
+import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
-import dev.tomasflopes.musicplayer.core.model.ports.PlayedSongSource
+import dev.tomasflopes.musicplayer.core.model.log.StartedBy
+import dev.tomasflopes.musicplayer.core.model.ports.HeardSongSource
+import dev.tomasflopes.musicplayer.core.model.ports.PlayEventSource
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.taste.config.DiscoverConfig
 import dev.tomasflopes.musicplayer.core.taste.config.ShuffleRefillConfig
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverPolicy
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverRefill
+import dev.tomasflopes.musicplayer.core.taste.lists.HeardRule
+import dev.tomasflopes.musicplayer.core.taste.lists.HeardSongs
 import dev.tomasflopes.musicplayer.core.taste.lists.TasteShufflePolicy
 import dev.tomasflopes.musicplayer.core.taste.score.ArtistScore
 import dev.tomasflopes.musicplayer.core.taste.score.ScoreBoard
@@ -34,12 +40,15 @@ class ShuffleAndDiscoverRefillSourceTest {
     private val shuffle =
         ShuffleRefillSource(settings, refillLibrary(), NoScores, TasteShufflePolicy(shuffleConfig), shuffleConfig)
 
-    private fun discover(heard: Set<Long> = emptySet()): DiscoverRefillSource {
+    private fun discover(heard: Set<Long> = emptySet()) =
+        discover(HeardSongSource { flowOf(heard.mapTo(HashSet(), ::SongId)) })
+
+    private fun discover(heard: HeardSongSource): DiscoverRefillSource {
         val config = DiscoverConfig()
         return DiscoverRefillSource(
             settings,
             refillLibrary(),
-            PlayedSongSource { flowOf(heard.mapTo(HashSet(), ::SongId)) },
+            heard,
             NoScores,
             FixedVectors(spaceOf()),
             DiscoverRefill(DiscoverPolicy(config), config),
@@ -84,6 +93,32 @@ class ShuffleAndDiscoverRefillSourceTest {
             assertEquals(25, batch.songs.size)
             assertTrue(batch.songs.all { it.id.value > 12 })
             assertEquals(PlaySource.DISCOVER, batch.source)
+        }
+
+    private fun skip(at: Long) =
+        PlayEvent(SongId(60), at, 2_000, 200_000, EndedBy.SKIPPED, PlaySource.ALBUM, StartedBy.NAV, false)
+
+    /** A Discover refill over a real log, with every song but 60 queued, so 60 is the only possible pick. */
+    private suspend fun batchAfter(vararg rows: PlayEvent): List<Long> {
+        val log =
+            object : PlayEventSource {
+                override fun observeSince(sinceEpochMs: Long) = flowOf(rows.toList())
+            }
+        val queued = refs(*(1L..59L).toList().toLongArray())
+        val source = discover(HeardSongs(log, HeardRule()))
+        return source.batch(signal(RefillSeed.Discover, queued)).songs.map { it.id.value }
+    }
+
+    @Test
+    fun `one accidental skip keeps the song in a Discover refill`() =
+        runTest {
+            assertEquals(listOf(60L), batchAfter(skip(1_000)))
+        }
+
+    @Test
+    fun `two separate skips take the song out of a Discover refill`() =
+        runTest {
+            assertEquals(emptyList<Long>(), batchAfter(skip(1_000), skip(500_000)))
         }
 
     @Test
