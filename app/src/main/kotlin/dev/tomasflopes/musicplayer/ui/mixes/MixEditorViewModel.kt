@@ -47,6 +47,8 @@ data class MixEditorState(
     val songs: List<Song> = emptyList(),
     val artists: List<Artist> = emptyList(),
     val message: String? = null,
+    /** Whether saving still needs more songs or artists, so the screen says how many. */
+    val needsMore: Boolean = true,
 )
 
 /**
@@ -109,6 +111,7 @@ class MixEditorViewModel
                     songs = foundSongs,
                     artists = foundArtists,
                     message = now.message,
+                    needsMore = now.seeds.size < minimumSeeds(),
                 )
             }.stateIn(viewModelScope, WhileSubscribed, MixEditorState())
 
@@ -147,7 +150,7 @@ class MixEditorViewModel
                 when {
                     seed in now.seeds -> now.copy(seeds = now.seeds - seed, message = null)
                     now.seeds.size >= MixLimits.MAX_SEEDS ->
-                        now.copy(message = "A mix holds at most ${MixLimits.MAX_SEEDS} seeds")
+                        now.copy(message = "A mix holds at most ${MixLimits.MAX_SEEDS} songs and artists")
                     else -> now.copy(seeds = now.seeds + seed, message = null)
                 }
             }
@@ -164,8 +167,7 @@ class MixEditorViewModel
                         CreateMix.Result.InvalidSeeds -> INVALID_SEEDS
                     }
                 } else {
-                    val min = minOf(MixLimits.CREATE_MIN_SEEDS, maxOf(originalSeedCount, MixLimits.MIN_SEEDS))
-                    when (updateMix(id, now.name, now.seeds, min)) {
+                    when (updateMix(id, now.name, now.seeds, minimumSeeds())) {
                         UpdateMix.Result.UPDATED -> null
                         UpdateMix.Result.INVALID_NAME -> NAME_MISSING
                         UpdateMix.Result.INVALID_SEEDS -> INVALID_SEEDS
@@ -174,6 +176,14 @@ class MixEditorViewModel
             draft.update { it.copy(message = failure) }
             return failure == null
         }
+
+        /** A new mix needs the usual minimum; a stored one that has fewer may be saved with as many as it had. */
+        private fun minimumSeeds(): Int =
+            if (mixId == null) {
+                MixLimits.CREATE_MIN_SEEDS
+            } else {
+                minOf(MixLimits.CREATE_MIN_SEEDS, maxOf(originalSeedCount, MixLimits.MIN_SEEDS))
+            }
 
         suspend fun delete() {
             mixId?.let { deleteMix(it) }

@@ -118,6 +118,17 @@ class MixEditorViewModelTest {
         }
 
     @Test
+    fun `it asks for more only while there are fewer than three`() =
+        runTest {
+            val viewModel = viewModel(routeWith(1, 2))
+            assertEquals(true, viewModel.shown().needsMore)
+
+            viewModel.toggle(MixSeed(MixSeedKind.ARTIST, 1))
+
+            assertEquals(false, viewModel.state.first { it.seeds.size == 3 }.needsMore)
+        }
+
+    @Test
     fun `what was typed and picked comes back after the process died, over the route's songs`() =
         runTest {
             val handle = routeWith(1, 2)

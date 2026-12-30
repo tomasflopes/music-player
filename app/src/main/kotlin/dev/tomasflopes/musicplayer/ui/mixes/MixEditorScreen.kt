@@ -150,20 +150,30 @@ private fun ColumnScope.MixForm(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.s),
             )
         }
-        item(key = "count") {
-            Text(
-                text =
-                    "Seeds: ${state.seeds.size} of ${MixLimits.MAX_SEEDS} " +
-                        "(pick at least ${MixLimits.CREATE_MIN_SEEDS})",
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(horizontal = Spacing.s, vertical = Spacing.xxs),
-            )
-        }
+        item(key = "count") { SeedCount(state) }
         item(key = "seeds") { SelectedSeeds(state, viewModel) }
         item(key = "search") {
             SearchField(state.query, viewModel::onQueryChange, placeholder = "Search songs and artists to add")
         }
         searchResults(state, picked, viewModel)
+    }
+}
+
+/** How many songs and artists are picked, and the least to pick while there are fewer. */
+@Composable
+private fun SeedCount(state: MixEditorState) {
+    Column(Modifier.padding(horizontal = Spacing.s, vertical = Spacing.xxs)) {
+        Text(
+            "Songs and artists: ${state.seeds.size} of ${MixLimits.MAX_SEEDS}",
+            style = MaterialTheme.typography.labelLarge,
+        )
+        if (state.needsMore) {
+            Text(
+                "Pick at least ${MixLimits.CREATE_MIN_SEEDS}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
