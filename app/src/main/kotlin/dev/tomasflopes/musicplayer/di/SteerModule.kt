@@ -1,10 +1,12 @@
 package dev.tomasflopes.musicplayer.di
 
+import android.util.Log
 import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dev.tomasflopes.musicplayer.core.model.mixes.MixReader
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.undo.UndoSlot
 import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
@@ -33,5 +35,17 @@ object SteerModule {
         config: SteerConfig,
         radio: RadioConfig,
         mix: MixConfig,
-    ) = SteerQueue(playback, vectors, { sources.get() }, undo, messages, SteerPolicy(config), config, radio, mix)
+        mixes: MixReader,
+    ) = SteerQueue(
+        playback,
+        vectors,
+        { sources.get() },
+        undo,
+        messages,
+        SteerPolicy(config),
+        config,
+        radio,
+        mix,
+        mixes,
+    ) { Log.w("SteerQueue", "steering failed", it) }
 }

@@ -1,6 +1,7 @@
 package dev.tomasflopes.musicplayer.playback
 
 import dev.tomasflopes.musicplayer.core.model.ArtistId
+import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.SongRef
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.queue.Steering
@@ -16,6 +17,7 @@ import dev.tomasflopes.musicplayer.core.model.queue.Steering
  * @property lastArtists main artists of the last entries of the queue, oldest first, for the artist gap.
  * @property epoch counts queue replacements, restores and steering swaps; a batch built for another epoch is dropped.
  * @property steering the level the batch aims at, or null for a queue that was not steered.
+ * @property current the current song when the signal was read for a steering tap; null in the published one.
  */
 data class RefillSignal(
     val seed: RefillSeed,
@@ -24,4 +26,5 @@ data class RefillSignal(
     val lastArtists: List<ArtistId>,
     val epoch: Int,
     val steering: Steering? = null,
+    val current: SongId? = null,
 )

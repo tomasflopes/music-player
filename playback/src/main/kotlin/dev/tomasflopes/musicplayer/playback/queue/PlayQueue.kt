@@ -196,6 +196,7 @@ class PlayQueue(
             lastArtists = kept.takeLast(LAST_ARTISTS).map { it.ref.mainArtistId },
             epoch = epoch,
             steering = steering,
+            current = playing.ref.songId,
         )
     }
 

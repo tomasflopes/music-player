@@ -5,14 +5,17 @@ import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.queue.Steering
 import dev.tomasflopes.musicplayer.core.taste.steer.SteerAction
 import dev.tomasflopes.musicplayer.radio.StartRadio
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -97,9 +100,7 @@ class SteerQueueTest {
         runTest {
             val noLevels = SteerFixture(level = null)
             val noProfile = SteerFixture()
-            noProfile.playback.playbackState.value =
-                noProfile.playback.playbackState.value
-                    .copy(current = noProfile.songs(99L..99L).single())
+            noProfile.playback.steerable = noProfile.signal.copy(current = SongId(99))
 
             noLevels.steerQueue(SteerAction.CALMER)
             noProfile.steerQueue(SteerAction.MORE_LIKE_THIS)
@@ -153,6 +154,73 @@ class SteerQueueTest {
 
             harder.assertNothingChanged("Not enough harder songs left")
             alike.assertNothingChanged("Not enough songs like this left")
+        }
+
+    @Test
+    fun `a seed song or mix that is gone or has no profile gives way to the current song`() =
+        runTest {
+            val song = SteerFixture()
+            song.playback.steerable = song.signal.copy(seed = RefillSeed.Song(99))
+            val mix = SteerFixture()
+            mix.playback.steerable = mix.signal.copy(seed = RefillSeed.Mix(7))
+
+            song.steerQueue(SteerAction.CALMER)
+            mix.steerQueue(SteerAction.CALMER)
+
+            assertEquals(
+                RefillSeed.Song(1),
+                song.playback.steered
+                    .single()
+                    .seed,
+            )
+            assertEquals(
+                RefillSeed.Song(1),
+                mix.playback.steered
+                    .single()
+                    .seed,
+            )
+        }
+
+    @Test
+    fun `the current song is the one the signal was read with`() =
+        runTest {
+            val f = SteerFixture(level = 0.3f)
+            f.playback.playbackState.value =
+                f.playback.playbackState.value
+                    .copy(current = f.songs(12L..12L).single())
+
+            f.steerQueue(SteerAction.MORE_LIKE_THIS)
+
+            assertEquals(
+                RefillSeed.Song(1),
+                f.playback.steered
+                    .single()
+                    .seed,
+            )
+        }
+
+    @Test
+    fun `a batch that fails changes nothing and says so`() =
+        runTest {
+            val f = SteerFixture()
+            f.failure = IllegalStateException("disk")
+
+            f.steerQueue(SteerAction.CALMER)
+
+            f.assertNothingChanged(SteerQueue.FAILED)
+            assertEquals(listOf(f.failure), f.failures)
+        }
+
+    @Test
+    fun `a cancelled tap stays cancelled and shows nothing`() =
+        runTest {
+            val f = SteerFixture()
+            f.failure = CancellationException()
+
+            assertThrows(CancellationException::class.java) { runBlocking { f.steerQueue(SteerAction.CALMER) } }
+
+            assertTrue(f.shown.isEmpty())
+            assertTrue(f.failures.isEmpty())
         }
 
     @Test

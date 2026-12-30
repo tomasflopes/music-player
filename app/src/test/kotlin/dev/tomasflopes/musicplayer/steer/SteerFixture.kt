@@ -1,7 +1,10 @@
 package dev.tomasflopes.musicplayer.steer
 
 import dev.tomasflopes.musicplayer.core.model.Song
+import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
+import dev.tomasflopes.musicplayer.core.model.mixes.Mix
+import dev.tomasflopes.musicplayer.core.model.mixes.MixId
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
@@ -15,6 +18,7 @@ import dev.tomasflopes.musicplayer.fakes.testSong
 import dev.tomasflopes.musicplayer.playback.PlaybackState
 import dev.tomasflopes.musicplayer.playback.RefillSignal
 import dev.tomasflopes.musicplayer.radio.ShortMessages
+import dev.tomasflopes.musicplayer.refill.FakeMixReader
 import dev.tomasflopes.musicplayer.refill.RefillBatch
 import dev.tomasflopes.musicplayer.refill.RefillSource
 
@@ -30,7 +34,12 @@ internal class SteerFixture(
     /** Songs 2..11 are calm (0.3), 12..21 hard (0.7). */
     var batch: List<Song> = songs(2L..11L)
 
-    val signal = RefillSignal(RefillSeed.Song(9), 0, emptyList(), emptyList(), epoch = 4)
+    val signal = RefillSignal(RefillSeed.Song(9), 0, emptyList(), emptyList(), epoch = 4, current = SongId(1))
+
+    /** What the source fails with instead of answering. */
+    var failure: Exception? = null
+    val failures = mutableListOf<Exception>()
+    val mixes = FakeMixReader(Mix(MixId(2), "Run", emptyList(), 1, 1))
 
     private val source =
         object : RefillSource {
@@ -42,6 +51,7 @@ internal class SteerFixture(
 
             override suspend fun batch(signal: RefillSignal): RefillBatch {
                 asked += signal
+                failure?.let { throw it }
                 return RefillBatch(batch, PlaySource.RADIO)
             }
         }
@@ -81,6 +91,8 @@ internal class SteerFixture(
             SteerConfig(),
             RadioConfig(),
             MixConfig(),
+            mixes,
+            { failures += it },
         )
 
     init {

@@ -2,6 +2,8 @@ package dev.tomasflopes.musicplayer.steer
 
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
+import dev.tomasflopes.musicplayer.core.model.mixes.MixId
+import dev.tomasflopes.musicplayer.core.model.mixes.MixReader
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.queue.Steering
@@ -20,6 +22,7 @@ import dev.tomasflopes.musicplayer.radio.ShortMessages
 import dev.tomasflopes.musicplayer.radio.StartRadio
 import dev.tomasflopes.musicplayer.refill.RefillBatch
 import dev.tomasflopes.musicplayer.refill.RefillSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -39,13 +42,22 @@ class SteerQueue(
     private val config: SteerConfig,
     private val radio: RadioConfig,
     private val mix: MixConfig,
+    private val mixes: MixReader,
+    private val onFailure: (Exception) -> Unit,
 ) {
     suspend operator fun invoke(action: SteerAction) {
-        val signal = playback.steerSignal()
-        val current =
-            playback.state.value.current
-                ?.id
-        if (signal != null && current != null) swap(action, signal, current)?.let(messages::show)
+        val signal = playback.steerSignal() ?: return
+        val current = signal.current ?: return
+        try {
+            swap(action, signal, current)?.let(messages::show)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception,
+        ) {
+            onFailure(e)
+            messages.show(FAILED)
+        }
     }
 
     /** Why nothing changed, or null when the swap was sent. */
@@ -60,7 +72,12 @@ class SteerQueue(
         return when {
             level == null -> StartRadio.NO_PROFILE
             steering == null -> if (action == SteerAction.CALMER) AT_CALMEST else AT_HARDEST
-            else -> send(action, signal.copy(seed = seedFor(action, signal, current), steering = steering), space)
+            else ->
+                send(
+                    action,
+                    signal.copy(seed = seedFor(action, signal, current, space), steering = steering),
+                    space,
+                )
         }
     }
 
@@ -78,17 +95,25 @@ class SteerQueue(
         return null
     }
 
-    /** "More like this" sounds like the current song; a mix stays that mix, with the song as its anchor. */
-    private fun seedFor(
+    /**
+     * "More like this" sounds like the current song; a mix stays that mix, with the song as its anchor. So does every
+     * tap whose seed is gone: a deleted mix, or a song that left the library or has no profile.
+     */
+    private suspend fun seedFor(
         action: SteerAction,
         signal: RefillSignal,
         current: SongId,
-    ): RefillSeed =
-        if (action == SteerAction.MORE_LIKE_THIS && signal.seed !is RefillSeed.Mix) {
-            RefillSeed.Song(current.value)
-        } else {
-            signal.seed
-        }
+        space: SoundSpace,
+    ): RefillSeed {
+        val seed = signal.seed
+        val usable =
+            when (seed) {
+                is RefillSeed.Mix -> mixes.mix(MixId(seed.id)) != null
+                is RefillSeed.Song -> action != SteerAction.MORE_LIKE_THIS && space.indexOf(seed.id) >= 0
+                RefillSeed.Discover, RefillSeed.Shuffle -> action != SteerAction.MORE_LIKE_THIS
+            }
+        return if (usable) seed else RefillSeed.Song(current.value)
+    }
 
     private suspend fun batchFor(signal: RefillSignal): RefillBatch =
         sources().firstOrNull { it.handles(signal.seed) }?.batch(signal) ?: RefillBatch.NONE
@@ -137,5 +162,6 @@ class SteerQueue(
     companion object {
         const val AT_CALMEST = "Already at the calmest"
         const val AT_HARDEST = "Already at the hardest"
+        const val FAILED = "Could not change the songs"
     }
 }
