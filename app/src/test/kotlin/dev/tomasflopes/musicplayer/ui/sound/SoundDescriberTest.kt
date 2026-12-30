@@ -15,13 +15,13 @@ class SoundDescriberTest {
 
     @Test
     fun `a trusted tempo is a whole number of BPM`() {
-        assertEquals(TempoRow("92 BPM", "Tempo, 92 beats per minute."), analysed(bpm = 91.6).tempo)
+        assertEquals(TempoRow("92", "Tempo, 92 beats per minute.", "BPM"), analysed(bpm = 91.6).tempo)
     }
 
     @Test
     fun `a tempo of low confidence reads about`() {
         assertEquals(
-            TempoRow("about 92 BPM", "Tempo, about 92 beats per minute."),
+            TempoRow("about 92", "Tempo, about 92 beats per minute.", "BPM"),
             analysed(confidence = 0.1f).tempo,
         )
     }

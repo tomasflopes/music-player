@@ -17,10 +17,11 @@ sealed interface SoundDetails {
     ) : SoundDetails
 }
 
-/** [spoken] is the whole row as one sentence, for TalkBack. */
+/** [value] is in [unit] when the tempo is known. [spoken] is the whole row as one sentence, for TalkBack. */
 data class TempoRow(
     val value: String,
     val spoken: String,
+    val unit: String? = null,
 )
 
 /** A bar from [low] to [high] with the song at [place], 0 to 1. [spoken] is the whole row as one sentence. */
@@ -57,7 +58,7 @@ class SoundDescriber(
         if (profile == null) return TempoRow("Not clear", "Tempo is not clear.")
         val about = if (reliability.isReliable(profile, config)) "" else "about "
         val bpm = profile.tempoBpm.roundToInt()
-        return TempoRow("$about$bpm BPM", "Tempo, $about$bpm beats per minute.")
+        return TempoRow("$about$bpm", "Tempo, $about$bpm beats per minute.", "BPM")
     }
 
     private fun scale(

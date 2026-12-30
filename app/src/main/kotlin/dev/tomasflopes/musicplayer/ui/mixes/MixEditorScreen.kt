@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,7 +27,6 @@ import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -48,6 +46,7 @@ import dev.tomasflopes.musicplayer.core.model.Artist
 import dev.tomasflopes.musicplayer.core.model.mixes.MixLimits
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeed
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeedKind
+import dev.tomasflopes.musicplayer.ui.components.AppDialog
 import dev.tomasflopes.musicplayer.ui.components.ArtistRow
 import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
 import dev.tomasflopes.musicplayer.ui.components.PickBox
@@ -73,22 +72,19 @@ fun MixEditorScreen(
         MixEditorContent(state, picked, viewModel, onBack, scope) { confirmingDelete = true }
     }
     if (confirmingDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmingDelete = false },
-            title = { Text("Delete this mix?") },
-            text = { Text("The mix goes away. Your listening history keeps its plays.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmingDelete = false
-                        scope.launch {
-                            viewModel.delete()
-                            onBack()
-                        }
-                    },
-                ) { Text("Delete") }
+        AppDialog(
+            onDismiss = { confirmingDelete = false },
+            confirmLabel = "Delete",
+            onConfirm = {
+                confirmingDelete = false
+                scope.launch {
+                    viewModel.delete()
+                    onBack()
+                }
             },
-            dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text("Cancel") } },
+            title = "Delete this mix?",
+            text = "The mix goes away. Your listening history keeps its plays.",
+            destructive = true,
         )
     }
 }

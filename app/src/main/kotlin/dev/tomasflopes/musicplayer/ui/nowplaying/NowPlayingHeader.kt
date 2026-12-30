@@ -72,7 +72,7 @@ internal fun NowPlayingHeader(
     actions: NowPlayingActions,
 ) {
     var showingSound by remember { mutableStateOf(false) }
-    if (showingSound) SoundSheet(song.id, onDismiss = { showingSound = false })
+    if (showingSound) SoundSheet(song, onDismiss = { showingSound = false })
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.l),
         horizontalAlignment = Alignment.CenterHorizontally,

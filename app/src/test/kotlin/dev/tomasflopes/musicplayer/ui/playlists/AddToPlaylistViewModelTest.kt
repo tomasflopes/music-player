@@ -1,6 +1,8 @@
 package dev.tomasflopes.musicplayer.ui.playlists
 
+import dev.tomasflopes.musicplayer.core.model.Album
 import dev.tomasflopes.musicplayer.core.model.AlbumId
+import dev.tomasflopes.musicplayer.core.model.Artist
 import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.playlists.AddAlbumToPlaylist
@@ -9,6 +11,8 @@ import dev.tomasflopes.musicplayer.core.model.playlists.AddSongsToPlaylist
 import dev.tomasflopes.musicplayer.core.model.playlists.CreatePlaylist
 import dev.tomasflopes.musicplayer.core.model.playlists.InMemoryPlaylists
 import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistId
+import dev.tomasflopes.musicplayer.fakes.FakeAlbumReader
+import dev.tomasflopes.musicplayer.fakes.FakeArtistReader
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
 import dev.tomasflopes.musicplayer.fakes.testSong
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +52,9 @@ class AddToPlaylistViewModelTest {
             artistSongs = mapOf(ArtistId(3) to listOf(testSong(20, albumId = null))),
         )
     private val add = AddSongsToPlaylist(playlists, clock)
+    private val albumReader =
+        FakeAlbumReader(listOf(Album(AlbumId(7), "Seven", "Ada Lark", songCount = 2, coverSongId = null)))
+    private val artistReader = FakeArtistReader(listOf(Artist(ArtistId(3), "Cyd", songCount = 1, albumCount = 0)))
 
     @BeforeEach
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -58,6 +65,9 @@ class AddToPlaylistViewModelTest {
     private fun viewModel() =
         AddToPlaylistViewModel(
             playlists,
+            reader,
+            albumReader,
+            artistReader,
             CreatePlaylist(playlists, clock),
             add,
             AddAlbumToPlaylist(reader, add),
@@ -81,7 +91,7 @@ class AddToPlaylistViewModelTest {
             nowMs = 3_000
             add(old, ids(1))
 
-            val names = viewModel.playlists.first { it.size == 2 }.map { it.name }
+            val names = viewModel.playlists.first { it.size == 2 }.map { it.playlist.name }
 
             assertEquals(listOf("Old", "New"), names)
         }
@@ -93,7 +103,7 @@ class AddToPlaylistViewModelTest {
             val viewModel = viewModel()
             val gym = viewModel.playlists.first { it.isNotEmpty() }.single()
 
-            val message = viewModel.add(AddTarget.Songs(ids(4)), gym)
+            val message = viewModel.add(AddTarget.Songs(ids(4)), gym.playlist)
 
             assertEquals("Added to Gym", message)
             assertEquals(ids(4), playlists.storedSongs(id))
@@ -108,7 +118,7 @@ class AddToPlaylistViewModelTest {
             val viewModel = viewModel()
             val gym = viewModel.playlists.first { it.isNotEmpty() }.single()
 
-            val message = viewModel.add(AddTarget.Songs(ids(4)), gym)
+            val message = viewModel.add(AddTarget.Songs(ids(4)), gym.playlist)
 
             assertEquals("Already in Gym", message)
             assertEquals(ids(4), playlists.storedSongs(id))
@@ -123,7 +133,7 @@ class AddToPlaylistViewModelTest {
             val viewModel = viewModel()
             val gym = viewModel.playlists.first { it.isNotEmpty() }.single()
 
-            val message = viewModel.add(AddTarget.Songs(ids(2, 3, 4)), gym)
+            val message = viewModel.add(AddTarget.Songs(ids(2, 3, 4)), gym.playlist)
 
             assertEquals("Added 2, 1 already there", message)
             assertEquals(ids(1, 2, 3, 4), playlists.storedSongs(id))
@@ -136,7 +146,7 @@ class AddToPlaylistViewModelTest {
             val viewModel = viewModel()
             val gym = viewModel.playlists.first { it.isNotEmpty() }.single()
 
-            val message = viewModel.add(AddTarget.Album(AlbumId(7)), gym)
+            val message = viewModel.add(AddTarget.Album(AlbumId(7)), gym.playlist)
 
             assertEquals("Added 2 songs to Gym", message)
             assertEquals(ids(10, 11), playlists.storedSongs(id))
@@ -149,7 +159,7 @@ class AddToPlaylistViewModelTest {
             val viewModel = viewModel()
             val gym = viewModel.playlists.first { it.isNotEmpty() }.single()
 
-            viewModel.add(AddTarget.Artist(ArtistId(3)), gym)
+            viewModel.add(AddTarget.Artist(ArtistId(3)), gym.playlist)
 
             assertEquals(ids(20), playlists.storedSongs(id))
         }
@@ -163,8 +173,8 @@ class AddToPlaylistViewModelTest {
 
             assertEquals("Added 2 songs to Run", message)
             val created = viewModel.playlists.first { it.isNotEmpty() }.single()
-            assertEquals("Run", created.name)
-            assertEquals(ids(5, 6), playlists.storedSongs(created.id))
+            assertEquals("Run", created.playlist.name)
+            assertEquals(ids(5, 6), playlists.storedSongs(created.playlist.id))
         }
 
     @Test
@@ -174,5 +184,27 @@ class AddToPlaylistViewModelTest {
 
             assertNull(viewModel.createAndAdd(AddTarget.Songs(ids(5)), "  "))
             assertEquals(emptyList<Any>(), playlists.observePlaylists().first())
+        }
+
+    @Test
+    fun `the header names one song, or counts several`() =
+        runTest {
+            val one = viewModel().header(AddTarget.Songs(ids(1)))
+            val several = viewModel().header(AddTarget.Songs(ids(1, 2, 3)))
+
+            assertEquals(AddHeader(songs[0].title, songs[0].artistName, songs[0]), one)
+            assertEquals(AddHeader("3 songs"), several)
+        }
+
+    @Test
+    fun `the header of an album and of an artist names them`() =
+        runTest {
+            val album = viewModel().header(AddTarget.Album(AlbumId(7)))
+            val artist = viewModel().header(AddTarget.Artist(ArtistId(3)))
+
+            assertEquals("Seven", album?.title)
+            assertEquals("Ada Lark", album?.subtitle)
+            assertEquals(ArtistId(3), artist?.artist)
+            assertEquals("Cyd", artist?.title)
         }
 }

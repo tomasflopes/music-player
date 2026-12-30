@@ -15,7 +15,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -34,6 +33,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.ui.components.ActionRow
+import dev.tomasflopes.musicplayer.ui.components.ActionSheet
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
 import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
 import dev.tomasflopes.musicplayer.ui.components.CompactRow
@@ -41,6 +41,7 @@ import dev.tomasflopes.musicplayer.ui.components.EmptyState
 import dev.tomasflopes.musicplayer.ui.components.MarkedCover
 import dev.tomasflopes.musicplayer.ui.components.PlayingBars
 import dev.tomasflopes.musicplayer.ui.components.PlayingMark
+import dev.tomasflopes.musicplayer.ui.components.SheetTitle
 import dev.tomasflopes.musicplayer.ui.components.SongMenuButton
 import dev.tomasflopes.musicplayer.ui.components.SongRow
 import dev.tomasflopes.musicplayer.ui.playlists.SaveAsPlaylistButton
@@ -79,7 +80,9 @@ fun DynamicListScreen(
                 val hasSongs = shown.songs.isNotEmpty()
                 CompactRow(shown.title, shown.subtitle, onBack, viewModel::onShuffle, hasSongs) {
                     // The name dialog's state lives in SaveAsPlaylistButton, so it outlives the menu.
-                    SaveAsPlaylistButton(shown.title, button = { onSave -> ListMenuButton(onSave, hasSongs) }) {
+                    SaveAsPlaylistButton(shown.title, button = { onSave ->
+                        ListMenuButton(shown.title, onSave, hasSongs)
+                    }) {
                         saveList(it, shown.songs.map { song -> song.id }, shown.playSource)
                     }
                 }
@@ -93,6 +96,7 @@ fun DynamicListScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ListMenuButton(
+    title: String,
     onSave: () -> Unit,
     enabled: Boolean,
 ) {
@@ -101,13 +105,8 @@ private fun ListMenuButton(
         Icon(Icons.Default.MoreVert, contentDescription = "More options")
     }
     if (open) {
-        ModalBottomSheet(onDismissRequest = { open = false }) {
-            Column(Modifier.padding(bottom = Spacing.s)) {
-                ActionRow(Icons.Filled.LibraryAdd, "Save as playlist") {
-                    open = false
-                    onSave()
-                }
-            }
+        ActionSheet({ open = false }, header = { SheetTitle(title) }) { choose ->
+            ActionRow(Icons.Filled.LibraryAdd, "Save as playlist") { choose(onSave) }
         }
     }
 }

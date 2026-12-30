@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -40,6 +39,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
+import dev.tomasflopes.musicplayer.ui.components.AppDialog
 import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
 import dev.tomasflopes.musicplayer.ui.components.EmptyState
 import dev.tomasflopes.musicplayer.ui.components.GroupName
@@ -77,17 +77,16 @@ fun ReviewScreen(
         }
     }
     state?.dialog?.let { dialog ->
-        AlertDialog(
-            onDismissRequest = viewModel::dismiss,
-            title = dialog.title?.let { { Text(it) } },
-            text = { Text(dialog.text) },
-            confirmButton = {
-                TextButton(onClick = {
-                    selection.clear()
-                    viewModel.confirm()
-                }) { Text(dialog.button) }
+        AppDialog(
+            onDismiss = viewModel::dismiss,
+            confirmLabel = dialog.button,
+            onConfirm = {
+                selection.clear()
+                viewModel.confirm()
             },
-            dismissButton = { TextButton(onClick = viewModel::dismiss) { Text("Cancel") } },
+            title = dialog.title,
+            text = dialog.text,
+            destructive = dialog.delete,
         )
     }
 }

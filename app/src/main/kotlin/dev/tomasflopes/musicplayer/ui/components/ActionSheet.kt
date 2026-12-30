@@ -1,14 +1,10 @@
 package dev.tomasflopes.musicplayer.ui.components
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -31,14 +27,12 @@ fun ActionSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Spacing.s)) {
-            header()
-            HorizontalDivider(Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = Spacing.xxs))
-            content { action ->
-                action()
-                scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
-            }
+    AppSheet(onDismiss, sheetState) {
+        header()
+        HorizontalDivider(Modifier.fillMaxWidth().padding(horizontal = Spacing.l, vertical = Spacing.xxs))
+        content { action ->
+            action()
+            scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
         }
     }
 }
@@ -51,6 +45,6 @@ fun SheetTitle(name: String) {
         style = MaterialTheme.typography.headlineSmall,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = Spacing.xxs),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.l, vertical = Spacing.xxs),
     )
 }

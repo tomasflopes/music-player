@@ -16,13 +16,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,6 +38,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.tomasflopes.musicplayer.ui.components.AppDialog
+import dev.tomasflopes.musicplayer.ui.components.AppTextField
 import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
 import dev.tomasflopes.musicplayer.ui.components.PillChip
 import dev.tomasflopes.musicplayer.ui.components.SettingRow
@@ -188,28 +188,23 @@ private fun AddressDialog(
 ) {
     var text by rememberSaveable { mutableStateOf(current) }
     var error by rememberSaveable { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Server address") },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = {
-                    text = it
-                    error = false
-                },
-                placeholder = { Text("https://name.tailnet.ts.net:8443") },
-                isError = error,
-                supportingText = if (error) ({ Text(ADDRESS_ERROR) }) else null,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-                singleLine = true,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { if (onSave(text)) onDismiss() else error = true }) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
+    AppDialog(
+        onDismiss = onDismiss,
+        confirmLabel = "Save",
+        onConfirm = { if (onSave(text)) onDismiss() else error = true },
+        title = "Server address",
+    ) {
+        AppTextField(
+            value = text,
+            onValueChange = {
+                text = it
+                error = false
+            },
+            placeholder = "https://name.tailnet.ts.net:8443",
+            error = ADDRESS_ERROR.takeIf { error },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+        )
+    }
 }
 
 @Composable
@@ -235,16 +230,15 @@ private fun TokenSection(
         }
     }
     if (asking && !ui.running) {
-        AlertDialog(
-            onDismissRequest = { asking = false },
-            text = { Text("Clear the token? You need to paste it again to sync.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    onClear()
-                    asking = false
-                }) { Text("Clear") }
+        AppDialog(
+            onDismiss = { asking = false },
+            confirmLabel = "Clear",
+            onConfirm = {
+                onClear()
+                asking = false
             },
-            dismissButton = { TextButton(onClick = { asking = false }) { Text("Cancel") } },
+            text = "Clear the token? You need to paste it again to sync.",
+            destructive = true,
         )
     }
 }
@@ -259,7 +253,7 @@ private fun TokenField(
     var typed by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
+        AppTextField(
             value = typed,
             onValueChange = {
                 typed = it
@@ -267,12 +261,10 @@ private fun TokenField(
             },
             modifier = Modifier.weight(1f),
             enabled = enabled,
-            placeholder = { Text("Paste the token") },
-            isError = error,
-            supportingText = if (error) ({ Text(TOKEN_ERROR) }) else null,
+            placeholder = "Paste the token",
+            error = TOKEN_ERROR.takeIf { error },
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
-            singleLine = true,
         )
         TextButton(
             onClick = { if (onSave(typed)) typed = "" else error = true },

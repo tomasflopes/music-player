@@ -1,7 +1,6 @@
 package dev.tomasflopes.musicplayer.ui.components
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -26,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dev.tomasflopes.musicplayer.core.model.Song
@@ -87,7 +85,7 @@ fun SongMenu(
         AddToPlaylistSheet(AddTarget.Songs(listOf(song.id)), onDismiss = { addingToPlaylist = false })
     }
     if (showingSound) {
-        SoundSheet(song.id, onDismiss = { showingSound = false })
+        SoundSheet(song, onDismiss = { showingSound = false })
     }
 }
 
@@ -111,28 +109,8 @@ private fun SongActionsSheet(
 }
 
 @Composable
-private fun SongHeader(song: Song) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = Spacing.xxs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AlbumArt(song, CoverSize)
-        Column(Modifier.weight(1f).padding(start = Spacing.s)) {
-            Text(
-                text = song.title,
-                style = MaterialTheme.typography.headlineSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = song.artistName,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
+internal fun SongHeader(song: Song) {
+    ItemHeader(song.title, song.artistName) { AlbumArt(song, CoverSize) }
 }
 
 @Composable

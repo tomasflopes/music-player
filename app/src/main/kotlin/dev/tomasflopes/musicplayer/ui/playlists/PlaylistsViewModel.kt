@@ -10,6 +10,7 @@ import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistId
 import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistReader
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.ui.WhileSubscribed
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -21,6 +22,13 @@ data class PlaylistItem(
     val cover: Song?,
 )
 
+/** Every playlist with its cover, most recently used first. */
+internal fun PlaylistReader.observeItems(songs: SongReader): Flow<List<PlaylistItem>> =
+    observePlaylists().map { playlists ->
+        val covers = songs.songsByIds(playlists.mapNotNull { it.coverSongId }).associateBy { it.id }
+        playlists.map { PlaylistItem(it, covers[it.coverSongId]) }
+    }
+
 /** The playlists as cards and rows, most recently used first: one source for Home and the Library tab. */
 @HiltViewModel
 class PlaylistsViewModel
@@ -31,12 +39,7 @@ class PlaylistsViewModel
         private val createPlaylist: CreatePlaylist,
     ) : ViewModel() {
         val items: StateFlow<List<PlaylistItem>> =
-            reader
-                .observePlaylists()
-                .map { playlists ->
-                    val covers = songs.songsByIds(playlists.mapNotNull { it.coverSongId }).associateBy { it.id }
-                    playlists.map { PlaylistItem(it, covers[it.coverSongId]) }
-                }.stateIn(viewModelScope, WhileSubscribed, emptyList())
+            reader.observeItems(songs).stateIn(viewModelScope, WhileSubscribed, emptyList())
 
         /** The new playlist's id, or `null` when [rawName] is not a valid name. */
         suspend fun create(rawName: String): PlaylistId? =

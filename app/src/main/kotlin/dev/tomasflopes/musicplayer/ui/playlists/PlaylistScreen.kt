@@ -15,7 +15,6 @@ import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,6 +41,7 @@ import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistId
 import dev.tomasflopes.musicplayer.core.taste.suggest.SuggestionPlace
 import dev.tomasflopes.musicplayer.ui.components.ActionRow
 import dev.tomasflopes.musicplayer.ui.components.ActionSheet
+import dev.tomasflopes.musicplayer.ui.components.AppDialog
 import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
 import dev.tomasflopes.musicplayer.ui.components.CompactRow
 import dev.tomasflopes.musicplayer.ui.components.EmptyState
@@ -132,18 +132,17 @@ private fun PlaylistMenu(
                 onDismiss = { dialog = Dialog.NONE },
             )
         Dialog.DELETE ->
-            AlertDialog(
-                onDismissRequest = { dialog = Dialog.NONE },
-                title = { Text("Delete \"${ready.name}\"?") },
-                text = { Text("Its songs stay in your library.") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        dialog = Dialog.NONE
-                        viewModel.delete()
-                        onDeleted()
-                    }) { Text("Delete") }
+            AppDialog(
+                onDismiss = { dialog = Dialog.NONE },
+                confirmLabel = "Delete",
+                onConfirm = {
+                    dialog = Dialog.NONE
+                    viewModel.delete()
+                    onDeleted()
                 },
-                dismissButton = { TextButton(onClick = { dialog = Dialog.NONE }) { Text("Cancel") } },
+                title = "Delete \"${ready.name}\"?",
+                text = "Its songs stay in your library.",
+                destructive = true,
             )
     }
 }

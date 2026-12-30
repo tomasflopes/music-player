@@ -48,7 +48,7 @@ class SoundViewModelTest {
 
         assertEquals(SongId(2), viewModel.state.value.songId)
         assertEquals(1f, shownLoudness())
-        assertEquals("92 BPM", (viewModel.state.value.details as SoundDetails.Analysed).tempo.value)
+        assertEquals("92", (viewModel.state.value.details as SoundDetails.Analysed).tempo.value)
     }
 
     @Test

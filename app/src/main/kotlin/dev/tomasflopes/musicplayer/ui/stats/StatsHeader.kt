@@ -12,19 +12,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,12 +38,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.core.taste.stats.PeriodKind
 import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
+import dev.tomasflopes.musicplayer.ui.components.AppSheet
+import dev.tomasflopes.musicplayer.ui.components.SheetHeading
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private val TouchTarget = 48.dp
 
 /** "Stats" with the Month / Year switch, and the stepper over the periods; a tap on the name lists them all. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StatsHeader(
     period: StatsPeriod,
@@ -74,28 +72,27 @@ fun StatsHeader(
         Stepper(period, periods, currentYear, onShow, onList = { listing = true })
     }
     if (listing) {
-        ModalBottomSheet(onDismissRequest = { listing = false }) {
-            LazyColumn {
-                items(periods, key = { it.key }) { choice ->
-                    Text(
-                        periodName(choice, currentYear),
-                        style = MaterialTheme.typography.titleLarge,
-                        color =
-                            if (choice == period) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .selectable(selected = choice == period) {
-                                    onShow(choice)
-                                    listing = false
-                                }.heightIn(min = TouchTarget)
-                                .padding(horizontal = Spacing.l, vertical = Spacing.s),
-                    )
-                }
+        AppSheet({ listing = false }) {
+            SheetHeading("Choose a period")
+            periods.forEach { choice ->
+                Text(
+                    periodName(choice, currentYear),
+                    style = MaterialTheme.typography.titleMedium,
+                    color =
+                        if (choice == period) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .selectable(selected = choice == period) {
+                                onShow(choice)
+                                listing = false
+                            }.heightIn(min = TouchTarget)
+                            .padding(horizontal = Spacing.l, vertical = Spacing.s),
+                )
             }
         }
     }
