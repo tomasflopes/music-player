@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.Flow
 private val TrackHeight = 4.dp
 private val ThumbIdle = 6.dp
 private val ThumbDragged = 10.dp
+private const val REST_ALPHA = 0.2f
 
 /** Tall enough to grab with a thumb, though the track itself is slim. */
 private val TouchHeight = 40.dp
@@ -108,7 +109,7 @@ private fun SeekTrack(
     val drag by rememberUpdatedState(onDrag)
     val commit by rememberUpdatedState(onCommit)
     val played = MaterialTheme.colorScheme.primary
-    val rest = MaterialTheme.colorScheme.outline
+    val rest = Color.White.copy(alpha = REST_ALPHA)
 
     fun at(x: Float): Float = if (widthPx == 0) 0f else (x / widthPx).coerceIn(0f, 1f)
 

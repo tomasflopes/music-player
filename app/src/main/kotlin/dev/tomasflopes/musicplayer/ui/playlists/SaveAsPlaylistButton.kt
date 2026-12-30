@@ -30,19 +30,13 @@ fun SaveAsPlaylistButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     viewModel: SaveAsPlaylistViewModel = hiltViewModel(),
+    button: @Composable (onClick: () -> Unit) -> Unit = { onClick -> SaveButton(onClick, modifier, enabled) },
     save: suspend SaveAsPlaylistViewModel.(name: String) -> String,
 ) {
     var naming by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    OutlinedButton(
-        onClick = { naming = true },
-        enabled = enabled,
-        modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.s),
-    ) {
-        Icon(Icons.Filled.LibraryAdd, contentDescription = null)
-        Text("Save as playlist", modifier = Modifier.padding(start = Spacing.xxs))
-    }
+    button { naming = true }
     if (naming) {
         PlaylistNameDialog(
             title = "Save as playlist",
@@ -54,5 +48,21 @@ fun SaveAsPlaylistButton(
             },
             onDismiss = { naming = false },
         )
+    }
+}
+
+@Composable
+private fun SaveButton(
+    onClick: () -> Unit,
+    modifier: Modifier,
+    enabled: Boolean,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.s),
+    ) {
+        Icon(Icons.Filled.LibraryAdd, contentDescription = null)
+        Text("Save as playlist", modifier = Modifier.padding(start = Spacing.xxs))
     }
 }

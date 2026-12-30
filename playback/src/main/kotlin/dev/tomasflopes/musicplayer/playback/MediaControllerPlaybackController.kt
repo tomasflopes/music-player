@@ -13,6 +13,7 @@ import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.SongRef
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
+import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
 import dev.tomasflopes.musicplayer.core.model.queue.QueueSlot
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.queue.Steering
@@ -262,6 +263,12 @@ internal class MediaControllerPlaybackController(
                 epoch = queue.epoch,
                 source = queue.current?.source,
                 mixId = queue.current?.mixId,
+                playlistId = queue.current?.playlistId,
+                laneId =
+                    queue.current
+                        ?.laneSeed
+                        ?.let(LaneDay::unpack)
+                        ?.laneId,
             )
     }
 

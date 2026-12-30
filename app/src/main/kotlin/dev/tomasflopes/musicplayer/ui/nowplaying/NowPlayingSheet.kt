@@ -1,15 +1,15 @@
 package dev.tomasflopes.musicplayer.ui.nowplaying
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -30,11 +30,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.core.model.Song
@@ -44,17 +49,18 @@ import dev.tomasflopes.musicplayer.playback.PlaybackPosition
 import dev.tomasflopes.musicplayer.playback.PlaybackState
 import dev.tomasflopes.musicplayer.radio.RadioViewModel
 import dev.tomasflopes.musicplayer.steer.SteerViewModel
+import dev.tomasflopes.musicplayer.ui.art.quietOnTint
+import dev.tomasflopes.musicplayer.ui.art.rememberCoverTint
 import dev.tomasflopes.musicplayer.ui.components.EmptyState
 import dev.tomasflopes.musicplayer.ui.components.SectionHeader
 import dev.tomasflopes.musicplayer.ui.components.SongRow
 import dev.tomasflopes.musicplayer.ui.components.SwipeToRemove
 import dev.tomasflopes.musicplayer.ui.components.UndoSnackbarHost
 import dev.tomasflopes.musicplayer.ui.helper.LookingForHost
-import dev.tomasflopes.musicplayer.ui.mixes.SaveAsMixButton
-import dev.tomasflopes.musicplayer.ui.mixes.SaveAsMixViewModel
 import dev.tomasflopes.musicplayer.ui.playlists.SaveAsPlaylistButton
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -69,38 +75,57 @@ fun NowPlayingSheet(
     steer: SteerViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    val tint = rememberCoverTint(state.current)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = sheet,
+        // The sheet is the cover's colour from edge to edge, so it draws its own top row in place of the handle.
+        shape = RectangleShape,
+        containerColor = tint.deepened(),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        dragHandle = null,
+        contentWindowInsets = { WindowInsets(0) },
     ) {
-        Box {
-            NowPlayingContent(
-                state = state,
-                position = viewModel.position,
-                actions =
-                    NowPlayingActions(
-                        onPlayPause = viewModel::togglePlayPause,
-                        onPrevious = viewModel::previous,
-                        onNext = viewModel::next,
-                        onSeek = viewModel::seekTo,
-                        onToggleShuffle = viewModel::toggleShuffle,
-                        onCycleRepeat = viewModel::cycleRepeatMode,
-                        onJumpToUpcoming = viewModel::jumpToUpcoming,
-                        onJumpTo = viewModel::jumpTo,
-                        onRemove = viewModel::remove,
-                        onMove = viewModel::move,
-                        onStartRadio = radio::start,
-                        onSteer = steer::steer,
-                    ),
-            )
-            // Laid over the bottom of the queue, so it moves nothing above it. The sheet covers the shell's snackbar,
-            // so it carries its own.
-            Column(Modifier.align(Alignment.BottomCenter)) {
-                LookingForHost()
-                UndoSnackbarHost()
+        OnTint {
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(tint, tint.deepened())))) {
+                NowPlayingContent(
+                    state = state,
+                    position = viewModel.position,
+                    onClose = { scope.launch { sheet.hide() }.invokeOnCompletion { onDismiss() } },
+                    actions =
+                        NowPlayingActions(
+                            onPlayPause = viewModel::togglePlayPause,
+                            onPrevious = viewModel::previous,
+                            onNext = viewModel::next,
+                            onSeek = viewModel::seekTo,
+                            onToggleShuffle = viewModel::toggleShuffle,
+                            onCycleRepeat = viewModel::cycleRepeatMode,
+                            onJumpToUpcoming = viewModel::jumpToUpcoming,
+                            onJumpTo = viewModel::jumpTo,
+                            onRemove = viewModel::remove,
+                            onMove = viewModel::move,
+                            onStartRadio = radio::start,
+                            onSteer = steer::steer,
+                        ),
+                )
+                // Laid over the bottom of the queue, so it moves nothing above it. The sheet covers the shell's
+                // snackbar, so it carries its own.
+                Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding()) {
+                    LookingForHost()
+                    UndoSnackbarHost()
+                }
             }
         }
     }
+}
+
+/** Quiet text on a tint is the normal text colour, a little thinner; the theme's grey is made for the background. */
+@Composable
+private fun OnTint(content: @Composable () -> Unit) {
+    val colours = MaterialTheme.colorScheme.copy(onSurfaceVariant = quietOnTint())
+    MaterialTheme(colours, MaterialTheme.shapes, MaterialTheme.typography, content)
 }
 
 /** Everything the sheet can ask the player for, so the content takes one parameter instead of eight callbacks. */
@@ -124,14 +149,32 @@ internal data class NowPlayingActions(
 private fun NowPlayingContent(
     state: PlaybackState,
     position: Flow<PlaybackPosition>,
+    onClose: () -> Unit,
     actions: NowPlayingActions,
+    source: PlayingFromViewModel = hiltViewModel(),
 ) {
     val song = state.current
     if (song == null) {
         EmptyState("Nothing is playing.")
         return
     }
-    QueueList(state, position, song, actions)
+    val from by source.name.collectAsStateWithLifecycle()
+    val headerIndex = QueueLayout(state.played.size).headerIndex
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = headerIndex)
+    val scope = rememberCoroutineScope()
+    BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        val coverSide = coverSize(maxWidth, maxHeight, LocalDensity.current.fontScale)
+        Column {
+            NowPlayingTopRow(
+                from = from,
+                onClose = onClose,
+                onShowQueue = {
+                    scope.launch { listState.animateScrollToItem(QueueLayout(state.played.size).upNextHeaderIndex) }
+                },
+            )
+            QueueList(state, position, song, coverSide, listState, actions)
+        }
+    }
 }
 
 /** Played → now playing → up next (design 8.2); the list opens on the header, the played songs above it. */
@@ -140,10 +183,11 @@ private fun QueueList(
     state: PlaybackState,
     position: Flow<PlaybackPosition>,
     song: Song,
+    coverSide: Dp,
+    listState: LazyListState,
     actions: NowPlayingActions,
 ) {
     val headerIndex = QueueLayout(state.played.size).headerIndex
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = headerIndex)
     val headerScroll = remember { HeaderScroll() }
     LaunchedEffect(song.id) {
         if (headerScroll.shouldScrollTo(song.id)) listState.animateScrollToItem(headerIndex)
@@ -152,27 +196,13 @@ private fun QueueList(
     val upRows = remember(state.upcoming, state.upcomingIndices, state.manualUpcoming) { upRowsOf(state) }
     val drag = rememberUpNextDrag(upRows, listState, actions.onMove)
     LazyColumn(
-        Modifier.fillMaxWidth().nestedScroll(keepScroll),
+        Modifier.fillMaxSize().nestedScroll(keepScroll),
         state = listState,
         contentPadding = PaddingValues(bottom = Spacing.l),
     ) {
         playedRows(state, actions)
-        item(key = "now-playing") { NowPlayingHeader(state, position, song, actions) }
-        item(key = "save") { SaveQueueButtons() }
+        item(key = "now-playing") { NowPlayingHeader(state, position, song, coverSide, actions) }
         upNextRows(drag, actions, steered = state.steering != null)
-    }
-}
-
-/** Keep the queue as a playlist or as a mix: side by side, or one under the other when they do not fit. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SaveQueueButtons(mix: SaveAsMixViewModel = hiltViewModel()) {
-    val offerMix by mix.offered.collectAsStateWithLifecycle()
-    // Each button is as wide as its label on one line, so a narrow screen or large text moves one below the other.
-    val natural = Modifier.width(IntrinsicSize.Max)
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        SaveAsPlaylistButton("Queue", modifier = natural, enabled = true) { saveQueue(it) }
-        if (offerMix) SaveAsMixButton(mix, natural)
     }
 }
 
@@ -266,7 +296,7 @@ private fun LazyListScope.upNextRows(
     actions: NowPlayingActions,
     steered: Boolean,
 ) {
-    item(key = "up-next") { SectionHeader(if (steered) "Up next (steered)" else "Up next") }
+    item(key = "up-next") { UpNextHeader(steered) }
     if (drag.rows.isEmpty()) {
         item(key = "nothing-up-next") { NothingUpNext() }
     }
@@ -306,6 +336,22 @@ private fun LazyListScope.upNextRows(
             )
         }
     }
+}
+
+/** "Up next" with "Save as playlist" at the right: it keeps the queue. */
+@Composable
+private fun UpNextHeader(steered: Boolean) {
+    SaveAsPlaylistButton(
+        defaultName = "Queue",
+        button = { onClick ->
+            SectionHeader(
+                title = if (steered) "Up next (steered)" else "Up next",
+                modifier = Modifier.padding(top = Spacing.s),
+                onSeeAll = onClick,
+                actionLabel = "Save as playlist",
+            )
+        },
+    ) { saveQueue(it) }
 }
 
 /** Played songs are dimmed so they are easy to tell from the ones still to come. */

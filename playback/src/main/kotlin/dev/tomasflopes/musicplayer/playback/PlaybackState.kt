@@ -30,6 +30,9 @@ data class PlaybackState(
     /** Where the current song's queue entry came from, and its mix, if it is in one. */
     val source: PlaySource? = null,
     val mixId: Long? = null,
+    /** Its playlist and its sound lane, if it came from one. */
+    val playlistId: Long? = null,
+    val laneId: Int? = null,
 ) {
     /** Whether the song at [index] of [upcoming] was queued by hand. */
     fun isManualUpcoming(index: Int): Boolean = index in 0 until manualUpcoming

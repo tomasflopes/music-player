@@ -41,6 +41,7 @@ fun AlbumArt(
     size: Dp,
     modifier: Modifier = Modifier,
     onTint: Boolean = false,
+    shape: Shape? = null,
 ) {
     val loader = LocalCoverArtLoader.current
     val sizePx = with(LocalDensity.current) { size.roundToPx() }
@@ -54,7 +55,7 @@ fun AlbumArt(
         modifier =
             modifier
                 .size(size)
-                .clip(coverShape(size))
+                .clip(shape ?: coverShape(size))
                 .background(tileColor(tile, onTint)),
         contentAlignment = Alignment.Center,
     ) {

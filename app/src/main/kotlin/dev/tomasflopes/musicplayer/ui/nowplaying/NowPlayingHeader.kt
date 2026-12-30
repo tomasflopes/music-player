@@ -1,31 +1,31 @@
 package dev.tomasflopes.musicplayer.ui.nowplaying
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,15 +33,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
-import dev.tomasflopes.musicplayer.core.taste.steer.SteerAction
 import dev.tomasflopes.musicplayer.playback.PlaybackPosition
 import dev.tomasflopes.musicplayer.playback.PlaybackState
 import dev.tomasflopes.musicplayer.playback.queue.RepeatMode
@@ -49,70 +48,92 @@ import dev.tomasflopes.musicplayer.ui.components.AlbumArt
 import dev.tomasflopes.musicplayer.ui.playlists.AddTarget
 import dev.tomasflopes.musicplayer.ui.playlists.AddToPlaylistSheet
 import dev.tomasflopes.musicplayer.ui.sound.SoundSheet
-import dev.tomasflopes.musicplayer.ui.theme.ArtSize
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import kotlinx.coroutines.flow.Flow
 
-private val PlayButtonSize = 72.dp
+private val CoverShape = RoundedCornerShape(20.dp)
+private val CoverShadow = 24.dp
+private const val PAUSED_SCALE = 0.92f
+private val PlayButtonSize = 76.dp
 private val PlayIconSize = 40.dp
+private val SkipIconSize = 32.dp
+private val AddButtonSize = 48.dp
+private const val QUIET_CONTAINER_ALPHA = 0.12f
+private const val TITLE_LINES = 2
 
-/** The large cover, the song's tags (a tap shows its sound), the seek bar and the transport row. */
+/** The large cover, the song's tags (a tap shows its sound), the seek bar, the transport and what else to do. */
 @Composable
 internal fun NowPlayingHeader(
     state: PlaybackState,
     position: Flow<PlaybackPosition>,
     song: Song,
+    coverSide: Dp,
     actions: NowPlayingActions,
 ) {
+    var showingSound by remember { mutableStateOf(false) }
+    if (showingSound) SoundSheet(song.id, onDismiss = { showingSound = false })
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.l),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        AlbumArt(song, ArtSize.hero)
-        Row(Modifier.padding(top = Spacing.l), verticalAlignment = Alignment.CenterVertically) {
-            SongText(song, Modifier.weight(1f))
+        Cover(song, coverSide, state.isPlaying)
+        Row(Modifier.padding(top = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
+            SongText(song, onShowSound = { showingSound = true }, Modifier.weight(1f))
             AddToPlaylistButton(song.id)
         }
-        SeekBar(position, actions.onSeek, Modifier.padding(top = Spacing.s))
+        SeekBar(position, actions.onSeek, Modifier.padding(top = Spacing.xxs))
         TransportRow(state, actions)
-        SteerChips(actions.onSteer)
-        StartRadioButton { actions.onStartRadio(song.id) }
+        SteerControl(actions.onSteer)
+        QuietActions(
+            onStartRadio = { actions.onStartRadio(song.id) },
+            onShowSound = { showingSound = true },
+        )
     }
 }
 
-/** Calmer, More like this and Harder (ADR 0147): they change the songs still to come, in every context. */
-@OptIn(ExperimentalLayoutApi::class)
+/** While paused the cover steps back a little. */
 @Composable
-private fun SteerChips(onSteer: (SteerAction) -> Unit) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(top = Spacing.xxs),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xxs, Alignment.CenterHorizontally),
-    ) {
-        SteerChip("Calmer", "Play calmer songs next") { onSteer(SteerAction.CALMER) }
-        SteerChip("More like this", "Play songs like this one next") { onSteer(SteerAction.MORE_LIKE_THIS) }
-        SteerChip("Harder", "Play harder songs next") { onSteer(SteerAction.HARDER) }
-    }
-}
-
-@Composable
-private fun SteerChip(
-    label: String,
-    clickLabel: String,
-    onClick: () -> Unit,
+private fun Cover(
+    song: Song,
+    side: Dp,
+    playing: Boolean,
 ) {
-    AssistChip(
-        onClick = onClick,
-        label = { Text(label) },
-        modifier = Modifier.semantics { onClick(label = clickLabel, action = null) },
+    val scale by animateFloatAsState(if (playing) 1f else PAUSED_SCALE, spring(), label = "cover scale")
+    AlbumArt(
+        song = song,
+        size = side,
+        modifier =
+            Modifier
+                .padding(top = Spacing.xxs)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }.shadow(CoverShadow, CoverShape),
+        onTint = true,
+        shape = CoverShape,
     )
 }
 
-/** "Start radio" (ADR 0072): a radio seeded with the song playing now. */
 @Composable
-private fun StartRadioButton(onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.padding(top = Spacing.xxs)) {
-        Icon(Icons.Default.Radio, contentDescription = null)
-        Text("Start radio", modifier = Modifier.padding(start = Spacing.xxs))
+private fun SongText(
+    song: Song,
+    onShowSound: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.clickable(onClickLabel = "Show sound", onClick = onShowSound).padding(end = Spacing.xs)) {
+        Text(
+            text = song.title,
+            style = MaterialTheme.typography.headlineMedium,
+            maxLines = TITLE_LINES,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = song.artistName,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -120,47 +141,18 @@ private fun StartRadioButton(onClick: () -> Unit) {
 @Composable
 private fun AddToPlaylistButton(songId: SongId) {
     var open by remember { mutableStateOf(false) }
-    IconButton(onClick = { open = true }) {
-        Icon(Icons.Default.Add, contentDescription = "Add to playlist", tint = MaterialTheme.colorScheme.primary)
+    FilledIconButton(
+        onClick = { open = true },
+        modifier = Modifier.size(AddButtonSize),
+        colors =
+            IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = QUIET_CONTAINER_ALPHA),
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+    ) {
+        Icon(Icons.Default.Add, contentDescription = "Add to playlist")
     }
     if (open) AddToPlaylistSheet(AddTarget.Songs(listOf(songId)), onDismiss = { open = false })
-}
-
-@Composable
-private fun SongText(
-    song: Song,
-    modifier: Modifier = Modifier,
-) {
-    var showingSound by remember { mutableStateOf(false) }
-    if (showingSound) SoundSheet(song.id, onDismiss = { showingSound = false })
-    Column(
-        modifier.fillMaxWidth().clickable(onClickLabel = "Show sound") { showingSound = true },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = song.title,
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = song.artistName,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        song.albumTitle?.takeIf { it.isNotBlank() }?.let { album ->
-            Text(
-                text = album,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
 }
 
 /** Shuffle, previous, play / pause, next, repeat. Shuffle and repeat light up in the accent colour while on. */
@@ -184,11 +176,11 @@ private fun TransportRow(
             )
         }
         IconButton(actions.onPrevious, enabled = state.hasPrevious) {
-            Icon(Icons.Default.SkipPrevious, contentDescription = "Previous")
+            Icon(Icons.Default.SkipPrevious, contentDescription = "Previous", Modifier.size(SkipIconSize))
         }
         PlayPauseButton(state.isPlaying, actions.onPlayPause)
         IconButton(actions.onNext, enabled = state.hasNext || state.repeatMode != RepeatMode.OFF) {
-            Icon(Icons.Default.SkipNext, contentDescription = "Next")
+            Icon(Icons.Default.SkipNext, contentDescription = "Next", Modifier.size(SkipIconSize))
         }
         IconButton(actions.onCycleRepeat) { RepeatIcon(state.repeatMode, active, idle) }
     }
@@ -200,7 +192,7 @@ private fun PlayPauseButton(
     onClick: () -> Unit,
 ) {
     val (icon, description) = if (isPlaying) Icons.Default.Pause to "Pause" else Icons.Default.PlayArrow to "Play"
-    FilledIconButton(onClick, modifier = Modifier.size(PlayButtonSize)) {
+    FilledIconButton(onClick, modifier = Modifier.size(PlayButtonSize), shape = CircleShape) {
         Icon(icon, contentDescription = description, modifier = Modifier.size(PlayIconSize))
     }
 }

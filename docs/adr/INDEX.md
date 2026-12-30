@@ -165,3 +165,4 @@ One line per decision. Open only the ADRs relevant to the task. Accepted ADRs ar
 | [0159](0159-figtree-is-bundled-as-the-apps-typeface.md) | Figtree is bundled as the typeface: one variable file, OFL licence in assets, 62 KB | proposed |
 | [0160](0160-a-covers-tint-comes-from-our-own-hue-histogram.md) | Tint from the cover: own hue histogram (`CoverTints`), contrast by lowering lightness, memory only | proposed |
 | [0161](0161-home-is-ordered-by-what-the-owner-named-biggest.md) | Home: Shuffle all pill, three list tiles (registered `ListTileLook`), large Today cards, Rewind with mixes in quick tiles, Just added, playlist rows; amends 0041, 0052 | proposed |
+| [0162](0162-now-playing-takes-its-background-from-the-cover.md) | Now playing: tint gradient, pinned top row with "Playing from" worked out from the queue entry and lookups, cover size rule | proposed |

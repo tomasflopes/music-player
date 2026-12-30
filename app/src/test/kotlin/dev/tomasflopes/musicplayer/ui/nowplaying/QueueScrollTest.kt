@@ -17,7 +17,7 @@ class QueueScrollTest {
         val layout = QueueLayout(playedCount = 3)
         assertEquals(0, layout.playedHeaderIndex)
         assertEquals(4, layout.headerIndex)
-        assertEquals(6, layout.upNextHeaderIndex)
+        assertEquals(5, layout.upNextHeaderIndex)
     }
 
     @Test
@@ -25,7 +25,7 @@ class QueueScrollTest {
         val layout = QueueLayout(playedCount = 0)
         assertNull(layout.playedHeaderIndex)
         assertEquals(0, layout.headerIndex)
-        assertEquals(2, layout.upNextHeaderIndex)
+        assertEquals(1, layout.upNextHeaderIndex)
     }
 
     @Test
