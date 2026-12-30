@@ -56,7 +56,7 @@ fun DaysWindowSheet(
             AppTextField(
                 value = custom,
                 onValueChange = { custom = it },
-                label = "Custom number of days",
+                label = "Custom number",
                 suffix = "days",
                 error = window.error?.message(window.range),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

@@ -1,5 +1,6 @@
 package dev.tomasflopes.musicplayer.ui.components
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -15,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private val DialogShape = RoundedCornerShape(24.dp)
 
@@ -84,7 +86,8 @@ fun AppTextField(
         enabled = enabled,
         label = label?.let { { Text(it) } },
         placeholder = placeholder?.let { { Text(it) } },
-        suffix = suffix?.let { { Text(it) } },
+        // Not `suffix`: that one hides while the label rests in the field.
+        trailingIcon = suffix?.let { { Text(it, Modifier.padding(end = Spacing.s)) } },
         isError = error != null,
         supportingText = error?.let { { Text(it) } },
         keyboardOptions = keyboardOptions,
