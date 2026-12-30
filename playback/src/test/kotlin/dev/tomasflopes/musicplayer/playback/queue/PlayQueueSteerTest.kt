@@ -193,4 +193,126 @@ class PlayQueueSteerTest {
         queue.undoReplaceUpcoming()
         assertEquals("ABMD", queue.names())
     }
+
+    private fun PlayQueue.sorted() = names().toList().sorted().joinToString("")
+
+    @Test
+    fun `undo brings back a song whose hand-queued copy played before the tap`() {
+        val queue = queue("ABCD")
+        queue.playNext(refs("D"))
+        queue.next()
+        queue.steer("XY")
+
+        queue.undoReplaceUpcoming()
+
+        assertEquals("ADBCD", queue.names())
+        assertEquals(1, queue.index)
+    }
+
+    @Test
+    fun `undo after previous keeps the song that was playing at the tap`() {
+        val queue = queue("ABCD")
+        queue.next()
+        queue.next()
+        queue.steer("XY")
+        queue.previous()
+
+        queue.undoReplaceUpcoming()
+
+        assertEquals("ABCD", queue.names())
+        assertEquals('B', queue.current!!.name)
+    }
+
+    @Test
+    fun `undo two songs later leaves them played and returns the rest`() {
+        val queue = queue("ABC")
+        queue.steer("XYZ")
+        queue.next()
+        queue.next()
+
+        queue.undoReplaceUpcoming()
+
+        assertEquals("AXYBC", queue.names())
+        assertEquals('Y', queue.current!!.name)
+    }
+
+    @Test
+    fun `undo keeps a song queued by hand after the tap`() {
+        val queue = queue("ABC")
+        queue.steer("XY")
+        queue.playNext(refs("M"))
+
+        queue.undoReplaceUpcoming()
+
+        assertEquals("AMBC", queue.names())
+    }
+
+    @Test
+    fun `undo with shuffle turned on since shuffles what comes back`() {
+        val queue = queue("ABCD")
+        queue.steer("XY")
+        queue.setShuffled(true)
+
+        queue.undoReplaceUpcoming()
+
+        assertEquals("ADCB", queue.names())
+        queue.setShuffled(false)
+        assertEquals("ABCD", queue.names())
+    }
+
+    @Test
+    fun `undo with shuffle turned off since returns the songs in list order`() {
+        val queue = queue("ABCD", shuffled = true)
+        queue.steer("XY")
+        queue.setShuffled(false)
+
+        queue.undoReplaceUpcoming()
+
+        assertEquals("ABCD", queue.names())
+    }
+
+    @Test
+    fun `no song is lost or doubled when shuffle changes between the tap and the undo`() {
+        listOf(true, false).forEach { shuffled ->
+            val queue = queue("ABCDE", shuffled = shuffled)
+            queue.next()
+            queue.next()
+            queue.steer("XYA")
+            queue.next()
+            queue.setShuffled(!shuffled)
+
+            queue.undoReplaceUpcoming()
+
+            val played =
+                queue
+                    .snapshot()
+                    .entries
+                    .take(queue.index + 1)
+                    .map { it.name }
+            assertTrue("ABCDE".all { name -> queue.names().count { it == name } == 1 }, "${queue.names()} $played")
+        }
+    }
+
+    @Test
+    fun `removing a song ends the undo, so the removed song does not come back`() {
+        val queue = queue("ABCD")
+        queue.next()
+        queue.steer("XY")
+
+        queue.remove(0)
+
+        assertFalse(queue.canUndoSteer)
+        assertEquals("BXY", queue.names())
+    }
+
+    @Test
+    fun `a removed song that the tap picks again is there once after unshuffling`() {
+        val queue = queue("ABC", shuffled = true)
+        queue.remove(queue.names().indexOf('C'))
+
+        queue.steer("CXY")
+        queue.setShuffled(false)
+
+        assertEquals("ACXY", queue.names())
+    }
 }

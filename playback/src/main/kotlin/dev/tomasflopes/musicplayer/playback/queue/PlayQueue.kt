@@ -215,36 +215,52 @@ class PlayQueue(
         val fresh = songs.distinct().filter { it !in staying }
         if (current == null || fresh.isEmpty()) return false
         val dropped = upcoming().filter { !it.manual }
-        steerUndo = SteerUndo(dropped, originalOrder, this.steering)
+        steerUndo = SteerUndo(entries.toList(), originalOrder, shuffled, this.steering)
         entries.clear()
         entries += kept + seededEntries(fresh, source, seed)
-        originalOrder = originalOrder.withoutOneEach(dropped.map { it.ref }) + fresh
+        originalOrder = originalOrder.withoutOneEach(dropped.map { it.ref }) { it }.movedToEnd(fresh)
         this.steering = steering
         epoch++
         return true
     }
 
     /**
-     * Takes the last [replaceUpcoming] back, once: the dropped songs return after the current and the hand-queued ones,
-     * except those played since, and the queue is steered as it was before.
+     * Takes the last [replaceUpcoming] back, once. The queue then holds what it held right before it, less what has
+     * been played since: everything up to the current song stays as it played, the hand-queued songs still to come
+     * follow, and after them every automatic song of the old queue that is not among those played, one for one.
+     * Shuffle turned on or off since orders that tail anew. The queue is steered as it was before.
      */
     fun undoReplaceUpcoming(): Boolean {
         val saved = steerUndo ?: return false
         steerUndo = null
-        val kept = keptBySteering()
-        val played = entries.take(currentIndex + 1).mapTo(HashSet()) { it.ref }
-        val tail = saved.tail.filter { it.ref !in played }
-        // Steered songs that were played stay in the original order, ahead of the songs that come back.
-        val before = saved.originalOrder.toHashSet()
-        val since = originalOrder.filter { it in played && it !in before }
-        val returning = tail.mapTo(HashSet()) { it.ref }
-        val at = saved.originalOrder.indexOfFirst { it in returning }.takeIf { it >= 0 } ?: saved.originalOrder.size
-        originalOrder = saved.originalOrder.take(at) + since + saved.originalOrder.drop(at)
+        val history = entries.take(currentIndex + 1)
+        val manual = upcoming().filter { it.manual }
+        val played = history.filter { !it.manual }.map { it.ref }
+        val returning = saved.entries.filter { !it.manual }.withoutOneEach(played) { it.ref }
+        val tail =
+            when {
+                shuffled == saved.shuffled -> returning
+                shuffled -> ordering.reorder(returning, (history + manual).map { it.ref })
+                else -> returning.sortedBy { saved.originalOrder.indexOf(it.ref) }
+            }
+        originalOrder = restoredOrder(saved.originalOrder, played, returning.map { it.ref })
         entries.clear()
-        entries += kept + ordering.relabel(tail, shuffled)
+        entries += history + manual + ordering.relabel(tail, shuffled)
         steering = saved.steering
         epoch++
         return true
+    }
+
+    /** [saved] with the steered songs that were [played] put ahead of the first of the [returning] ones. */
+    private fun restoredOrder(
+        saved: List<SongRef>,
+        played: List<SongRef>,
+        returning: List<SongRef>,
+    ): List<SongRef> {
+        val steered = played.withoutOneEach(saved) { it }
+        val back = returning.toHashSet()
+        val at = saved.indexOfFirst { it in back }.takeIf { it >= 0 } ?: saved.size
+        return saved.take(at) + steered + saved.drop(at)
     }
 
     /** Songs that left the library leave the songs an undo would bring back too (ADR 0146). */
@@ -252,8 +268,9 @@ class PlayQueue(
         steerUndo =
             steerUndo?.let { saved ->
                 SteerUndo(
-                    saved.tail.filter { it.ref.songId in inLibrary },
+                    saved.entries.filter { it.ref.songId in inLibrary },
                     saved.originalOrder.filter { it.songId in inLibrary },
+                    saved.shuffled,
                     saved.steering,
                 )
             }
@@ -388,6 +405,8 @@ class PlayQueue(
      */
     fun remove(index: Int): QueueEntry? {
         val entry = entries.getOrNull(index) ?: return null
+        // An undo of the steering would bring the song back; the removal's own undo takes the snackbar over anyway.
+        steerUndo = null
         entries.removeAt(index)
         when {
             index < currentIndex -> currentIndex--
@@ -478,16 +497,22 @@ class PlayQueue(
     /** The manual entries waiting right after the current song. */
     private fun upcomingManual(): List<QueueEntry> = upcoming().takeWhile { it.manual }
 
-    /** What [undoReplaceUpcoming] puts back. */
+    /** The queue right before a [replaceUpcoming], for [undoReplaceUpcoming]. */
     private class SteerUndo(
-        val tail: List<QueueEntry>,
+        val entries: List<QueueEntry>,
         val originalOrder: List<SongRef>,
+        val shuffled: Boolean,
         val steering: Steering?,
     )
 
-    private fun List<SongRef>.withoutOneEach(gone: List<SongRef>): List<SongRef> {
+    /** The list less one item for each of [gone], matched by [refOf]; the earliest matches go. */
+    private fun <T> List<T>.withoutOneEach(
+        gone: List<SongRef>,
+        refOf: (T) -> SongRef,
+    ): List<T> {
         val left = gone.groupingBy { it }.eachCount().toMutableMap()
-        return filter { ref ->
+        return filter { item ->
+            val ref = refOf(item)
             val count = left[ref] ?: 0
             if (count > 0) left[ref] = count - 1
             count == 0
