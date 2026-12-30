@@ -22,6 +22,7 @@ import dev.tomasflopes.musicplayer.core.tags.TagReader
 import dev.tomasflopes.musicplayer.core.tags.TagSource
 import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 import dev.tomasflopes.musicplayer.data.db.entity.PlayEventEntity
+import dev.tomasflopes.musicplayer.data.db.entity.SongFeatureEntity
 import dev.tomasflopes.musicplayer.data.db.inMemoryDatabase
 import dev.tomasflopes.musicplayer.data.repo.RoomAlbumReader
 import dev.tomasflopes.musicplayer.data.repo.RoomSongReader
@@ -154,6 +155,18 @@ class LibraryScannerTest {
 
             assertEquals(inRoot.size, firstScanReads)
             assertEquals(firstScanReads, reads.count)
+        }
+
+    @Test
+    fun aScanWithNoChangedFileRebuildsTheFeatures() =
+        runTest {
+            scan()
+            val song = RoomSongReader(db).observeSongs().first().first()
+            db.songFeatureDao().insert(SongFeatureEntity(songId = song.id.value, artistId = null, rawName = "stale"))
+
+            scan()
+
+            assertTrue("stale" !in db.songFeatureDao().namesFor(song.id.value))
         }
 
     @Test

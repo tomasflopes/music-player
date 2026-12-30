@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import dev.tomasflopes.musicplayer.core.search.KnownArtist
 import dev.tomasflopes.musicplayer.data.db.entity.AlbumEntity
 import dev.tomasflopes.musicplayer.data.db.entity.ArtistEntity
 import dev.tomasflopes.musicplayer.data.db.entity.FolderEntity
@@ -18,9 +19,12 @@ interface ArtistDao {
     @Query("SELECT * FROM artist WHERE name = :name")
     suspend fun byName(name: String): ArtistEntity?
 
-    /** Every known main artist, as name/id rows, for resolving featured-artist matches. */
-    @Query("SELECT name, id FROM artist")
-    suspend fun allArtistNameId(): List<ArtistNameIdRow>
+    /** Every main artist with its in-library song count, 0 included. */
+    @Query(
+        "SELECT artist.id, artist.name, COUNT(song.id) AS songCount FROM artist " +
+            "LEFT JOIN song ON song.artist_id = artist.id AND song.in_library = 1 GROUP BY artist.id",
+    )
+    suspend fun allWithSongCount(): List<KnownArtist>
 
     @Query(
         "SELECT artist.id, artist.name, artist.sort_name, COUNT(song.id) AS song_count, " +
@@ -52,11 +56,6 @@ data class AlbumRow(
     @ColumnInfo(name = "album_artist") val albumArtist: String,
     @ColumnInfo(name = "song_count") val songCount: Int,
     @ColumnInfo(name = "cover_song_id") val coverSongId: Long?,
-)
-
-data class ArtistNameIdRow(
-    val name: String,
-    val id: Long,
 )
 
 private const val ALBUM_ROWS =

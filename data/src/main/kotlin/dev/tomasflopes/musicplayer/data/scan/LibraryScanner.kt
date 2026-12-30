@@ -6,6 +6,7 @@ import dev.tomasflopes.musicplayer.core.model.config.LibraryConfig
 import dev.tomasflopes.musicplayer.core.model.ports.MusicRoot
 import dev.tomasflopes.musicplayer.core.model.ports.ScanPhase
 import dev.tomasflopes.musicplayer.core.model.ports.ScanProgress
+import dev.tomasflopes.musicplayer.core.search.ArtistNameIndex
 import dev.tomasflopes.musicplayer.core.search.FeaturedArtistParser
 import dev.tomasflopes.musicplayer.core.tags.TagReader
 import dev.tomasflopes.musicplayer.core.tags.TagSource
@@ -84,13 +85,13 @@ class LibraryScanner(
 
     /** Recomputes song_feature from the current titles and known main artists (ADR 0007, §7.11). */
     private suspend fun writeFeaturedArtists() {
-        val artists = db.artistDao().allArtistNameId().associate { it.name to it.id }
+        val artists = ArtistNameIndex(db.artistDao().allWithSongCount())
         val songs = db.songDao().allSongTitles()
         db.withTransaction {
             db.songFeatureDao().deleteAll()
-            for ((id, title) in songs) {
-                for (name in FeaturedArtistParser.parse(title, artists.keys.sortedByDescending { it.length })) {
-                    val artistId = artists[name]
+            for ((id, title, mainArtist) in songs) {
+                for (name in FeaturedArtistParser.parse(title, artists, mainArtist)) {
+                    val artistId = artists.id(name)
                     db.songFeatureDao().insert(
                         SongFeatureEntity(
                             songId = id,

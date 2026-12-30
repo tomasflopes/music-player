@@ -60,12 +60,16 @@ interface SongDao {
     @Query("SELECT id, artist_id FROM song WHERE in_library = 1")
     suspend fun allSongRefs(): List<SongRefRow>
 
-    /** Every in-library song's id and title, used to recompute featured artists. */
-    @Query("SELECT id, title FROM song WHERE in_library = 1")
+    /** Every in-library song's id, title and main artist, used to recompute featured artists. */
+    @Query(
+        "SELECT song.id, song.title, artist.name AS main_artist FROM song " +
+            "JOIN artist ON artist.id = song.artist_id WHERE song.in_library = 1",
+    )
     suspend fun allSongTitles(): List<SongTitleRow>
 }
 
 data class SongTitleRow(
     val id: Long,
     val title: String,
+    @ColumnInfo(name = "main_artist") val mainArtist: String,
 )
