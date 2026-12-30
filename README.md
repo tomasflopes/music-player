@@ -75,6 +75,8 @@ scripts/push-samples.sh                # generates, pushes to /sdcard/ of the co
 There is no cloud CI. `./gradlew check` runs before every push through the `.githooks/pre-push` hook.
 
 `scripts/skip_eval.py <backup.tar | music.db> [--since YYYY-MM-DD]` reports which picks get skipped (ADR 0139).
+
+`scripts/backup-phone.sh` saves the app's data from the plugged-in phone to the mini (ADR 0142).
 It reads a copy of the phone backup and prints totals without song names. Never commit a backup or its output.
 
 ## Layout
