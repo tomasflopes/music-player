@@ -3,15 +3,18 @@ package dev.tomasflopes.musicplayer.ui.mixes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
@@ -59,7 +62,7 @@ fun MixEditorScreen(
     val scope = rememberCoroutineScope()
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     val picked = state.seeds.map { it.seed }.toSet()
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         MixEditorContent(state, picked, viewModel, onBack, scope) { confirmingDelete = true }
     }
     if (confirmingDelete) {
@@ -93,23 +96,7 @@ private fun ColumnScope.MixEditorContent(
     onDelete: () -> Unit,
 ) {
     BackTitleRow(onBack, title = if (state.isNew) "New mix" else "Edit mix")
-    OutlinedTextField(
-        value = state.name,
-        onValueChange = viewModel::onNameChange,
-        label = { Text("Name") },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.s),
-    )
-    Text(
-        text =
-            "Seeds: ${state.seeds.size} of ${MixLimits.MAX_SEEDS} " +
-                "(pick at least ${MixLimits.CREATE_MIN_SEEDS})",
-        style = MaterialTheme.typography.labelLarge,
-        modifier = Modifier.padding(horizontal = Spacing.s, vertical = Spacing.xxs),
-    )
-    SelectedSeeds(state, viewModel)
-    SearchField(state.query, viewModel::onQueryChange, placeholder = "Search songs and artists to add")
-    SearchResults(state, picked, viewModel)
+    MixForm(state, picked, viewModel)
     state.message?.let { message ->
         Text(
             message,
@@ -136,20 +123,63 @@ private fun ColumnScope.MixEditorContent(
     }
 }
 
-/** The picked seeds as removable chips in one scrolling row. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Where the search field sits in the list: after the name, the count and the picked seeds. */
+private const val SEARCH_ITEM = 3
+
+/**
+ * Everything above the buttons scrolls as one list, so five seeds, large text or the keyboard never push the search
+ * field or the buttons out of reach. Typing brings the field to the top, with its matches under it.
+ */
+@Composable
+private fun ColumnScope.MixForm(
+    state: MixEditorState,
+    picked: Set<MixSeed>,
+    viewModel: MixEditorViewModel,
+) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(state.query) {
+        if (state.query.isNotEmpty()) listState.animateScrollToItem(SEARCH_ITEM)
+    }
+    LazyColumn(Modifier.weight(1f), state = listState) {
+        item(key = "name") {
+            OutlinedTextField(
+                value = state.name,
+                onValueChange = viewModel::onNameChange,
+                label = { Text("Name") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.s),
+            )
+        }
+        item(key = "count") {
+            Text(
+                text =
+                    "Seeds: ${state.seeds.size} of ${MixLimits.MAX_SEEDS} " +
+                        "(pick at least ${MixLimits.CREATE_MIN_SEEDS})",
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(horizontal = Spacing.s, vertical = Spacing.xxs),
+            )
+        }
+        item(key = "seeds") { SelectedSeeds(state, viewModel) }
+        item(key = "search") {
+            SearchField(state.query, viewModel::onQueryChange, placeholder = "Search songs and artists to add")
+        }
+        searchResults(state, picked, viewModel)
+    }
+}
+
+/** The picked seeds as removable chips, wrapped onto as many rows as they need. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun SelectedSeeds(
     state: MixEditorState,
     viewModel: MixEditorViewModel,
 ) {
     if (state.seeds.isEmpty()) return
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = Spacing.s),
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-        modifier = Modifier.padding(bottom = Spacing.xs),
+        modifier = Modifier.padding(start = Spacing.s, end = Spacing.s, bottom = Spacing.xs),
     ) {
-        items(state.seeds, key = { "${it.seed.kind.wire}-${it.seed.refId}" }) { item ->
+        state.seeds.forEach { item ->
             InputChip(
                 selected = true,
                 onClick = { viewModel.toggle(item.seed) },
@@ -166,32 +196,29 @@ private fun SelectedSeeds(
     }
 }
 
-@Composable
-private fun ColumnScope.SearchResults(
+private fun LazyListScope.searchResults(
     state: MixEditorState,
     picked: Set<MixSeed>,
     viewModel: MixEditorViewModel,
 ) {
-    LazyColumn(Modifier.weight(1f)) {
-        items(state.artists, key = { "artist-${it.id.value}" }) { artist ->
-            ArtistRow(
-                artist = artist,
-                onClick = { viewModel.toggle(MixSeed(MixSeedKind.ARTIST, artist.id.value)) },
-            )
-        }
-        items(state.songs, key = { "song-${it.id.value}" }) { song ->
-            val seed = MixSeed(MixSeedKind.SONG, song.id.value)
-            SongRow(
-                song = song,
-                onClick = { viewModel.toggle(seed) },
-                selected = seed in picked,
-                trailing = {
-                    Checkbox(
-                        checked = seed in picked,
-                        onCheckedChange = { viewModel.toggle(seed) },
-                    )
-                },
-            )
-        }
+    items(state.artists, key = { "artist-${it.id.value}" }) { artist ->
+        ArtistRow(
+            artist = artist,
+            onClick = { viewModel.toggle(MixSeed(MixSeedKind.ARTIST, artist.id.value)) },
+        )
+    }
+    items(state.songs, key = { "song-${it.id.value}" }) { song ->
+        val seed = MixSeed(MixSeedKind.SONG, song.id.value)
+        SongRow(
+            song = song,
+            onClick = { viewModel.toggle(seed) },
+            selected = seed in picked,
+            trailing = {
+                Checkbox(
+                    checked = seed in picked,
+                    onCheckedChange = { viewModel.toggle(seed) },
+                )
+            },
+        )
     }
 }

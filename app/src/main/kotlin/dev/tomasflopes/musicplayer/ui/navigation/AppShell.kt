@@ -1,6 +1,7 @@
 package dev.tomasflopes.musicplayer.ui.navigation
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -123,7 +124,8 @@ private fun Tabs(onPickFolder: () -> Unit) {
             NavHost(
                 navController = navController,
                 startDestination = TopLevelDestination.HOME.route,
-                modifier = Modifier.padding(padding),
+                // Consumed, so a screen that makes room for the keyboard does not count the bottom bar twice.
+                modifier = Modifier.padding(padding).consumeWindowInsets(padding),
             ) {
                 appDestinations(navController, searchFocusRequest, onPickFolder)
             }
