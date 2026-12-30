@@ -60,6 +60,7 @@ dependencies {
     debugImplementation(testFixtures(projects.core.tags))
     testImplementation(testFixtures(projects.core.model))
     testImplementation(testFixtures(projects.core.sync))
+    testImplementation(testFixtures(projects.core.analysis))
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.ext.junit)
