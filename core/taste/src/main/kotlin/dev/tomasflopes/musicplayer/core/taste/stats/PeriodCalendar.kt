@@ -1,5 +1,6 @@
 package dev.tomasflopes.musicplayer.core.taste.stats
 
+import dev.tomasflopes.musicplayer.core.model.stats.TimeRange
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
@@ -45,6 +46,8 @@ class PeriodCalendar(
         val last = Instant.ofEpochMilli(nowEpochMs).atZone(zone).year
         return (last downTo first).map { StatsPeriod.Year(it) }
     }
+
+    fun range(period: StatsPeriod): TimeRange = period.range(zone)
 
     /** True once [graceMs] have passed since the period ended: no row can still arrive for it. */
     fun isClosed(

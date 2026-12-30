@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.taste.stats.PeriodKind
+import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private val SectionGap = 28.dp
@@ -33,6 +34,7 @@ fun StatsScreen(
     resetRequest: IntState,
     onOpenArtist: (ArtistId) -> Unit,
     onOpenAlbum: (AlbumId) -> Unit,
+    onOpenStory: (StatsPeriod) -> Unit,
     viewModel: StatsViewModel = hiltViewModel(),
 ) {
     val period by viewModel.period.collectAsStateWithLifecycle()
@@ -49,8 +51,8 @@ fun StatsScreen(
         }
     }
     val actions =
-        remember(viewModel, onOpenArtist, onOpenAlbum) {
-            StatsActions(onOpenArtist, onOpenAlbum, viewModel::playNext, viewModel::addToQueue)
+        remember(viewModel, onOpenArtist, onOpenAlbum, onOpenStory) {
+            StatsActions(onOpenArtist, onOpenAlbum, viewModel::playNext, viewModel::addToQueue, onOpenStory)
         }
     LazyColumn(
         state = list,

@@ -5,6 +5,7 @@ import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.ports.AlbumReader
 import dev.tomasflopes.musicplayer.core.model.ports.ArtistReader
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
+import dev.tomasflopes.musicplayer.core.model.stats.SongPlays
 import dev.tomasflopes.musicplayer.core.taste.stats.PeriodStats
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -69,6 +70,12 @@ class WrappedDataResolver
                         },
                     ),
             )
+        }
+
+        /** [plays] as library songs, in their order; a song no longer there is left out. */
+        suspend fun rank(plays: List<SongPlays>): List<RankedSong> {
+            val byId = songs.songsByIds(plays.map { it.songId }).associateBy { it.id }
+            return plays.mapNotNull { play -> byId[play.songId]?.let { RankedSong(it, play.plays) } }
         }
 
         private suspend fun artistsOf(ids: List<ArtistId>): Map<ArtistId, String> =

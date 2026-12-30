@@ -43,6 +43,8 @@ data class WrappedData(
     val artistCover: Song? = null,
     /** The period on screen is still going. */
     val running: Boolean = false,
+    /** The period is over for good, so it can have a story. */
+    val closed: Boolean = false,
 ) {
     val isEmpty: Boolean get() = stats.isEmpty
 }

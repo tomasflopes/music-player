@@ -2,6 +2,7 @@ package dev.tomasflopes.musicplayer.core.taste.stats
 
 import dev.tomasflopes.musicplayer.core.model.ports.PlayHistoryReader
 import dev.tomasflopes.musicplayer.core.model.stats.ListeningAggregates
+import dev.tomasflopes.musicplayer.core.model.stats.SongPlays
 import dev.tomasflopes.musicplayer.core.taste.config.StatsConfig
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,6 +30,11 @@ class PeriodStatsSource(
     private val config: StatsConfig,
     private val dispatcher: CoroutineDispatcher,
 ) {
+    companion object {
+        /** How many songs "Play your top songs" takes. */
+        const val TOP_PLAYED = 50
+    }
+
     private val closed = ConcurrentHashMap<StatsPeriod, PeriodStats>()
 
     fun currentMonth(): StatsPeriod = calendar.containing(PeriodKind.MONTH, clock.millis())
@@ -36,6 +42,15 @@ class PeriodStatsSource(
     suspend fun pastMonths(): List<StatsPeriod> = calendar.pastMonths(aggregates.earliestPlayAt(), clock.millis())
 
     suspend fun years(): List<StatsPeriod> = calendar.years(aggregates.earliestPlayAt(), clock.millis())
+
+    /** True once no row can still arrive for [period]. */
+    fun isClosed(period: StatsPeriod): Boolean = calendar.isClosed(period, clock.millis(), config.closedAfterMs)
+
+    /** The period's most played songs, best first, at most [limit]. */
+    suspend fun topSongs(
+        period: StatsPeriod,
+        limit: Int = TOP_PLAYED,
+    ): List<SongPlays> = aggregates.songPlays(calendar.range(period), limit)
 
     /** The past months again whenever the log changes, so a first play shows up without a restart. */
     fun observePastMonths(): Flow<List<StatsPeriod>> =
@@ -54,7 +69,7 @@ class PeriodStatsSource(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observe(period: StatsPeriod): Flow<PeriodStats> =
-        if (calendar.isClosed(period, clock.millis(), config.closedAfterMs)) {
+        if (isClosed(period)) {
             flow {
                 emit(closed[period] ?: computer.compute(period, clock.millis()).also { closed[period] = it })
             }.flowOn(dispatcher)

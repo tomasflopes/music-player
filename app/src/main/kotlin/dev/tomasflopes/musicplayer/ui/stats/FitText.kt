@@ -39,7 +39,7 @@ fun FitText(
             MaterialTheme.typography.displayLarge.copy(
                 color = color,
                 fontSize = if (wrapped) minSp else maxSp,
-                lineHeight = 1.05.em,
+                lineHeight = 0.95.em,
                 letterSpacing = (-0.03).em,
             ),
         maxLines = if (wrapped) 2 else 1,

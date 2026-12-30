@@ -31,7 +31,7 @@ class StatsViewModel
     @Inject
     constructor(
         private val savedState: SavedStateHandle,
-        source: PeriodStatsSource,
+        private val source: PeriodStatsSource,
         resolver: WrappedDataResolver,
         private val playback: PlaybackController,
         cards: Set<@JvmSuppressWildcards WrappedCard>,
@@ -64,7 +64,9 @@ class StatsViewModel
             period
                 .flatMapLatest { shown ->
                     val running = shown == currentMonth || shown == currentYear
-                    source.observeWrapped(shown, resolver).map { WrappedState.Ready(it.data.copy(running = running)) }
+                    source.observeWrapped(shown, resolver).map {
+                        WrappedState.Ready(it.data.copy(running = running, closed = source.isClosed(shown)))
+                    }
                 }.stateIn(viewModelScope, WhileSubscribed, WrappedState.Loading)
 
         private fun periodOf(key: String): StatsPeriod = StatsPeriod.parse(key) ?: currentMonth

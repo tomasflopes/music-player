@@ -10,6 +10,7 @@ import dev.tomasflopes.musicplayer.ui.stats.cards.DiscoveriesCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.ListeningClockCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.MinutesListenedCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.MostSkippedCard
+import dev.tomasflopes.musicplayer.ui.stats.cards.StoryCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.TopAlbumsCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.TopArtistsCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.TopSongsCard
@@ -18,6 +19,9 @@ import dev.tomasflopes.musicplayer.ui.stats.cards.TopSongsCard
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class StatsModule {
+    @Binds @IntoSet
+    abstract fun story(card: StoryCard): WrappedCard
+
     @Binds @IntoSet
     abstract fun topSongs(card: TopSongsCard): WrappedCard
 

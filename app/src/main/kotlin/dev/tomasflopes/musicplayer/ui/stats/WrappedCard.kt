@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.Song
+import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
 
 /** What a card can ask the app to do. */
 class StatsActions(
@@ -12,6 +13,7 @@ class StatsActions(
     val openAlbum: (AlbumId) -> Unit = {},
     val playNext: (Song) -> Unit = {},
     val addToQueue: (Song) -> Unit = {},
+    val openStory: (StatsPeriod) -> Unit = {},
 )
 
 /**

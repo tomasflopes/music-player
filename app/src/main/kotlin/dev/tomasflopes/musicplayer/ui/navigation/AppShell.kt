@@ -57,6 +57,8 @@ import dev.tomasflopes.musicplayer.ui.settings.sync.LibrarySyncRoute
 import dev.tomasflopes.musicplayer.ui.settings.sync.LibrarySyncScreen
 import dev.tomasflopes.musicplayer.ui.shell.ShellState
 import dev.tomasflopes.musicplayer.ui.shell.ShellViewModel
+import dev.tomasflopes.musicplayer.ui.story.StoryRoute
+import dev.tomasflopes.musicplayer.ui.story.StoryScreen
 
 /** The app below the system bars: the folder prompt until a music folder is chosen, then the tabs. */
 @Composable
@@ -70,7 +72,28 @@ fun AppShell(
         when (state) {
             ShellState.LOADING -> Unit
             ShellState.NEEDS_FOLDER -> FolderPromptScreen(onPickFolder)
-            ShellState.READY -> Tabs(onPickFolder)
+            ShellState.READY -> TabsAndStory(onPickFolder)
+        }
+    }
+}
+
+private const val TABS_ROUTE = "tabs"
+
+/** The tabs, and over them the story, which has no navigation bar or mini-player. */
+@Composable
+private fun TabsAndStory(onPickFolder: () -> Unit) {
+    val root = rememberNavController()
+    NavHost(root, startDestination = TABS_ROUTE) {
+        composable(TABS_ROUTE) {
+            CompositionLocalProvider(LocalOpenStory provides { root.navigate(StoryRoute.create(it)) }) {
+                Tabs(onPickFolder)
+            }
+        }
+        composable(
+            route = StoryRoute.PATTERN,
+            arguments = listOf(navArgument(StoryRoute.ARG_KEY) { type = NavType.StringType }),
+        ) {
+            StoryScreen(onClose = { root.popBackStack() })
         }
     }
 }

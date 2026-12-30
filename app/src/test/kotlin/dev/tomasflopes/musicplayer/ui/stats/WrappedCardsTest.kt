@@ -1,6 +1,7 @@
 package dev.tomasflopes.musicplayer.ui.stats
 
 import dev.tomasflopes.musicplayer.core.model.ArtistId
+import dev.tomasflopes.musicplayer.core.model.stats.SongPlays
 import dev.tomasflopes.musicplayer.core.taste.stats.ListeningClock
 import dev.tomasflopes.musicplayer.core.taste.stats.NewDiscoveries
 import dev.tomasflopes.musicplayer.core.taste.stats.PeriodStats
@@ -11,6 +12,7 @@ import dev.tomasflopes.musicplayer.ui.stats.cards.DiscoveriesCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.ListeningClockCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.MinutesListenedCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.MostSkippedCard
+import dev.tomasflopes.musicplayer.ui.stats.cards.StoryCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.TopAlbumsCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.TopArtistsCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.TopSongsCard
@@ -24,6 +26,7 @@ import java.time.YearMonth
 class WrappedCardsTest {
     private val cards: List<WrappedCard> =
         listOf(
+            StoryCard(emptySet()),
             TopSongsCard(),
             TopArtistsCard(),
             TopAlbumsCard(),
@@ -42,6 +45,7 @@ class WrappedCardsTest {
         val stats =
             PeriodStats.empty(period).copy(
                 totalPlays = 5,
+                topSongs = listOf(SongPlays(song.id, 5)),
                 listenedMs = 600_000,
                 newDiscoveries = NewDiscoveries(3, emptyList()),
                 clock = clock,
@@ -54,6 +58,7 @@ class WrappedCardsTest {
             mostSkipped = listOf(RankedSong(song, 3)),
             discoveries = listOf(song),
             comeback = ComebackData(RankedArtist(ArtistId(1), "Artist", 9), previousPlays = 2),
+            closed = true,
         )
     }
 
@@ -61,6 +66,7 @@ class WrappedCardsTest {
     fun `the sections are registered in the screen's order`() {
         assertEquals(
             listOf(
+                "story",
                 "minutes",
                 "top_artists",
                 "top_songs",
