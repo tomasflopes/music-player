@@ -53,6 +53,10 @@ dependencies {
     implementation(projects.core.tags)
     // Debug write spike: it reads song and play_event, and writes tags into its own test files.
     debugImplementation(libs.room.runtime)
+    // Debug label screen: its session file and export are JSON.
+    debugImplementation(libs.kotlinx.serialization.json)
+    // Its own short-lived player; the app itself only reaches Media3 through :playback.
+    debugImplementation(libs.media3.exoplayer)
     debugImplementation(testFixtures(projects.core.tags))
     testImplementation(testFixtures(projects.core.model))
     testImplementation(testFixtures(projects.core.sync))

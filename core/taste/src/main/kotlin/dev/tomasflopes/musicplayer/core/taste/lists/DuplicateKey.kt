@@ -23,7 +23,7 @@ private fun normalised(text: String): String =
         .trim()
 
 /** Normalised main artist and title: lower case, accents and punctuation gone, spaces collapsed. */
-internal fun Song.duplicateKey(): String = normalised(tagArtistName) + SEPARATOR + normalised(title)
+fun Song.duplicateKey(): String = normalised(tagArtistName) + SEPARATOR + normalised(title)
 
 /**
  * The songs Discover may pick from: not heard, and not a copy of a heard song. A song counts as heard when any
