@@ -175,3 +175,4 @@ One line per decision. Open only the ADRs relevant to the task. Accepted ADRs ar
 | [0169](0169-the-periods-top-songs-play-as-their-own-source.md) | The period's top songs play as source `stats`, treated like Top 100; older apps cannot read such a log | proposed |
 | [0170](0170-the-current-period-is-read-live.md) | Stats reads the current month and year on resume and at midnight; saved state names only another period; amends 0167 | proposed |
 | [0171](0171-detail-pages-have-one-main-button-and-a-menu.md) | Artist, album and playlist pages: one main round button and a "More options" sheet instead of rows of buttons; amends 0048, 0044 | proposed |
+| [0172](0172-settings-entries-name-their-group.md) | Settings entries name their group; the screen draws groups and still names no entry; amends 0019 | proposed |

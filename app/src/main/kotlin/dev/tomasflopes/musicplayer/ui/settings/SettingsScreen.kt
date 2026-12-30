@@ -13,9 +13,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.tomasflopes.musicplayer.core.model.ports.ScanProgress
 import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
-import dev.tomasflopes.musicplayer.ui.components.SectionHeader
 import dev.tomasflopes.musicplayer.ui.components.SettingRow
+import dev.tomasflopes.musicplayer.ui.components.SettingsCard
+import dev.tomasflopes.musicplayer.ui.components.SettingsDivider
 import dev.tomasflopes.musicplayer.ui.home.dynamiclist.DaysWindowSheet
 import dev.tomasflopes.musicplayer.ui.home.dynamiclist.daysLabel
 import dev.tomasflopes.musicplayer.ui.home.isRunning
@@ -38,15 +40,29 @@ fun SettingsScreen(
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     var photosOpen by rememberSaveable { mutableStateOf(false) }
 
+    val rows =
+        settingsSections(
+            builtIn =
+                mapOf(
+                    SettingsGroup.LIBRARY to
+                        libraryRows(state, scan, onPickFolder, viewModel::onRescan) { pickerOpen = true },
+                    SettingsGroup.ARTISTS to artistRows(state) { photosOpen = true },
+                ),
+            entries = viewModel.entries,
+        ) { entry -> { key(entry.id) { entry.Content(onNavigate) } } }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         BackTitleRow(onBack, title = "Settings")
-        SectionHeader("Library")
-        SettingRow("Music folder", state.musicFolder ?: "Not set", onPickFolder)
-        SettingRow("Rescan library", rescanSummary(scan), viewModel::onRescan, enabled = !scan.isRunning())
-        SettingRow("Recently added window", daysLabel(state.recentlyAdded.days), { pickerOpen = true })
-        SectionHeader("Artists")
-        SettingRow("Artist photos from the internet", artistPhotoLabel(state.artistPhotos), { photosOpen = true })
-        viewModel.entries.forEach { entry -> key(entry.id) { entry.Content(onNavigate) } }
+        rows.forEach { (group, groupRows) ->
+            key(group) {
+                SettingsCard(group.title) {
+                    groupRows.forEachIndexed { index, row ->
+                        if (index > 0) SettingsDivider()
+                        row()
+                    }
+                }
+            }
+        }
     }
 
     if (photosOpen) {
@@ -69,3 +85,26 @@ fun SettingsScreen(
         )
     }
 }
+
+private fun libraryRows(
+    state: SettingsUiState,
+    scan: ScanProgress,
+    onPickFolder: () -> Unit,
+    onRescan: () -> Unit,
+    onPickWindow: () -> Unit,
+): List<@Composable () -> Unit> =
+    listOf(
+        { SettingRow("Music folder", state.musicFolder ?: "Not set", onPickFolder) },
+        {
+            SettingRow("Rescan library", rescanSummary(scan), onRescan, enabled = !scan.isRunning(), opens = false)
+        },
+        { SettingRow("Recently added window", daysLabel(state.recentlyAdded.days), onPickWindow) },
+    )
+
+private fun artistRows(
+    state: SettingsUiState,
+    onPickPhotos: () -> Unit,
+): List<@Composable () -> Unit> =
+    listOf(
+        { SettingRow("Artist photos from the internet", artistPhotoLabel(state.artistPhotos), onPickPhotos) },
+    )

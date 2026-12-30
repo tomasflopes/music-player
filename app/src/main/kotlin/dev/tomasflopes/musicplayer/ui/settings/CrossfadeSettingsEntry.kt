@@ -2,10 +2,11 @@ package dev.tomasflopes.musicplayer.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -21,6 +22,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.core.model.crossfade.CrossfadeSettings
 import dev.tomasflopes.musicplayer.core.model.crossfade.TransitionStyle
+import dev.tomasflopes.musicplayer.ui.components.PillChip
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import javax.inject.Inject
 import kotlin.math.roundToInt
@@ -32,6 +34,7 @@ class CrossfadeSettingsEntry
     @Inject
     constructor() : SettingsEntry {
         override val id = "crossfade"
+        override val group = SettingsGroup.PLAYBACK
         override val order = ORDER
 
         @Composable
@@ -88,21 +91,14 @@ private fun CrossfadeRow(
 }
 
 /** The style of a transition: the phase 6 crossfade, or beat-matched DJ mixes that fall back to the crossfade. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StyleChips(
     style: TransitionStyle,
     onStyle: (TransitionStyle) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        FilterChip(
-            selected = style == TransitionStyle.CROSSFADE,
-            onClick = { onStyle(TransitionStyle.CROSSFADE) },
-            label = { Text("Crossfade") },
-        )
-        FilterChip(
-            selected = style == TransitionStyle.DJ_MIX,
-            onClick = { onStyle(TransitionStyle.DJ_MIX) },
-            label = { Text("DJ mix") },
-        )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        PillChip(style == TransitionStyle.CROSSFADE, { onStyle(TransitionStyle.CROSSFADE) }, "Crossfade")
+        PillChip(style == TransitionStyle.DJ_MIX, { onStyle(TransitionStyle.DJ_MIX) }, "DJ mix")
     }
 }

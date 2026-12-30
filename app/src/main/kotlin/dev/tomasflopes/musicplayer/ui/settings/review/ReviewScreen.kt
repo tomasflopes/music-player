@@ -11,7 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
@@ -31,20 +32,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
 import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
 import dev.tomasflopes.musicplayer.ui.components.EmptyState
+import dev.tomasflopes.musicplayer.ui.components.GroupName
 import dev.tomasflopes.musicplayer.ui.selection.SelectionState
 import dev.tomasflopes.musicplayer.ui.theme.ArtSize
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private const val INTRO = "These songs aren't on the mini. They keep playing until you decide."
 private const val SELECTED_ALPHA = 0.18f
+private val CardCorner = 18.dp
 
 /** Songs that are only on this phone (ADR 0138): keep, delete, or undo a keep. */
 @Composable
@@ -126,9 +131,10 @@ private fun ReviewList(
                 }
             }
         }
-        items(ui.pending, key = { it.path }) { row ->
+        itemsIndexed(ui.pending, key = { _, row -> row.path }) { index, row ->
             ReviewSongRow(
                 row,
+                modifier = Modifier.cardRow(index, ui.pending.size),
                 selected = selection.isSelected(row.path),
                 onClick = { selection.onTap(row.path) { viewModel.play(row.path) } },
                 onLongClick = { selection.onLongPress(row.path) },
@@ -144,8 +150,10 @@ private fun ReviewList(
             }
         }
         if (ui.kept.isNotEmpty()) item { Heading("Kept") }
-        items(ui.kept, key = { it.path }) { row ->
-            ReviewSongRow(row, selected = false, onClick = { viewModel.play(row.path) }) { close ->
+        itemsIndexed(ui.kept, key = { _, row -> row.path }) { index, row ->
+            ReviewSongRow(row, modifier = Modifier.cardRow(index, ui.kept.size), selected = false, onClick = {
+                viewModel.play(row.path)
+            }) { close ->
                 MenuItem("Review again", ui.canAct) {
                     close()
                     viewModel.reviewAgain(row.path)
@@ -161,6 +169,7 @@ private fun ReviewList(
 private fun ReviewSongRow(
     row: ReviewRow,
     selected: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     menu: @Composable (close: () -> Unit) -> Unit,
@@ -168,7 +177,7 @@ private fun ReviewSongRow(
     var open by remember { mutableStateOf(false) }
     val tint = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = SELECTED_ALPHA) else Color.Transparent
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .background(tint)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
@@ -213,9 +222,22 @@ private fun Heading(
     trailing: @Composable () -> Unit = {},
 ) {
     Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, Modifier.weight(1f).padding(vertical = Spacing.xs), style = MaterialTheme.typography.titleMedium)
+        GroupName(text, Modifier.weight(1f))
         trailing()
     }
+}
+
+/** This row's part of its group's card: the list stays lazy, so the card is drawn row by row. */
+@Composable
+private fun Modifier.cardRow(
+    index: Int,
+    count: Int,
+): Modifier {
+    val top = if (index == 0) CardCorner else 0.dp
+    val bottom = if (index == count - 1) CardCorner else 0.dp
+    return padding(horizontal = Spacing.s)
+        .clip(RoundedCornerShape(top, top, bottom, bottom))
+        .background(MaterialTheme.colorScheme.surfaceContainer)
 }
 
 @Composable

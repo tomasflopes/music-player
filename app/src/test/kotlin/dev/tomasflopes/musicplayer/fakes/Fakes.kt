@@ -37,6 +37,7 @@ import dev.tomasflopes.musicplayer.playback.RefillSignal
 import dev.tomasflopes.musicplayer.playback.RemovedQueueEntry
 import dev.tomasflopes.musicplayer.ui.home.HomeSection
 import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
+import dev.tomasflopes.musicplayer.ui.settings.SettingsGroup
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -384,6 +385,7 @@ class FakeHomeSection(
 class FakeSettingsEntry(
     override val id: String,
     override val order: Int = 0,
+    override val group: SettingsGroup = SettingsGroup.PLAYBACK,
 ) : SettingsEntry {
     @Composable
     override fun Content(onNavigate: (String) -> Unit) = Unit

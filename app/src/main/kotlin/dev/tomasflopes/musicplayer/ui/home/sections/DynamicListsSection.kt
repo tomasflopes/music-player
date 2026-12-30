@@ -17,17 +17,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.core.taste.lists.RewindProvider
+import dev.tomasflopes.musicplayer.ui.components.WholeWordsText
 import dev.tomasflopes.musicplayer.ui.home.HomeSection
 import dev.tomasflopes.musicplayer.ui.home.dynamiclist.DynamicListRoute
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import javax.inject.Inject
 
 private val TileHeight = 150.dp
+private val TileTextSidePadding = 6.dp
 
 /** Room the art takes above the text, so large text grows the tile instead of covering the picture. */
 private val ArtRoom = 84.dp
@@ -82,15 +83,11 @@ private fun ListTile(
     ) {
         Box {
             look.Art(card)
-            Column(Modifier.fillMaxHeight().padding(TileArtPadding)) {
+            // Narrower at the sides than the art, so a long word fits a third of a 360 dp screen.
+            Column(Modifier.fillMaxHeight().padding(horizontal = TileTextSidePadding, vertical = TileArtPadding)) {
                 Spacer(Modifier.height(ArtRoom))
                 Spacer(Modifier.weight(1f))
-                Text(
-                    text = card.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                WholeWordsText(card.title, MaterialTheme.typography.titleMedium, maxLines = 3)
                 Text(look.caption(card), style = MaterialTheme.typography.bodySmall)
             }
         }

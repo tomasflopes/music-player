@@ -6,19 +6,25 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
+import dev.tomasflopes.musicplayer.ui.settings.SettingsGroup
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import javax.inject.Inject
+
+private val ButtonHeight = 48.dp
 
 /**
  * Analysis in Settings (phase 3): the import from the computer and the progress, "Analysed N / M, K on phone queue".
@@ -28,6 +34,7 @@ class AnalysisImportSettingsEntry
     @Inject
     constructor() : SettingsEntry {
         override val id = "analysis-import"
+        override val group = SettingsGroup.SOUND_AND_SYNC
         override val order = ORDER
 
         @Composable
@@ -53,9 +60,15 @@ class AnalysisImportSettingsEntry
                     LinearProgressIndicator(progress = { state.progress })
                 }
                 state.message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                OutlinedButton(
+                FilledTonalButton(
                     onClick = { picker.launch(arrayOf("*/*")) },
                     enabled = !state.running,
+                    modifier = Modifier.heightIn(min = ButtonHeight),
+                    colors =
+                        ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.primary,
+                        ),
                 ) {
                     Text("Import from computer")
                 }

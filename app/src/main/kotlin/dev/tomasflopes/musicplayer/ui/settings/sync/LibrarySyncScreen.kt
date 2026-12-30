@@ -6,6 +6,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -39,7 +41,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
+import dev.tomasflopes.musicplayer.ui.components.PillChip
 import dev.tomasflopes.musicplayer.ui.components.SettingRow
+import dev.tomasflopes.musicplayer.ui.components.SettingsCard
+import dev.tomasflopes.musicplayer.ui.components.SettingsDivider
 import dev.tomasflopes.musicplayer.ui.settings.review.ReviewViewModel
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
@@ -69,18 +74,23 @@ fun LibrarySyncScreen(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         BackTitleRow(onBack, title = "Library sync")
         state?.let { ui ->
-            EnableRow(ui, viewModel::setEnabled)
+            SettingsCard(null) { EnableRow(ui, viewModel::setEnabled) }
             if (ui.enabled) {
-                ServerSettings(ui, viewModel, replacing) { replacing = it }
+                SettingsCard("Mini") { ServerSettings(ui, viewModel, replacing) { replacing = it } }
                 QuestionCard(ui.question, viewModel::answer)
                 WriteAndNotice(ui) { viewModel.allowWrite { picker.launch(folderDocument(it)) } }
-                RunSection(ui, viewModel::syncNow, viewModel::cancel) { action ->
-                    when (action) {
-                        MessageAction.OPEN_TAILSCALE -> viewModel.openTailscale()
-                        MessageAction.REPLACE_TOKEN -> replacing = true
+                SettingsCard("Sync") {
+                    RunSection(ui, viewModel::syncNow, viewModel::cancel) { action ->
+                        when (action) {
+                            MessageAction.OPEN_TAILSCALE -> viewModel.openTailscale()
+                            MessageAction.REPLACE_TOKEN -> replacing = true
+                        }
+                    }
+                    reviewState?.rowValue?.let {
+                        SettingsDivider()
+                        SettingRow("Only on this phone", it, onOpenReview)
                     }
                 }
-                reviewState?.rowValue?.let { SettingRow("Only on this phone", it, onOpenReview) }
             }
         }
     }
@@ -98,7 +108,10 @@ private fun QuestionCard(
     onAnswer: (QuestionUi) -> Unit,
 ) {
     if (question == null) return
-    Card(Modifier.fillMaxWidth().padding(horizontal = Spacing.s, vertical = Spacing.xs)) {
+    Card(
+        Modifier.fillMaxWidth().padding(horizontal = Spacing.s, vertical = Spacing.xs),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
         Column(Modifier.padding(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(question.title, style = MaterialTheme.typography.titleMedium)
             Text(question.text, style = MaterialTheme.typography.bodyMedium)
@@ -142,6 +155,7 @@ private fun EnableRow(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ServerSettings(
     ui: LibrarySyncUiState,
@@ -154,23 +168,15 @@ private fun ServerSettings(
     if (addressOpen && !ui.running) {
         AddressDialog(ui.address.orEmpty(), viewModel::saveAddress) { addressOpen = false }
     }
+    SettingsDivider()
     TokenSection(ui, replacing, onReplacing, viewModel::saveToken, viewModel::clearToken)
-    Row(
-        Modifier.padding(horizontal = Spacing.s),
+    SettingsDivider()
+    FlowRow(
+        Modifier.padding(horizontal = Spacing.s, vertical = Spacing.xxs),
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
-        FilterChip(
-            selected = ui.wifiOnly,
-            onClick = { viewModel.setWifiOnly(true) },
-            label = { Text("Wi-Fi only") },
-            enabled = !ui.running,
-        )
-        FilterChip(
-            selected = !ui.wifiOnly,
-            onClick = { viewModel.setWifiOnly(false) },
-            label = { Text("Any network") },
-            enabled = !ui.running,
-        )
+        PillChip(ui.wifiOnly, { viewModel.setWifiOnly(true) }, "Wi-Fi only", enabled = !ui.running)
+        PillChip(!ui.wifiOnly, { viewModel.setWifiOnly(false) }, "Any network", enabled = !ui.running)
     }
 }
 

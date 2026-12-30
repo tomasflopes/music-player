@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import dev.tomasflopes.musicplayer.ui.components.SettingRow
 import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
+import dev.tomasflopes.musicplayer.ui.settings.SettingsGroup
 import javax.inject.Inject
 
 /** The row in Settings that opens the label screen. It exists only in debug builds (ADR 0019, 0148). */
@@ -12,6 +13,7 @@ class LabelSettingsEntry
     @Inject
     constructor() : SettingsEntry {
         override val id = "label_songs"
+        override val group = SettingsGroup.DEBUG
         override val order = ORDER
 
         @Composable

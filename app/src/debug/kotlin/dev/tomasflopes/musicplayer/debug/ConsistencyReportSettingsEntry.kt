@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import dev.tomasflopes.musicplayer.ui.components.SettingRow
 import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
+import dev.tomasflopes.musicplayer.ui.settings.SettingsGroup
 import javax.inject.Inject
 
 /** The row in Settings that opens the consistency report. It exists only in debug builds (ADR 0019). */
@@ -12,6 +13,7 @@ class ConsistencyReportSettingsEntry
     @Inject
     constructor() : SettingsEntry {
         override val id = "consistency_report"
+        override val group = SettingsGroup.DEBUG
         override val order = ORDER
 
         @Composable

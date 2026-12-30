@@ -6,6 +6,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.ui.components.SettingRow
 import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
+import dev.tomasflopes.musicplayer.ui.settings.SettingsGroup
 import javax.inject.Inject
 
 /** The Library sync screen's route, under Settings. */
@@ -19,6 +20,7 @@ class LibrarySyncSettingsEntry
     @Inject
     constructor() : SettingsEntry {
         override val id = "library-sync"
+        override val group = SettingsGroup.SOUND_AND_SYNC
         override val order = ORDER
 
         @Composable

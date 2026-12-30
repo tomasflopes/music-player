@@ -25,6 +25,7 @@ class ExtendSingleSongsSettingsEntry
     @Inject
     constructor() : SettingsEntry {
         override val id = "extend-single-songs"
+        override val group = SettingsGroup.PLAYBACK
         override val order = ORDER
 
         @Composable
