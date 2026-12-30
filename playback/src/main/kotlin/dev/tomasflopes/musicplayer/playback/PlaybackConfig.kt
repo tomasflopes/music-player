@@ -16,6 +16,8 @@ data class PlaybackConfig(
     val historyShown: Int = 200,
     /** How often the position shown on screen refreshes while playing. */
     val positionTickMs: Long = 500,
+    /** A step back up to this long is the controller correcting its estimate, not a seek: it is not shown. */
+    val positionJitterMs: Long = 100,
     /** The side of the cover the media session asks for: big enough for the lock screen and a car's display. */
     val notificationCoverPx: Int = 512,
 )

@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
@@ -67,6 +68,9 @@ internal class MediaControllerPlaybackController(
     private var publishedIds: List<SongId>? = null
     private var publishedSongs: Map<SongId, Song> = emptyMap()
 
+    // The last position handed out, to any collector. Main looper only.
+    private var shown = PlaybackPosition()
+
     // Wakes every position flow: any player event (a seek, a pause, a new song) and the controller connecting.
     private val positionNudges =
         MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -83,7 +87,8 @@ internal class MediaControllerPlaybackController(
                     if (controller?.isPlaying != true) break
                     delay(config.positionTickMs)
                 }
-            }.distinctUntilChanged()
+            }.map { read -> read.notBehind(shown, config.positionJitterMs).also { shown = it } }
+            .distinctUntilChanged()
 
     init {
         val token = SessionToken(context, ComponentName(context, service))
