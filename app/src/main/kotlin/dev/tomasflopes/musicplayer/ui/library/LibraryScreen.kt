@@ -1,9 +1,10 @@
 package dev.tomasflopes.musicplayer.ui.library
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.ui.components.ScreenTitle
@@ -58,17 +60,31 @@ fun LibraryScreen(
 
     Column(Modifier.fillMaxSize()) {
         ScreenTitle("Library")
-        PrimaryTabRow(selectedTabIndex = selected) {
+        LibraryTabs(selected, onSelect = { selected = it })
+        stateHolder.SaveableStateProvider(selected) { pages[selected].content(actions) }
+    }
+}
+
+/**
+ * The sub-tabs share the width while their labels fit. With large text on a narrow screen a label would break inside a
+ * word, so each tab grows to its label on one line and the row scrolls.
+ */
+@Composable
+private fun LibraryTabs(
+    selected: Int,
+    onSelect: (Int) -> Unit,
+) {
+    BoxWithConstraints {
+        PrimaryScrollableTabRow(selectedTabIndex = selected, edgePadding = 0.dp, minTabWidth = maxWidth / pages.size) {
             pages.forEachIndexed { index, page ->
                 Tab(
                     selected = index == selected,
-                    onClick = { selected = index },
-                    text = { Text(page.title) },
+                    onClick = { onSelect(index) },
+                    text = { Text(page.title, maxLines = 1, softWrap = false) },
                     selectedContentColor = MaterialTheme.colorScheme.primary,
                     unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        stateHolder.SaveableStateProvider(selected) { pages[selected].content(actions) }
     }
 }
