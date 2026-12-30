@@ -14,6 +14,7 @@ import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.mixes.MixId
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeed
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeedKind
+import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.sound.SoundNeighbours
 import dev.tomasflopes.musicplayer.core.model.stats.ListeningAggregates
 import dev.tomasflopes.musicplayer.core.taste.config.DiscoverConfig
@@ -64,6 +65,11 @@ import dev.tomasflopes.musicplayer.data.repo.RoomPlaylistAdds
 import dev.tomasflopes.musicplayer.data.repo.RoomSearchHistory
 import dev.tomasflopes.musicplayer.data.repo.RoomSongArtists
 import dev.tomasflopes.musicplayer.data.repo.RoomSongReader
+import dev.tomasflopes.musicplayer.data.repo.SharedSongReader
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
@@ -96,12 +102,39 @@ class FullSizeLogRoomBenchmarkTest {
                 val data = FullSizeLog(rows, now.toEpochMilli())
                 runBlocking { seed(db, data) }
                 Log.i(TAG, "rows $rows")
-                Bench(db, data).operations().forEach(::time)
+                Bench(db, data, RoomSongReader(db)).operations().forEach(::time)
+                sharedReader(db, data)
             } finally {
                 db.close()
                 context.deleteDatabase(NAME)
             }
         }
+    }
+
+    /** The same batches and lists with the library kept in memory (ADR 0151), and what keeping it costs. */
+    private fun sharedReader(
+        db: MusicDatabase,
+        data: FullSizeLog,
+    ) {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val shared = SharedSongReader(RoomSongReader(db), scope) { throw AssertionError(it) }
+            val before = usedHeap()
+            val size = runBlocking { shared.observeSongs().first().size }
+            Log.i(TAG, "memory: mapped library %.1f MB, size %d".format((usedHeap() - before) / BYTES_PER_MB, size))
+            Bench(db, data, shared).withKeptLibrary().forEach(::time)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    private fun usedHeap(): Long {
+        val runtime = Runtime.getRuntime()
+        repeat(GC_PASSES) {
+            runtime.gc()
+            Thread.sleep(GC_PAUSE_MS)
+        }
+        return runtime.totalMemory() - runtime.freeMemory()
     }
 
     private fun time(operation: Operation) {
@@ -175,9 +208,9 @@ class FullSizeLogRoomBenchmarkTest {
     private inner class Bench(
         private val db: MusicDatabase,
         data: FullSizeLog,
+        private val songs: SongReader,
     ) {
         private val taste = TasteConfig()
-        private val songs = RoomSongReader(db)
         private val history = RoomPlayHistory(db)
         private val adds = RoomPlaylistAdds(db)
         private val searches = RoomSearchHistory(db)
@@ -232,6 +265,10 @@ class FullSizeLogRoomBenchmarkTest {
         private val since = now.toEpochMilli() - taste.decay.horizonMs
 
         fun operations(): List<Operation> = reads() + computing() + whole()
+
+        fun withKeptLibrary(): List<Operation> =
+            (listOf(Operation("read: library") { songs.observeSongs().first().size }) + whole())
+                .map { Operation("kept: ${it.name}", it.run) }
 
         /** The database reads on their own, to set against the whole operations. */
         private fun reads(): List<Operation> =
@@ -345,5 +382,8 @@ class FullSizeLogRoomBenchmarkTest {
         const val ENERGY_POINTS = 100
         const val NANOS_PER_MS = 1_000_000.0
         const val MS_PER_DAY = 86_400_000L
+        const val BYTES_PER_MB = 1_048_576.0
+        const val GC_PASSES = 3
+        const val GC_PAUSE_MS = 200L
     }
 }

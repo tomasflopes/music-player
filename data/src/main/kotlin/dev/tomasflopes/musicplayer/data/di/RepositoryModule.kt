@@ -1,5 +1,6 @@
 package dev.tomasflopes.musicplayer.data.di
 
+import android.util.Log
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -41,6 +42,10 @@ import dev.tomasflopes.musicplayer.data.repo.RoomPlaylistStore
 import dev.tomasflopes.musicplayer.data.repo.RoomSearchHistory
 import dev.tomasflopes.musicplayer.data.repo.RoomSongArtists
 import dev.tomasflopes.musicplayer.data.repo.RoomSongReader
+import dev.tomasflopes.musicplayer.data.repo.SharedSongReader
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import java.time.Clock
 import javax.inject.Singleton
 
@@ -48,7 +53,12 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object RepositoryModule {
-    @Provides fun songReader(db: MusicDatabase): SongReader = RoomSongReader(db)
+    /** One per process: it keeps the mapped library (ADR 0151). */
+    @Provides @Singleton
+    fun songReader(db: MusicDatabase): SongReader =
+        SharedSongReader(RoomSongReader(db), CoroutineScope(SupervisorJob() + Dispatchers.Default)) {
+            Log.w("SharedSongReader", "reading the library failed", it)
+        }
 
     @Provides fun songFeatureReader(db: MusicDatabase): SongFeatureReader = RoomFeatureReader(db)
 

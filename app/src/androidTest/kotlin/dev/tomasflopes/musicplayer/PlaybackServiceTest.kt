@@ -71,7 +71,8 @@ class PlaybackServiceTest {
                 db = graph.db(),
                 config = LibraryConfig(),
             ).scan(MusicRoot("content://test", "external_primary", SampleLibrary.ROOT + "/")) {}
-            songs = graph.songs().observeSongs().first()
+            // The kept list may still be the one from before the scan for a moment (ADR 0151).
+            songs = withTimeout(SCAN_READ_MS) { graph.songs().observeSongs().first { it.size >= SAMPLE_MIN } }
             assertTrue("push the samples first: scripts/push-samples.sh", songs.size >= SAMPLE_MIN)
             val connecting =
                 onMain {
@@ -293,6 +294,7 @@ class PlaybackServiceTest {
         const val SEEK_SLACK_MS = 150L
         const val SETTLE_MS = 500L
         const val SAMPLE_MIN = 20
+        const val SCAN_READ_MS = 10_000L
         const val WAIT_MS = 5_000L
         const val POLL_MS = 50L
         const val LONG_REQUEST = 100
