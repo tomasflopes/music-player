@@ -1,6 +1,6 @@
 package dev.tomasflopes.musicplayer.debug.labels
 
-import dev.tomasflopes.musicplayer.core.analysis.SoundProfiler
+import dev.tomasflopes.musicplayer.core.analysis.ActiveProfilerVersion
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
@@ -51,7 +51,7 @@ class LibrarySessionSource
         private val profiles: TransitionProfileSource,
         private val settings: SettingsRepository,
         private val fileSizes: FileSizes,
-        private val profiler: SoundProfiler,
+        private val active: ActiveProfilerVersion,
     ) : SessionSource {
         private val picker = SongPicker()
 
@@ -87,7 +87,7 @@ class LibrarySessionSource
                             test = slot.test,
                         )
                     }
-                NewSession.Created(LabelSession(now, seed, profiler.version, items))
+                NewSession.Created(LabelSession(now, seed, active.current(), items))
             }
 
         override suspend fun locations(): Map<Long, String> = songs().mapValues { it.value.contentUri }

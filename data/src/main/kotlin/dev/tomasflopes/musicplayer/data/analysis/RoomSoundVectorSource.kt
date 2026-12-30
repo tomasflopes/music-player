@@ -2,9 +2,9 @@ package dev.tomasflopes.musicplayer.data.analysis
 
 import android.os.SystemClock
 import android.util.Log
+import dev.tomasflopes.musicplayer.core.analysis.ActiveProfilerVersion
 import dev.tomasflopes.musicplayer.core.analysis.ProfileBlobCodec
 import dev.tomasflopes.musicplayer.core.analysis.RawSoundProfile
-import dev.tomasflopes.musicplayer.core.analysis.SoundProfiler
 import dev.tomasflopes.musicplayer.core.analysis.SoundVectorizer
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
@@ -22,19 +22,19 @@ import javax.inject.Singleton
  * The sound space over Room (ADR 0069). One query reads only `song_id` and the first 132 bytes of each current
  * profile of an in-library song (ADR 0058); the vectorizer normalises over exactly those songs. The space is kept
  * while the [SoundStamp] of those rows stays the same and is built again by the first call after it changed
- * (ADR 0140). Nothing observes the table: a space is only built when somebody asks for one.
+ * (ADR 0140). Only the active profiler version is read (ADR 0150). Nothing observes the table: a space is only built when somebody asks for one.
  */
 @Singleton
 class RoomSoundVectorSource
     @Inject
     constructor(
         private val db: MusicDatabase,
-        private val profiler: SoundProfiler,
+        private val active: ActiveProfilerVersion,
     ) : SoundVectorSource {
         private val vectorizer = SoundVectorizer()
         private val lock = Mutex()
 
-        private var cached: Pair<SoundStamp, SoundSpace>? = null
+        private var cached: Pair<Stamp, SoundSpace>? = null
         private var stampTimeLogged = false
         private var buildTimeLogged = false
 
@@ -42,14 +42,15 @@ class RoomSoundVectorSource
             lock.withLock {
                 // Read before the rows: a write in between costs one extra rebuild, never a stale space.
                 val start = SystemClock.elapsedRealtime()
-                val stamp = db.soundProfileDao().soundStamp(profiler.version)
+                val version = active.current()
+                val stamp = Stamp(version, db.soundProfileDao().soundStamp(version))
                 if (!stampTimeLogged) stampTimeLogged = logTime("stamp", start)
                 cached?.takeIf { it.first == stamp }?.second ?: rebuild(stamp)
             }
 
-        private suspend fun rebuild(stamp: SoundStamp): SoundSpace {
+        private suspend fun rebuild(stamp: Stamp): SoundSpace {
             val start = SystemClock.elapsedRealtime()
-            val space = build()
+            val space = build(stamp.version)
             if (!buildTimeLogged) buildTimeLogged = logTime("rebuild of ${space.size} songs", start)
             cached = stamp to space
             return space
@@ -63,12 +64,18 @@ class RoomSoundVectorSource
             return true
         }
 
-        private suspend fun build(): SoundSpace {
-            val rows = db.soundProfileDao().soundHeads(profiler.version)
+        private suspend fun build(version: Int): SoundSpace {
+            val rows = db.soundProfileDao().soundHeads(version)
             return withContext(Dispatchers.Default) {
                 vectorizer.vectorize(rows.map { RawSoundProfile(it.songId, ProfileBlobCodec.decodeFixed(it.head)) })
             }
         }
+
+        /** The rows of one version: a switch of the active one rebuilds the space (ADR 0150). */
+        private data class Stamp(
+            val version: Int,
+            val rows: SoundStamp,
+        )
 
         private companion object {
             const val TAG = "SoundVectorSource"

@@ -1,6 +1,7 @@
 package dev.tomasflopes.musicplayer.data.analysis
 
 import androidx.room.withTransaction
+import dev.tomasflopes.musicplayer.core.analysis.ActiveProfilerVersion
 import dev.tomasflopes.musicplayer.core.analysis.AnalysisBatchRunner
 import dev.tomasflopes.musicplayer.core.analysis.AnalysisQueue
 import dev.tomasflopes.musicplayer.core.analysis.AnalysisStore
@@ -20,6 +21,7 @@ class RoomAnalysisQueue
     constructor(
         private val db: MusicDatabase,
         private val profiler: SoundProfiler,
+        private val active: ActiveProfilerVersion,
     ) : AnalysisQueue {
         override suspend fun next(
             limit: Int,
@@ -27,8 +29,13 @@ class RoomAnalysisQueue
         ): List<AnalysisTarget> =
             db
                 .soundProfileDao()
-                .nextQueued(profiler.version, AnalysisBatchRunner.MAX_ATTEMPTS, skip.toList(), limit)
-                .map {
+                .nextQueued(
+                    profiler.version,
+                    active.current(),
+                    AnalysisBatchRunner.MAX_ATTEMPTS,
+                    skip.toList(),
+                    limit,
+                ).map {
                     AnalysisTarget(
                         it.id,
                         mediaStoreContentUri(it.volumeName, it.mediaStoreId),

@@ -205,8 +205,7 @@ class TransitionLabViewModel
             setup = null
             if (outgoing == null || incoming == null) return
             viewModelScope.launch {
-                val outProfile = profiles.profile(outgoing.id.value)
-                val inProfile = profiles.profile(incoming.id.value)
+                val (outProfile, inProfile) = profiles.pair(outgoing.id.value, incoming.id.value)
                 val settings = CrossfadeSettings(enabled = true, style = TransitionStyle.DJ_MIX)
                 val transition =
                     Transition(outgoing, incoming, TransitionCause.END_OF_SONG, shuffled = true, repeatOne = false)

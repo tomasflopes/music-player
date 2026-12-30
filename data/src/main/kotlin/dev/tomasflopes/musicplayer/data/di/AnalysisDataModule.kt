@@ -10,6 +10,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.tomasflopes.musicplayer.core.analysis.ActiveProfilerVersion
 import dev.tomasflopes.musicplayer.core.analysis.AnalysisBatchRunner
 import dev.tomasflopes.musicplayer.core.analysis.AnalysisClock
 import dev.tomasflopes.musicplayer.core.analysis.AnalysisHintStore
@@ -18,12 +19,14 @@ import dev.tomasflopes.musicplayer.core.analysis.AnalysisScheduler
 import dev.tomasflopes.musicplayer.core.analysis.AnalysisStore
 import dev.tomasflopes.musicplayer.core.analysis.HandBuiltProfilerV1
 import dev.tomasflopes.musicplayer.core.analysis.PcmSource
+import dev.tomasflopes.musicplayer.core.analysis.ProfilerVersions
 import dev.tomasflopes.musicplayer.core.analysis.SoundProfiler
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.transition.TransitionProfileSource
 import dev.tomasflopes.musicplayer.data.analysis.MediaCodecPcmSource
 import dev.tomasflopes.musicplayer.data.analysis.RoomAnalysisQueue
 import dev.tomasflopes.musicplayer.data.analysis.RoomAnalysisStore
+import dev.tomasflopes.musicplayer.data.analysis.RoomProfileRollout
 import dev.tomasflopes.musicplayer.data.analysis.RoomSoundVectorSource
 import dev.tomasflopes.musicplayer.data.analysis.RoomTransitionProfileSource
 import dev.tomasflopes.musicplayer.data.analysis.WorkManagerAnalysisScheduler
@@ -50,12 +53,20 @@ abstract class AnalysisDataModule {
     abstract fun transitionProfiles(impl: RoomTransitionProfileSource): TransitionProfileSource
 
     @Binds
+    abstract fun activeVersion(impl: RoomProfileRollout): ActiveProfilerVersion
+
+    @Binds
     abstract fun scheduler(impl: WorkManagerAnalysisScheduler): AnalysisScheduler
 
     companion object {
         @Provides
         @Singleton
         fun profiler(): SoundProfiler = HandBuiltProfilerV1()
+
+        /** What this build reads (ADR 0150). A new profiler adds its version here. */
+        @Provides
+        fun profilerVersions(profiler: SoundProfiler): ProfilerVersions =
+            ProfilerVersions(readable = setOf(profiler.version), own = profiler.version)
 
         @Provides
         @Singleton

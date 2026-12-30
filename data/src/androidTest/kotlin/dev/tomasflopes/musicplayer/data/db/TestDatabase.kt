@@ -2,6 +2,8 @@ package dev.tomasflopes.musicplayer.data.db
 
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import dev.tomasflopes.musicplayer.core.analysis.ProfilerVersions
+import dev.tomasflopes.musicplayer.data.analysis.RoomProfileRollout
 import dev.tomasflopes.musicplayer.data.db.entity.AlbumEntity
 import dev.tomasflopes.musicplayer.data.db.entity.ArtistEntity
 import dev.tomasflopes.musicplayer.data.db.entity.SongEntity
@@ -50,3 +52,9 @@ internal fun songEntity(
     tagVersion = "ID3V2_4",
     inLibrary = inLibrary,
 )
+
+/** A rollout for a build that reads [readable] (version 2 is invented: only 1 exists). */
+internal fun rollout(
+    db: MusicDatabase,
+    vararg readable: Int = intArrayOf(1),
+): RoomProfileRollout = RoomProfileRollout(db, ProfilerVersions(readable.toSet(), readable.max()))

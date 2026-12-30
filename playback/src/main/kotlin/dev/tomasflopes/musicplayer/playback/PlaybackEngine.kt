@@ -195,8 +195,8 @@ internal class PlaybackEngine(
             if (settings.style == TransitionStyle.DJ_MIX) tally?.record(TransitionPlan.HardCut.technique)
             return PlannedTransition(item, phaseSix, transition.outgoing.durationMs)
         }
-        val outgoingProfile = profiles.profile(transition.outgoing.id.value)
-        val incomingProfile = profiles.profile(transition.incoming.id.value)
+        val (outgoingProfile, incomingProfile) =
+            profiles.pair(transition.outgoing.id.value, transition.incoming.id.value)
         val plan =
             withContext(Dispatchers.Default) { planner.plan(settings, transition, outgoingProfile, incomingProfile) }
         return when (plan) {

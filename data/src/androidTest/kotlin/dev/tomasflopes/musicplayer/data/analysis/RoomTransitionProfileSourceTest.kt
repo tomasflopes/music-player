@@ -8,6 +8,7 @@ import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 import dev.tomasflopes.musicplayer.data.db.artist
 import dev.tomasflopes.musicplayer.data.db.entity.SoundProfileEntity
 import dev.tomasflopes.musicplayer.data.db.inMemoryDatabase
+import dev.tomasflopes.musicplayer.data.db.rollout
 import dev.tomasflopes.musicplayer.data.db.songEntity
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -33,7 +34,7 @@ class RoomTransitionProfileSourceTest {
     @Before
     fun open() {
         db = inMemoryDatabase()
-        source = RoomTransitionProfileSource(db, profiler)
+        source = RoomTransitionProfileSource(db, rollout(db))
     }
 
     @After

@@ -22,6 +22,7 @@ import dev.tomasflopes.musicplayer.core.analysis.PcmSource
 import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 import dev.tomasflopes.musicplayer.data.db.artist
 import dev.tomasflopes.musicplayer.data.db.inMemoryDatabase
+import dev.tomasflopes.musicplayer.data.db.rollout
 import dev.tomasflopes.musicplayer.data.db.songEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -101,7 +102,7 @@ class AnalysisBatchWorkerTest {
         val configuration = Configuration.Builder().setWorkerFactory(HoldFactory).build()
         WorkManagerTestInitHelper.initializeTestWorkManager(context, configuration)
         workManager = WorkManager.getInstance(context)
-        scheduler = WorkManagerAnalysisScheduler(workManager, db, profiler)
+        scheduler = WorkManagerAnalysisScheduler(workManager, db, profiler, rollout(db))
     }
 
     @After
@@ -126,7 +127,7 @@ class AnalysisBatchWorkerTest {
             AnalysisBatchRunner(
                 source,
                 profiler,
-                RoomAnalysisQueue(db, profiler),
+                RoomAnalysisQueue(db, profiler, rollout(db)),
                 RoomAnalysisStore(db, profiler),
                 clock,
             )
@@ -137,7 +138,14 @@ class AnalysisBatchWorkerTest {
                     workerClassName: String,
                     workerParameters: WorkerParameters,
                 ): ListenableWorker =
-                    AnalysisBatchWorker(appContext, workerParameters, runner, BudgetedClock(clock, budgetMs), scheduler)
+                    AnalysisBatchWorker(
+                        appContext,
+                        workerParameters,
+                        runner,
+                        BudgetedClock(clock, budgetMs),
+                        scheduler,
+                        rollout(db),
+                    )
             }
         return TestListenableWorkerBuilder<AnalysisBatchWorker>(context).setWorkerFactory(factory).build()
     }
@@ -169,7 +177,7 @@ class AnalysisBatchWorkerTest {
             val result = (worker().startWork().get())
 
             assertEquals(ListenableWorker.Result.success(), result)
-            assertEquals(0, db.soundProfileDao().countWaiting(1, 3))
+            assertEquals(0, db.soundProfileDao().countWaiting(1, 1, 3))
             val rows =
                 db.openHelper.readableDatabase
                     .query("SELECT song_id, source, file_size, profiler_version FROM sound_profile ORDER BY song_id")
@@ -207,7 +215,7 @@ class AnalysisBatchWorkerTest {
             worker(broken = setOf(mediaStoreId)).startWork().get()
 
             assertEquals(1, db.soundProfileDao().failedAttempts(bad, 1))
-            assertEquals(1, db.soundProfileDao().countWaiting(1, 3))
+            assertEquals(1, db.soundProfileDao().countWaiting(1, 1, 3))
             assertEquals(WorkInfo.State.ENQUEUED, uniqueWork().single().state)
         }
 
@@ -218,7 +226,7 @@ class AnalysisBatchWorkerTest {
 
             worker(msPerSong = 1_000L, budgetMs = 1_500L).startWork().get()
 
-            assertEquals(1, db.soundProfileDao().countWaiting(1, 3))
+            assertEquals(1, db.soundProfileDao().countWaiting(1, 1, 3))
             assertEquals(WorkInfo.State.ENQUEUED, uniqueWork().single().state)
         }
 

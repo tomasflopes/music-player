@@ -17,14 +17,17 @@ import dev.tomasflopes.musicplayer.core.analysis.ExportHeader
 import dev.tomasflopes.musicplayer.core.analysis.ExportRecord
 import dev.tomasflopes.musicplayer.core.analysis.HandBuiltProfilerV1
 import dev.tomasflopes.musicplayer.core.analysis.ProfileExportCodec
+import dev.tomasflopes.musicplayer.core.analysis.ProfilerVersions
 import dev.tomasflopes.musicplayer.core.analysis.SoundProfile
 import dev.tomasflopes.musicplayer.core.model.crossfade.CrossfadeSettings
 import dev.tomasflopes.musicplayer.core.model.ports.MusicRoot
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.data.analysis.ProfileImporter
+import dev.tomasflopes.musicplayer.data.analysis.ProfilerVersionMismatchException
 import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 import dev.tomasflopes.musicplayer.data.db.artist
 import dev.tomasflopes.musicplayer.data.db.inMemoryDatabase
+import dev.tomasflopes.musicplayer.data.db.rollout
 import dev.tomasflopes.musicplayer.data.db.songEntity
 import dev.tomasflopes.musicplayer.data.scan.LibraryScanWorker
 import dev.tomasflopes.musicplayer.data.scan.ScanProgressBus
@@ -86,15 +89,7 @@ class SyncAdaptersTest {
             val artist = db.artist("A")
             db.songScanDao().insert(songEntity("a.mp3", artist, folderPath = "Music/Album"))
             val settings = FakeSettings(MusicRoot("content://tree", "external_primary", "Music"))
-            val importer =
-                ProfileImporter(
-                    context,
-                    db,
-                    settings,
-                    object : AnalysisScheduler {
-                        override suspend fun request() = Unit
-                    },
-                )
+            val importer = importer(settings)
             val dir = File(context.cacheDir, "staging-${System.nanoTime()}").apply { mkdirs() }
             val staging = FileProfileStaging(dir, importer)
             val profile = SoundProfile(FloatArray(SoundProfile.FIXED_SIZE), FloatArray(4))
@@ -110,6 +105,66 @@ class SyncAdaptersTest {
             assertTrue(failed.isFailure)
             dir.deleteRecursively()
             Unit
+        }
+
+    private fun importer(
+        settings: FakeSettings,
+        vararg readable: Int = intArrayOf(1),
+    ) = ProfileImporter(
+        context,
+        db,
+        settings,
+        object : AnalysisScheduler {
+            override suspend fun request() = Unit
+        },
+        ProfilerVersions(readable.toSet(), readable.max()),
+        rollout(db, *readable),
+    )
+
+    private fun export(
+        version: Int,
+        vararg files: String,
+    ): ByteArray {
+        val profile = SoundProfile(FloatArray(SoundProfile.FIXED_SIZE), FloatArray(4))
+        val lines =
+            listOf(ProfileExportCodec.headerLine(ExportHeader(version, "Music"))) +
+                files.map { ProfileExportCodec.songLine(ExportRecord(it, 100, 1000, profile)) }
+        return lines.joinToString("") { "$it\n" }.toByteArray()
+    }
+
+    private fun versions(): List<Int> =
+        db.openHelper.readableDatabase
+            .query("SELECT profiler_version FROM sound_profile ORDER BY song_id, profiler_version")
+            .use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) } }
+
+    /** Version 2 is invented: only 1 exists (ADR 0150). */
+    @Test
+    fun aPartialImportOfANewVersionKeepsTheOldRowsAndAFullOneReplacesThem() =
+        runBlocking {
+            val artist = db.artist("A")
+            db.songScanDao().insert(songEntity("a.mp3", artist, folderPath = "Music/Album"))
+            db.songScanDao().insert(songEntity("b.mp3", artist, folderPath = "Music/Album"))
+            val importer = importer(FakeSettings(MusicRoot("content://tree", "external_primary", "Music")), 1, 2)
+
+            importer.importFrom(ByteArrayInputStream(export(1, "Album/a.mp3", "Album/b.mp3")), 1)
+            importer.importFrom(ByteArrayInputStream(export(2, "Album/a.mp3")), 1)
+            assertEquals(listOf(1, 2, 1), versions())
+
+            importer.importFrom(ByteArrayInputStream(export(2, "Album/b.mp3")), 1)
+            assertEquals(listOf(2, 2), versions())
+        }
+
+    @Test
+    fun anUnreadableVersionIsRefusedBeforeAnythingIsWritten() =
+        runBlocking {
+            val artist = db.artist("A")
+            db.songScanDao().insert(songEntity("a.mp3", artist, folderPath = "Music/Album"))
+            val importer = importer(FakeSettings(MusicRoot("content://tree", "external_primary", "Music")))
+
+            val failed = runCatching { importer.importFrom(ByteArrayInputStream(export(2, "Album/a.mp3")), 1) }
+
+            assertTrue(failed.exceptionOrNull() is ProfilerVersionMismatchException)
+            assertEquals(emptyList<Int>(), versions())
         }
 
     /** The scan work is held by a worker that finishes only when the test says so. */

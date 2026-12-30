@@ -13,6 +13,7 @@ import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 import dev.tomasflopes.musicplayer.data.db.artist
 import dev.tomasflopes.musicplayer.data.db.entity.SoundProfileEntity
 import dev.tomasflopes.musicplayer.data.db.inMemoryDatabase
+import dev.tomasflopes.musicplayer.data.db.rollout
 import dev.tomasflopes.musicplayer.data.db.songEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -44,7 +45,7 @@ class RoomSoundVectorSourceTest {
             val db = inMemoryDatabase().also { databases += it }
             val library = RoomLibrary(db)
             songs.forEach(library::add)
-            SeededSoundSource(RoomSoundVectorSource(db, profiler), library, library.ids::getValue)
+            SeededSoundSource(RoomSoundVectorSource(db, rollout(db)), library, library.ids::getValue)
         }
 
     /** Song rows are 100 bytes long (`songEntity`); a replaced file is a profile made from another size. */

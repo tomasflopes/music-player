@@ -7,18 +7,20 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.tomasflopes.musicplayer.core.analysis.AnalysisScheduler
 import dev.tomasflopes.musicplayer.core.analysis.ExportFormatException
 import dev.tomasflopes.musicplayer.core.analysis.ExportRecord
-import dev.tomasflopes.musicplayer.core.analysis.HandBuiltProfilerV1
 import dev.tomasflopes.musicplayer.core.analysis.ImportTarget
 import dev.tomasflopes.musicplayer.core.analysis.ProfileBlobCodec
 import dev.tomasflopes.musicplayer.core.analysis.ProfileExportCodec
 import dev.tomasflopes.musicplayer.core.analysis.ProfileImportMatcher
+import dev.tomasflopes.musicplayer.core.analysis.ProfilerVersions
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 import dev.tomasflopes.musicplayer.data.db.dao.AnalysisSummaryRow
 import dev.tomasflopes.musicplayer.data.db.entity.SoundProfileEntity
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.FilterInputStream
@@ -35,13 +37,13 @@ open class ProfileImportException(
     cause: Throwable? = null,
 ) : Exception(message, cause)
 
-/** The export was made by another profiler version (ADR 0056, 0065). Nothing is written. */
+/** The export was made by a profiler version this build can't read (ADR 0056, 0065, 0150). Nothing is written. */
 class ProfilerVersionMismatchException(
     val found: Int,
-    val expected: Int,
+    val readable: Set<Int>,
 ) : ProfileImportException(
-        "This export was made by profiler version $found, and this app reads version $expected. " +
-            "Run the Mac analyser again so both use the same version.",
+        "This export was made by profiler version $found, and this app reads version " +
+            "${readable.sorted().joinToString(" and ")}. Update the app, or run the Mac analyser of that version.",
     )
 
 /** What one import did. [matched] counts in-library songs only; [retiredMatched] is kept but not counted (ADR 0057). */
@@ -63,10 +65,13 @@ class ProfileImporter
         private val db: MusicDatabase,
         private val settings: SettingsRepository,
         private val analysis: AnalysisScheduler,
+        private val versions: ProfilerVersions,
+        private val rollout: RoomProfileRollout,
     ) {
-        /** Songs with a profile for the current file and version, and the ones still queued (ADR 0058). */
+        /** Songs with a profile for the current file and active version, and the others (ADR 0058, 0150). */
+        @OptIn(ExperimentalCoroutinesApi::class)
         fun observeSummary(): Flow<AnalysisSummaryRow> =
-            db.soundProfileDao().observeSummary(HandBuiltProfilerV1.VERSION)
+            rollout.observe().flatMapLatest { db.soundProfileDao().observeSummary(it) }
 
         /** Imports the export at [uri]. [onProgress] gets the fraction of the file read, from 0 to 1. */
         suspend fun importFrom(
@@ -101,6 +106,8 @@ class ProfileImporter
                                 importLines(reader, root.relativePath)
                             }
                         }
+                    // The import may have completed a new version: the old rows go then (ADR 0150).
+                    rollout.removeSuperseded()
                     // The songs the file did not cover stay queued for the phone (ADR 0059).
                     analysis.request()
                     result
@@ -116,8 +123,8 @@ class ProfileImporter
             relativeRoot: String,
         ): ProfileImportResult {
             val header = firstHeader(reader)
-            if (header.profilerVersion != HandBuiltProfilerV1.VERSION) {
-                throw ProfilerVersionMismatchException(header.profilerVersion, HandBuiltProfilerV1.VERSION)
+            if (header.profilerVersion !in versions.readable) {
+                throw ProfilerVersionMismatchException(header.profilerVersion, versions.readable)
             }
             val dao = db.soundProfileDao()
             val matcher =

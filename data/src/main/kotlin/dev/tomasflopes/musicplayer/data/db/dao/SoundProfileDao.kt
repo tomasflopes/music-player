@@ -60,6 +60,12 @@ data class SoundStamp(
     @ColumnInfo(name = "latest") val latestAnalysedAt: Long,
 )
 
+/** [songs] in-library songs have current profiles of exactly the comma separated [versions] (ADR 0150). */
+data class CoverageRow(
+    val versions: String,
+    val songs: Int,
+)
+
 /** Bytes of the fixed part of a profile (33 float32, ADR 0065). */
 private const val HEAD_BYTES = SoundProfile.FIXED_SIZE * 4
 
@@ -71,6 +77,23 @@ private const val QUEUE_FROM =
         "LEFT JOIN analysis_failure ON analysis_failure.song_id = song.id " +
         "AND analysis_failure.profiler_version = :profilerVersion "
 
+/**
+ * The computer has the song (ADR 0150): its current profile of an older version than the phone's is from the Mac and
+ * that version is still in use, so the computer will deliver the new one. Never true with one version.
+ */
+private const val WAITS_FOR_MAC =
+    "EXISTS (SELECT 1 FROM sound_profile AS old WHERE old.song_id = song.id AND old.file_size = song.file_size " +
+        "AND old.source = 'mac' AND length(old.features) >= $HEAD_BYTES " +
+        "AND old.profiler_version >= :activeVersion AND old.profiler_version < :profilerVersion)"
+
+/** Neither a profile of the phone's own version nor one to wait for. */
+private const val NOT_COVERED = "sound_profile.song_id IS NULL AND NOT $WAITS_FOR_MAC"
+
+/** 1 for a song with an older profile of this file: it is queued after the songs that have none. */
+private const val HAS_OLDER =
+    "EXISTS (SELECT 1 FROM sound_profile AS older WHERE older.song_id = song.id " +
+        "AND older.file_size = song.file_size AND older.profiler_version < :profilerVersion)"
+
 @Dao
 interface SoundProfileDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -80,7 +103,7 @@ interface SoundProfileDao {
     suspend fun importTargets(): List<ImportTargetRow>
 
     /**
-     * A profile counts only for the file it was made from (same size) and the current profiler version. Every
+     * A profile counts only for the file it was made from (same size) and the given profiler version. Every
      * in-library song is either profiled or queued, so profiled + queued is the library size (ADR 0058).
      */
     @Query(
@@ -93,18 +116,20 @@ interface SoundProfileDao {
     fun observeSummary(profilerVersion: Int): Flow<AnalysisSummaryRow>
 
     /**
-     * The phone queue (ADR 0058): in-library songs with no profile for the current version and file, and fewer than
-     * [maxAttempts] failures, newest first, leaving out the ids in [skip].
+     * The phone queue (ADR 0058, 0150): in-library songs with no profile for the phone's [profilerVersion] and file,
+     * nothing to wait for from the computer, and fewer than [maxAttempts] failures, leaving out the ids in [skip].
+     * Songs with no older profile come first, then newest first.
      */
     @Query(
         "SELECT song.id, song.media_store_id, song.volume_name, song.file_size, " +
             "COALESCE(analysis_failure.attempts, 0) AS attempts " + QUEUE_FROM +
-            "WHERE song.in_library = 1 AND sound_profile.song_id IS NULL " +
+            "WHERE song.in_library = 1 AND $NOT_COVERED " +
             "AND COALESCE(analysis_failure.attempts, 0) < :maxAttempts AND song.id NOT IN (:skip) " +
-            "ORDER BY song.date_added DESC, song.id LIMIT :limit",
+            "ORDER BY $HAS_OLDER, song.date_added DESC, song.id LIMIT :limit",
     )
     suspend fun nextQueued(
         profilerVersion: Int,
+        activeVersion: Int,
         maxAttempts: Int,
         skip: List<Long>,
         limit: Int,
@@ -112,25 +137,28 @@ interface SoundProfileDao {
 
     @Query(
         "SELECT COUNT(*) " + QUEUE_FROM +
-            "WHERE song.in_library = 1 AND sound_profile.song_id IS NULL " +
+            "WHERE song.in_library = 1 AND $NOT_COVERED " +
             "AND COALESCE(analysis_failure.attempts, 0) < :maxAttempts",
     )
     suspend fun countWaiting(
         profilerVersion: Int,
+        activeVersion: Int,
         maxAttempts: Int,
     ): Int
 
+    /** Songs that wait for the computer count as profiled, so the three add up to the library (ADR 0150). */
     @Query(
         "SELECT " +
-            "COALESCE(SUM(CASE WHEN sound_profile.song_id IS NOT NULL THEN 1 ELSE 0 END), 0) AS profiled, " +
-            "COALESCE(SUM(CASE WHEN sound_profile.song_id IS NULL " +
+            "COALESCE(SUM(CASE WHEN $NOT_COVERED THEN 0 ELSE 1 END), 0) AS profiled, " +
+            "COALESCE(SUM(CASE WHEN $NOT_COVERED " +
             "AND COALESCE(analysis_failure.attempts, 0) < :maxAttempts THEN 1 ELSE 0 END), 0) AS waiting, " +
-            "COALESCE(SUM(CASE WHEN sound_profile.song_id IS NULL " +
+            "COALESCE(SUM(CASE WHEN $NOT_COVERED " +
             "AND COALESCE(analysis_failure.attempts, 0) >= :maxAttempts THEN 1 ELSE 0 END), 0) AS gave_up " +
             QUEUE_FROM + "WHERE song.in_library = 1",
     )
     fun observeProgress(
         profilerVersion: Int,
+        activeVersion: Int,
         maxAttempts: Int,
     ): Flow<AnalysisProgressRow>
 
@@ -210,4 +238,22 @@ interface SoundProfileDao {
         songId: Long,
         profilerVersion: Int,
     ): ByteArray?
+
+    /** How the library is covered by the [versions] this build reads; "current" is as for [soundHeads]. */
+    @Query(
+        "SELECT versions, COUNT(*) AS songs FROM (" +
+            "SELECT group_concat(sound_profile.profiler_version) AS versions " +
+            "FROM sound_profile JOIN song ON song.id = sound_profile.song_id " +
+            "WHERE song.in_library = 1 AND sound_profile.profiler_version IN (:versions) " +
+            "AND sound_profile.file_size = song.file_size AND length(sound_profile.features) >= $HEAD_BYTES " +
+            "GROUP BY sound_profile.song_id) GROUP BY versions",
+    )
+    suspend fun coverage(versions: List<Int>): List<CoverageRow>
+
+    @Query("SELECT COUNT(*) FROM song WHERE in_library = 1")
+    suspend fun librarySize(): Int
+
+    /** Only [RoomProfileRollout][dev.tomasflopes.musicplayer.data.analysis.RoomProfileRollout] calls this. */
+    @Query("DELETE FROM sound_profile WHERE profiler_version < :version")
+    suspend fun deleteProfilesOlderThan(version: Int)
 }

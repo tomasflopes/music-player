@@ -144,7 +144,7 @@ class SoundProfileDaoTest {
     private suspend fun queued(
         skip: List<Long> = emptyList(),
         limit: Int = 50,
-    ) = db.soundProfileDao().nextQueued(1, 3, skip, limit)
+    ) = db.soundProfileDao().nextQueued(1, 1, 3, skip, limit)
 
     @Test
     fun theQueueListsLibrarySongsWithoutAProfileNewestFirst() =
@@ -210,8 +210,8 @@ class SoundProfileDaoTest {
             dao.upsert(entity(ids[0]))
             dao.upsertFailure(AnalysisFailureEntity(ids[1], 1, attempts = 3, lastError = "x"))
 
-            assertEquals(1, dao.countWaiting(1, 3))
-            assertEquals(queued().size, dao.countWaiting(1, 3))
+            assertEquals(1, dao.countWaiting(1, 1, 3))
+            assertEquals(queued().size, dao.countWaiting(1, 1, 3))
         }
 
     @Test
@@ -223,7 +223,10 @@ class SoundProfileDaoTest {
             dao.upsertFailure(AnalysisFailureEntity(ids[1], 1, attempts = 3, lastError = "x"))
             dao.upsertFailure(AnalysisFailureEntity(ids[2], 1, attempts = 1, lastError = "x"))
 
-            assertEquals(AnalysisProgressRow(profiled = 1, waiting = 2, gaveUp = 1), dao.observeProgress(1, 3).first())
+            assertEquals(
+                AnalysisProgressRow(profiled = 1, waiting = 2, gaveUp = 1),
+                dao.observeProgress(1, 1, 3).first(),
+            )
         }
 
     @Test

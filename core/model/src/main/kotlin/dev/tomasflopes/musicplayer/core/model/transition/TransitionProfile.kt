@@ -39,4 +39,10 @@ data class TransitionProfile(
 /** The stored profile of a song for the transitions, or null when it has none for the current profiler version. */
 fun interface TransitionProfileSource {
     suspend fun profile(songId: Long): TransitionProfile?
+
+    /** The two sides of one transition, comparable with each other (ADR 0150). */
+    suspend fun pair(
+        outgoing: Long,
+        incoming: Long,
+    ): Pair<TransitionProfile?, TransitionProfile?> = profile(outgoing) to profile(incoming)
 }
