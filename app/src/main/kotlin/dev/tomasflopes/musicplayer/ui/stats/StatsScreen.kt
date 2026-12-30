@@ -2,9 +2,12 @@ package dev.tomasflopes.musicplayer.ui.stats
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
@@ -59,13 +63,19 @@ private fun ViewSwitcher(
     selected: StatsView,
     onSelect: (StatsView) -> Unit,
 ) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = Spacing.s, vertical = Spacing.xxs)) {
+    // All as tall as the tallest, so a label that wraps with large text does not leave one segment shorter.
+    SingleChoiceSegmentedButtonRow(
+        Modifier.fillMaxWidth().padding(horizontal = Spacing.s, vertical = Spacing.xxs).height(IntrinsicSize.Min),
+    ) {
         StatsView.entries.forEachIndexed { index, view ->
             SegmentedButton(
                 selected = view == selected,
                 onClick = { onSelect(view) },
                 shape = SegmentedButtonDefaults.itemShape(index, StatsView.entries.size),
-            ) { Text(view.label) }
+                modifier = Modifier.fillMaxHeight(),
+                // The fill shows the choice; a check mark took the room of the label and was pushed into the edge.
+                icon = {},
+            ) { Text(view.label, textAlign = TextAlign.Center) }
         }
     }
 }
