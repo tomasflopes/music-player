@@ -71,7 +71,9 @@ fun librarySyncUi(
 ): LibrarySyncUiState {
     val address = settings.baseUrl?.takeIf { it.isNotBlank() }
     val lastRun =
-        status.last?.let { withTime(SyncMessages.of(it.outcome).text, formatRunTime(it.atMs, now, zone)) }
+        status.last
+            ?.takeUnless { askedInAnotherFolder(status) }
+            ?.let { withTime(SyncMessages.of(it.outcome).text, formatRunTime(it.atMs, now, zone)) }
     val progress = status.progress
     val question = status.pending?.takeUnless { status.running }?.let(::questionUi)
     val shown = notes.blocked ?: status.last?.outcome
@@ -108,6 +110,17 @@ private fun rowValue(
         else -> lastRun ?: "On, not synced yet"
     }
 }
+
+/**
+ * A run that asked is saved together with its question, so a missing question means it was asked in another music
+ * folder and the controller left it out (ADR 0141): its numbers are that folder's.
+ */
+private fun askedInAnotherFolder(status: SyncStatus): Boolean =
+    status.pending == null &&
+        status.last
+            ?.outcome
+            ?.kind
+            .let { it == ReportKind.NEEDS_CONFIRMATION || it == ReportKind.REFUSED_SHRUNK }
 
 /** The card or the write notice already says it; a granted folder makes the old grant message wrong. */
 private fun alreadySaid(

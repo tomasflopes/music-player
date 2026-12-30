@@ -58,6 +58,7 @@ import dev.tomasflopes.musicplayer.data.sync.SyncPreferences
 import dev.tomasflopes.musicplayer.data.sync.WorkManagerLibraryRefresh
 import dev.tomasflopes.musicplayer.data.sync.WorkManagerSyncController
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import javax.inject.Singleton
 
 /** Phone side of sync (ADRs 0121, 0123). The Library sync screen in `:app` uses the controller, stores and writer. */
@@ -225,5 +226,14 @@ object SyncDataModule {
         tokens: SyncTokenStore,
         network: NetworkCheck,
         status: SyncStatusStore,
-    ): SyncController = WorkManagerSyncController(WorkManager.getInstance(context), settings, tokens, network, status)
+        library: SettingsRepository,
+    ): SyncController =
+        WorkManagerSyncController(
+            WorkManager.getInstance(context),
+            settings,
+            tokens,
+            network,
+            status,
+            library.musicRoot.map { it?.treeUri },
+        )
 }

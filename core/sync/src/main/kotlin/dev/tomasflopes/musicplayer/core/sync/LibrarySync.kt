@@ -40,8 +40,9 @@ class LibrarySync(
             return stopped(StopReason.ManifestFailed(SourceFailure.BadManifest("304 without an ETag")))
         }
         val manifest = fetched.value
-        val key = fetched.etag ?: "generated:${manifest.generatedAt}"
-        return Session(source, request, onProgress, manifest, key).execute()
+        val root = musicRoot.treeUri()
+        val key = ConfirmationKey.of(root, fetched.etag ?: "generated:${manifest.generatedAt}")
+        return Session(source, request, onProgress, manifest, key, root).execute()
     }
 
     private fun stopped(
@@ -57,6 +58,7 @@ class LibrarySync(
         val onProgress: (SyncProgress) -> Unit,
         val manifest: Manifest,
         val key: String,
+        val root: String?,
     ) {
         val downloader = downloaderFactory.create(source)
         val known = HashMap<String, SyncRecord>()
@@ -66,7 +68,6 @@ class LibrarySync(
         var total = 0
         var bytesDone = 0L
         var bytesTotal = 0L
-        var root: String? = null
 
         /** The records belong to another music folder (ADR 0137): until confirmed they are neither used nor touched. */
         var otherRoot = false
@@ -86,7 +87,6 @@ class LibrarySync(
 
         private suspend fun proceed(): SyncOutcome {
             store.all().forEach { known[SyncPaths.key(it.path)] = it }
-            root = musicRoot.treeUri()
             val synced = meta.syncedRoot()
             otherRoot = root != synced && (synced != null || known.isNotEmpty())
             emit(SyncPhase.RECOVERING)

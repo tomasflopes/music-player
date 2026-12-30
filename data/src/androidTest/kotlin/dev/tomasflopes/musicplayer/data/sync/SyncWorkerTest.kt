@@ -18,6 +18,7 @@ import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import androidx.work.workDataOf
+import dev.tomasflopes.musicplayer.core.sync.ConfirmationKey
 import dev.tomasflopes.musicplayer.core.sync.FakeLibrarySource
 import dev.tomasflopes.musicplayer.core.sync.Fetched
 import dev.tomasflopes.musicplayer.core.sync.InMemoryLibraryWriter
@@ -226,7 +227,11 @@ class SyncWorkerTest {
         server.publish()
     }
 
-    private fun key() = ((runBlocking { server.manifest(null) } as SourceResult.Ok).value as Fetched.Changed).etag!!
+    private fun key() =
+        ConfirmationKey.of(
+            null,
+            ((runBlocking { server.manifest(null) } as SourceResult.Ok).value as Fetched.Changed).etag!!,
+        )
 
     @Test
     fun everyCheckSavesItsReportAndTouchesNoNetwork() {
@@ -376,7 +381,24 @@ class SyncWorkerTest {
                 ).build()
         WorkManagerTestInitHelper.initializeTestWorkManager(context, config)
         val wm = WorkManager.getInstance(context)
-        return wm to WorkManagerSyncController(wm, settings, tokens, NetworkCheck { network }, status)
+        return wm to WorkManagerSyncController(wm, settings, tokens, NetworkCheck { network }, status, root)
+    }
+
+    private val root = MutableStateFlow<String?>("tree:A")
+
+    @Test
+    fun aQuestionShowsOnlyInTheFolderItWasAskedIn() {
+        val (_, c) = controller()
+        val key = ConfirmationKey.of("tree:A", "e")
+        val ask = PendingDecision.Confirm(PlanSummary(0, 12, 0, 0, 0, 0), emptySet(), key)
+        runBlocking {
+            status.save(LastRun(1, SyncReport(ReportKind.NEEDS_CONFIRMATION)), ask)
+            assertEquals(ask, c.status.first().pending)
+            root.value = "tree:B"
+            assertNull(c.status.first().pending)
+            root.value = "tree:A"
+            assertEquals(ask, c.status.first().pending)
+        }
     }
 
     private fun works(wm: WorkManager) =

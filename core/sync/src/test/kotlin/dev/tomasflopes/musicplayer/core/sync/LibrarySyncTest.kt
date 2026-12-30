@@ -181,7 +181,11 @@ class LibrarySyncTest {
         disk.inner.commit(path, version, data.size.toLong())
     }
 
-    private fun key() = ((runBlocking { server.manifest(null) } as SourceResult.Ok).value as Fetched.Changed).etag!!
+    private fun key() =
+        ConfirmationKey.of(
+            currentRoot,
+            ((runBlocking { server.manifest(null) } as SourceResult.Ok).value as Fetched.Changed).etag!!,
+        )
 
     private fun confirmed() = SyncRequest(confirmedManifest = key())
 
@@ -455,7 +459,7 @@ class LibrarySyncTest {
         assertEquals(ProfilesResult.Imported(3), ok.tally.profiles)
         val order = setOf("save", "scan", "dates", "import")
         assertEquals(listOf("save", "scan", "dates", "import"), log.filter { it in order })
-        assertEquals(key(), etag)
+        assertEquals(key().substringAfter('\n'), etag)
         log.clear()
         assertEquals(ProfilesResult.NotChanged, (run() as SyncOutcome.Completed).tally.profiles)
         assertFalse("import" in log)
@@ -561,5 +565,40 @@ class LibrarySyncTest {
         runBlocking { disk.inner.writePartial("A/a.mp3", 5_000, false) { it.write(bytes(3000)) } }
         assertTrue(run() is SyncOutcome.NeedsConfirmation)
         assertEquals(setOf("A/old.mp3"), store.rows.keys)
+    }
+
+    @Test
+    fun `a confirmation given in another folder asks again and nothing is downloaded, recorded or reviewed`() {
+        serve("A/a.mp3")
+        onPhone("mine.mp3", bytes(10))
+        store.rows.clear()
+        syncedRoot = null
+        val inA = confirmed()
+        currentRoot = "tree:B"
+        log.clear()
+
+        val ask = run(inA) as SyncOutcome.NeedsConfirmation
+
+        assertEquals(key(), ask.manifestKey)
+        assertTrue(server.songCalls.isEmpty())
+        assertEquals(setOf("mine.mp3"), files().keys)
+        assertTrue(store.rows.isEmpty())
+        assertEquals(emptySet<String>(), runBlocking { reviews.pending() })
+        assertEquals(null, syncedRoot)
+    }
+
+    @Test
+    fun `a shrink allowed in another folder is refused again`() {
+        serve("A/1.mp3")
+        (1..20).forEach { store.rows["Z/$it.mp3"] = SyncRecord("Z/$it.mp3", 1, 1, 1, 1, true, true) }
+        syncedRoot = "tree:B"
+        val inA = SyncRequest(allowShrinkFor = key())
+        currentRoot = "tree:B"
+
+        val stop = run(inA) as SyncOutcome.Stopped
+
+        val reason = stop.reason as StopReason.Refused
+        assertEquals(SyncDecision.Refused.Reason.SHRUNK, reason.reason)
+        assertEquals(key(), reason.manifestKey)
     }
 }

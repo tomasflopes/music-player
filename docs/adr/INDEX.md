@@ -144,3 +144,4 @@ One line per decision. Open only the ADRs relevant to the task. Accepted ADRs ar
 | [0138](0138-the-review-list-is-its-own-screen.md) | Review list is its own screen; delete per song or selection, always confirmed, never all; keep can be undone; only `PhoneOnlyReview` deletes a song; extends 0120 | proposed |
 | [0139](0139-loudness-is-a-band-around-the-seeds-not-a-dimension.md) | Mean loudness is a band around the seeds (tolerance 0.1) in radio, artist radio and mix ranking, not an eighth dimension; extends 0072, 0076, 0087 | proposed |
 | [0140](0140-the-sound-space-is-rebuilt-when-the-profiles-change.md) | The sound space is rebuilt on the next call after the count or newest `analysed_at` of the profiles changes; amends 0069 | proposed |
+| [0141](0141-a-sync-question-belongs-to-one-music-folder.md) | A sync question and its answer are keyed by music folder and manifest; hidden while another folder is picked; amends 0137 | proposed |

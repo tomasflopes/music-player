@@ -1,9 +1,29 @@
 package dev.tomasflopes.musicplayer.core.sync
 
+/**
+ * What a question is about (ADR 0141): the manifest and the music folder it was asked in, so an answer given for one
+ * folder counts for nothing in another. A key saved without a folder matches none.
+ */
+object ConfirmationKey {
+    /** A `treeUri` is percent encoded, so it never holds a line break. */
+    private const val SEPARATOR = "\n"
+
+    /** [manifest] is the manifest's `etag`, or `generated:<generatedAt>` without one. */
+    fun of(
+        treeUri: String?,
+        manifest: String,
+    ): String = treeUri.orEmpty() + SEPARATOR + manifest
+
+    fun isFor(
+        key: String,
+        treeUri: String?,
+    ): Boolean = key.startsWith(treeUri.orEmpty() + SEPARATOR)
+}
+
 data class SyncRequest(
-    /** The manifest key the owner confirmed; it counts only for the manifest fetched in the same run. */
+    /** The key the owner confirmed; it counts only for the same manifest in the same music folder. */
     val confirmedManifest: String? = null,
-    /** The manifest key the owner allowed to shrink the library. */
+    /** The key the owner allowed to shrink the library, with the same limits. */
     val allowShrinkFor: String? = null,
 )
 

@@ -5,6 +5,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import dev.tomasflopes.musicplayer.core.sync.ConfirmationKey
 import dev.tomasflopes.musicplayer.core.sync.NetworkCheck
 import dev.tomasflopes.musicplayer.core.sync.PendingDecision
 import dev.tomasflopes.musicplayer.core.sync.StartResult
@@ -27,6 +28,8 @@ class WorkManagerSyncController(
     private val tokens: SyncTokenStore,
     private val network: NetworkCheck,
     private val statusStore: SyncStatusStore,
+    /** The `treeUri` of the picked music folder: a question shows only in the folder it was asked in (ADR 0141). */
+    private val musicRoot: Flow<String?>,
 ) : SyncController {
     private val requests = Mutex()
 
@@ -35,13 +38,15 @@ class WorkManagerSyncController(
             statusStore.last,
             statusStore.pending,
             workManager.getWorkInfosForUniqueWorkFlow(SyncWorker.UNIQUE_NAME),
-        ) { last, pending, infos ->
+            musicRoot,
+        ) { last, pending, infos, root ->
             val live = infos.filter { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING }
             SyncStatus(
                 running = live.isNotEmpty(),
                 progress = live.firstOrNull { it.state == WorkInfo.State.RUNNING }?.progress?.toSyncProgress(),
                 last = last,
-                pending = pending,
+                // Only hidden, not cleared: going back to that folder shows it again.
+                pending = pending?.takeIf { ConfirmationKey.isFor(it.manifestKey, root) },
             )
         }
 

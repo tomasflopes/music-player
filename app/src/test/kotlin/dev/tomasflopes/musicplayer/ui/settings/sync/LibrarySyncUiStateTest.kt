@@ -128,6 +128,19 @@ class LibrarySyncUiStateTest {
     }
 
     @Test
+    fun `a question of another folder leaves no card and none of its numbers`() {
+        listOf(ReportKind.NEEDS_CONFIRMATION, ReportKind.REFUSED_SHRUNK).forEach { kind ->
+            val report = SyncReport(kind, toDownload = 12, published = 10, lastSynced = 20)
+            // The controller gives no pending decision when the saved one is for another folder.
+            val state = ui(status = SyncStatus(last = LastRun(last.atMs, report)))
+
+            assertNull(state.question)
+            assertNull(state.lastRun)
+            assertEquals("On, not synced yet", state.rowValue)
+        }
+    }
+
+    @Test
     fun `a message has a button only when the screen has none for it`() {
         fun action(kind: ReportKind) = ui(status = SyncStatus(last = LastRun(last.atMs, SyncReport(kind)))).action
         assertEquals(MessageAction.OPEN_TAILSCALE, action(ReportKind.MANIFEST_UNREACHABLE))
