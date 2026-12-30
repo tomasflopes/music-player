@@ -141,7 +141,13 @@ class PlayQueue(
         seed: RefillSeed,
     ) {
         entries += seededEntries(songs, source, seed)
-        originalOrder = originalOrder + songs
+        originalOrder = originalOrder.movedToEnd(songs)
+    }
+
+    /** [songs] at the end, once: one removed from the queue and picked again still has its old place here. */
+    private fun List<SongRef>.movedToEnd(songs: List<SongRef>): List<SongRef> {
+        val added = songs.toHashSet()
+        return filter { it !in added } + songs
     }
 
     private fun seededEntries(

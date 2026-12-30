@@ -210,4 +210,15 @@ class PlayQueueRefillTest {
         discover.append(refs("DE"), PlaySource.DISCOVER, RefillSeed.Discover)
         assertEquals(RefillSeed.Discover, discover.refillSignal()?.seed)
     }
+
+    @Test
+    fun `a removed song that a refill brings back is there once after unshuffling`() {
+        val queue = queue("ABC", shuffled = true)
+        queue.remove(queue.names().indexOf('C'))
+
+        queue.append(refs("CX"), PlaySource.RADIO, RefillSeed.Song(9))
+        queue.setShuffled(false)
+
+        assertEquals("ABCX", queue.names())
+    }
 }
