@@ -65,8 +65,9 @@ class LoudnessBandBatchTest {
     private fun radioRefill(
         space: SoundSpace,
         config: RadioConfig = radio,
+        level: Double? = null,
     ) = RadioPolicy(config)
-        .refill(library.first(), library, space, emptySet(), Random(1), library.take(1), emptyList())
+        .refill(library.first(), library, space, emptySet(), Random(1), library.take(1), emptyList(), level)
 
     private fun artistPick(
         space: SoundSpace,
@@ -87,6 +88,8 @@ class LoudnessBandBatchTest {
     private fun mixRefill(
         space: SoundSpace,
         config: MixConfig = mix,
+        level: Double? = null,
+        learning: MixLearning = MixLearning.EMPTY,
     ) = MixEngine(config, ordering = BatchOrdering.Identity).refill(
         listOf(songSeed(1)),
         library,
@@ -95,8 +98,35 @@ class LoudnessBandBatchTest {
         Random(1),
         library.take(1),
         emptyList(),
-        MixLearning.EMPTY,
+        learning,
+        level,
     )
+
+    @Test
+    fun `a steered level replaces the seed's in a refill`() {
+        val level = quiet.toDouble()
+
+        listOf(radioRefill(mixed, level = level), mixRefill(mixed, level = level)).forEach { batch ->
+            assertEquals(25, batch.size)
+            assertTrue(batch.ids().all { it % 2 == 0L }, "batch: ${batch.ids()}")
+        }
+    }
+
+    @Test
+    fun `a refill without a level is the batch of before`() {
+        assertEquals(radioRefill(mixed).ids(), radioRefill(mixed, level = null).ids())
+        assertEquals(mixRefill(mixed).ids(), mixRefill(mixed, level = loud.toDouble()).ids())
+    }
+
+    @Test
+    fun `liked levels do not widen a steered band`() {
+        val learning = MixLearning.EMPTY.copy(liked = listOf(SongId(3)))
+        val config = mix.copy(likedGate = 100.0)
+
+        val batch = mixRefill(mixed, config, quiet.toDouble(), learning)
+
+        assertTrue(batch.ids().all { it % 2 == 0L }, "batch: ${batch.ids()}")
+    }
 
     @Test
     fun `an inside song beats a nearer outside song, exploration included`() {

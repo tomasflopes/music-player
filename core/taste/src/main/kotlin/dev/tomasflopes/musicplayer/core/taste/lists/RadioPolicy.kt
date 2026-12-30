@@ -32,6 +32,8 @@ import kotlin.random.Random
  * Songs whose loudness level is further than [RadioConfig.loudnessTolerance] from the seed's rank after all the
  * others in steps 2 and 3 ([LoudnessBand], ADR 0139).
  *
+ * A [refill] with a `level` (a steered queue, ADR 0147) aims the band at that level instead of the seed's.
+ *
  * A seed with no point in the space gives an empty list. Too few candidates give a shorter batch.
  */
 class RadioPolicy(
@@ -83,6 +85,7 @@ class RadioPolicy(
         random: Random,
         exclude: Collection<Song>,
         precedingArtists: List<ArtistId>,
+        level: Double? = null,
     ): List<Song> {
         val seedRow = space.indexOf(seed.id.value)
         if (seedRow < 0) return emptyList()
@@ -98,15 +101,16 @@ class RadioPolicy(
             exclude,
             precedingArtists,
             ownArtist,
-            outsideBand(space, seedRow),
+            outsideBand(space, seedRow, level),
         )
     }
 
     private fun outsideBand(
         space: SoundSpace,
         seedRow: Int,
+        level: Double? = null,
     ): (Candidate) -> Boolean {
-        val target = space.levels?.let { it[seedRow].toDouble() }
+        val target = level ?: space.levels?.let { it[seedRow].toDouble() }
         val band = LoudnessBand(space, listOfNotNull(target), config.loudnessTolerance)
         return { !band.contains(it.row) }
     }

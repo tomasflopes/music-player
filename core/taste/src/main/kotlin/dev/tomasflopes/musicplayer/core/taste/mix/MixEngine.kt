@@ -38,6 +38,8 @@ import kotlin.random.Random
  * Songs further than [MixConfig.loudnessTolerance] in loudness level from every anchor (seeds and liked alike) rank
  * after all the others ([LoudnessBand], ADR 0139). The opening songs are not held to it.
  *
+ * A [refill] with a `level` (a steered mix, ADR 0147) has that level as the band's only target.
+ *
  * The finished batch is then put in play order by the [BatchOrdering] (ADR 0086): the same songs, shuffled with the
  * artist gap, also against [precedingArtists] on a refill, so a mix does not open with the same song every time.
  * [MixConfig.shuffleBatch] false keeps the builder's order (opening songs first, then nearest first).
@@ -63,8 +65,7 @@ class MixEngine(
         recentlyPlayed: Set<SongId>,
         random: Random,
         learning: MixLearning,
-    ): List<Song> =
-        build(seeds, library, space, recentlyPlayed, random, learning, opening = true, emptyList(), emptyList())
+    ): List<Song> = build(seeds, library, space, recentlyPlayed, random, learning, opening = true)
 
     /**
      * The next batch of a mix that is playing: no opening songs, nothing in [exclude] (the songs already queued, played
@@ -80,8 +81,9 @@ class MixEngine(
         exclude: Collection<Song>,
         precedingArtists: List<ArtistId>,
         learning: MixLearning,
+        level: Double? = null,
     ): List<Song> =
-        build(seeds, library, space, recentlyPlayed, random, learning, opening = false, exclude, precedingArtists)
+        build(seeds, library, space, recentlyPlayed, random, learning, false, exclude, precedingArtists, level)
 
     @Suppress("LongParameterList")
     private fun build(
@@ -92,8 +94,9 @@ class MixEngine(
         random: Random,
         learning: MixLearning,
         opening: Boolean,
-        exclude: Collection<Song>,
-        precedingArtists: List<ArtistId>,
+        exclude: Collection<Song> = emptyList(),
+        precedingArtists: List<ArtistId> = emptyList(),
+        level: Double? = null,
     ): List<Song> {
         val (ranking, targets) = rankingFor(seeds, library, space, learning.liked) ?: return emptyList()
         val candidates =
@@ -107,7 +110,8 @@ class MixEngine(
             ranking.keyOf(candidate.row) + repeat
         }
         val builder = RadioBatchBuilder(config.builderConfig(config.explorationShareFor(learning.informativeRows)))
-        val band = LoudnessBand(space, targets, config.loudnessTolerance)
+        val steered = level?.let(::listOf) ?: targets
+        val band = LoudnessBand(space, steered, config.loudnessTolerance)
         val batch =
             builder.build(
                 first,
