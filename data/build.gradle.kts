@@ -50,4 +50,5 @@ dependencies {
     androidTestImplementation(testFixtures(projects.core.sync))
     androidTestImplementation(testFixtures(projects.core.tags))
     androidTestImplementation(testFixtures(projects.core.analysis))
+    androidTestImplementation(testFixtures(projects.core.taste))
 }

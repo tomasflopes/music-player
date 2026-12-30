@@ -13,7 +13,7 @@ private val NOT_TEXT = Regex("[^\\p{L}\\p{N}\\s]+")
 private val SPACES = Regex("\\s+")
 private const val SEPARATOR = '\u0000'
 
-private fun normalised(text: String): String =
+private fun slowNormalised(text: String): String =
     Normalizer
         .normalize(text, Normalizer.Form.NFD)
         .replace(MARKS, "")
@@ -21,6 +21,52 @@ private fun normalised(text: String): String =
         .replace(NOT_TEXT, "")
         .replace(SPACES, " ")
         .trim()
+
+private const val UNKNOWN = '\u0000'
+private const val DROPPED = '\u0001'
+private const val SLOW = '\u0002'
+
+// Nothing depends on a character's neighbours: marks are all dropped, and the one lower case with a context is the
+// Greek capital sigma. So each character is folded once, by the slow way, when first met; that also asks the running
+// regular expression engine what white space is (the JVM's and Android's differ). Two threads that meet a new
+// character both write the same value.
+private val FOLDED = CharArray(Char.MAX_VALUE.code + 1)
+
+private fun fold(char: Char): Char {
+    val known = FOLDED[char.code]
+    if (known != UNKNOWN) return known
+    val text = char.toString()
+    val folded = slowNormalised(text)
+    val result =
+        when {
+            char == '\u03A3' || char.isSurrogate() -> SLOW
+            SPACES.matches(text) -> ' '
+            folded.isEmpty() -> DROPPED
+            else -> folded.singleOrNull() ?: SLOW
+        }
+    FOLDED[char.code] = result
+    return result
+}
+
+/** [slowNormalised] in one pass; a text with any character that can't be folded on its own goes the slow way. */
+internal fun normalised(text: String): String {
+    val out = CharArray(text.length)
+    var length = 0
+    var space = false
+    for (char in text) {
+        when (val folded = fold(char)) {
+            SLOW -> return slowNormalised(text)
+            ' ' -> space = true
+            DROPPED -> Unit
+            else -> {
+                if (space && length > 0) out[length++] = ' '
+                space = false
+                out[length++] = folded
+            }
+        }
+    }
+    return String(out, 0, length)
+}
 
 /** Normalised main artist and title: lower case, accents and punctuation gone, spaces collapsed. */
 fun Song.duplicateKey(): String = normalised(tagArtistName) + SEPARATOR + normalised(title)
@@ -31,9 +77,11 @@ fun Song.duplicateKey(): String = normalised(tagArtistName) + SEPARATOR + normal
  * Ordered by song id.
  */
 internal fun List<Song>.unheard(heard: Set<SongId>): List<Song> {
-    val heardKeys = filter { it.id in heard }.mapTo(HashSet()) { it.duplicateKey() }
-    return filter { it.id !in heard && it.duplicateKey() !in heardKeys }
-        .groupBy { it.duplicateKey() }
+    val keyed = map { it to it.duplicateKey() }
+    val heardKeys = keyed.filter { it.first.id in heard }.mapTo(HashSet()) { it.second }
+    return keyed
+        .filter { (song, key) -> song.id !in heard && key !in heardKeys }
+        .groupBy({ it.second }, { it.first })
         .values
         .map { copies -> copies.minBy { it.id.value } }
         .sortedBy { it.id.value }
