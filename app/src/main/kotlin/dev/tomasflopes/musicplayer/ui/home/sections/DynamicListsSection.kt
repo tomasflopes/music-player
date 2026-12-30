@@ -1,25 +1,46 @@
 package dev.tomasflopes.musicplayer.ui.home.sections
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.tomasflopes.musicplayer.ui.components.ListCard
-import dev.tomasflopes.musicplayer.ui.components.SectionHeader
+import dev.tomasflopes.musicplayer.core.taste.lists.RewindProvider
 import dev.tomasflopes.musicplayer.ui.home.HomeSection
 import dev.tomasflopes.musicplayer.ui.home.dynamiclist.DynamicListRoute
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import javax.inject.Inject
 
-/** A row of cards, one per dynamic list (Recently added now; Top 100, Discover and Rewind later). */
+private val TileHeight = 150.dp
+
+/** Room the art takes above the text, so large text grows the tile instead of covering the picture. */
+private val ArtRoom = 84.dp
+
+/**
+ * One tile per dynamic list, side by side and of one width. Rewind is not among them: it stands with the owner's
+ * mixes (ADR 0161).
+ */
 class DynamicListsSection
     @Inject
-    constructor() : HomeSection {
+    constructor(
+        private val looks: Set<@JvmSuppressWildcards ListTileLook>,
+    ) : HomeSection {
         override val id = "dynamic_lists"
         override val order = 10
 
@@ -27,25 +48,53 @@ class DynamicListsSection
         override fun Content(onNavigate: (String) -> Unit) {
             val viewModel: DynamicListsViewModel = hiltViewModel()
             val cards by viewModel.cards.collectAsStateWithLifecycle()
-            if (cards.isEmpty()) return
-            // One column: several roots in a lazy item would be drawn on top of each other.
-            Column {
-                SectionHeader("Lists")
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = Spacing.s),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-                ) {
-                    items(cards, key = { it.id }) { card ->
-                        ListCard(
-                            title = card.title,
-                            subtitle = songCountLabel(card.songCount),
-                            cover = card.cover,
-                            onClick = { onNavigate(DynamicListRoute.create(card.id)) },
-                        )
-                    }
+            val tiles = inTileOrder(cards.filterNot { it.id == RewindProvider.ID }, looks)
+            if (tiles.isEmpty()) return
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.s).height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
+            ) {
+                tiles.forEach { card ->
+                    ListTile(
+                        card = card,
+                        look = lookFor(card.id, looks),
+                        onClick = { onNavigate(DynamicListRoute.create(card.id)) },
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
                 }
             }
         }
     }
+
+@Composable
+private fun ListTile(
+    card: DynamicListCard,
+    look: ListTileLook,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = TileHeight),
+        shape = MaterialTheme.shapes.large,
+        color = look.background(card),
+        contentColor = look.content(),
+    ) {
+        Box {
+            look.Art(card)
+            Column(Modifier.fillMaxHeight().padding(TileArtPadding)) {
+                Spacer(Modifier.height(ArtRoom))
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = card.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(look.caption(card), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
 
 internal fun songCountLabel(count: Int): String = if (count == 1) "1 song" else "$count songs"

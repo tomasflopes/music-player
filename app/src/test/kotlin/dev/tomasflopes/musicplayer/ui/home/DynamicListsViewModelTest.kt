@@ -1,6 +1,8 @@
 package dev.tomasflopes.musicplayer.ui.home
 
+import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
+import dev.tomasflopes.musicplayer.core.model.lists.DynamicListProvider
 import dev.tomasflopes.musicplayer.core.model.log.EndedBy
 import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
@@ -15,6 +17,7 @@ import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverProvider
 import dev.tomasflopes.musicplayer.core.taste.lists.RewindLogs
 import dev.tomasflopes.musicplayer.core.taste.lists.RewindPolicy
 import dev.tomasflopes.musicplayer.core.taste.lists.RewindProvider
+import dev.tomasflopes.musicplayer.core.taste.lists.TopHundredProvider
 import dev.tomasflopes.musicplayer.core.taste.score.ArtistScore
 import dev.tomasflopes.musicplayer.core.taste.score.ScoreBoard
 import dev.tomasflopes.musicplayer.core.taste.score.SongScore
@@ -23,10 +26,15 @@ import dev.tomasflopes.musicplayer.fakes.FakeSongReader
 import dev.tomasflopes.musicplayer.fakes.testSong
 import dev.tomasflopes.musicplayer.ui.home.sections.DynamicListCard
 import dev.tomasflopes.musicplayer.ui.home.sections.DynamicListsViewModel
+import dev.tomasflopes.musicplayer.ui.home.sections.ListTileLook
+import dev.tomasflopes.musicplayer.ui.home.sections.PlainTileLook
+import dev.tomasflopes.musicplayer.ui.home.sections.TopHundredTileLook
+import dev.tomasflopes.musicplayer.ui.home.sections.lookFor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -36,7 +44,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.time.Clock
@@ -79,7 +87,8 @@ class DynamicListsViewModelTest {
         runTest {
             val cards = subscribed(DynamicListsViewModel(setOf(recentlyAdded)).cards)
 
-            assertEquals(listOf(DynamicListCard("recently_added", "Recently added", 2, testSong(1))), cards.value)
+            val expected = DynamicListCard("recently_added", "Recently added", 2, listOf(testSong(1), testSong(2)))
+            assertEquals(listOf(expected), cards.value)
         }
 
     @Test
@@ -114,7 +123,8 @@ class DynamicListsViewModelTest {
             val cards = subscribed(DynamicListsViewModel(setOf(discover, top100, recentlyAdded)).cards)
 
             assertEquals(listOf("recently_added", "top_100", "discover"), cards.value.map { it.id })
-            assertEquals(DynamicListCard("discover", "Discover", 1, testSong(2, artistId = 2)), cards.value.last())
+            val expected = DynamicListCard("discover", "Discover", 1, listOf(testSong(2, artistId = 2)))
+            assertEquals(expected, cards.value.last())
             assertEquals(PlaySource.DISCOVER, discover.playSource)
         }
 
@@ -159,7 +169,7 @@ class DynamicListsViewModelTest {
             val cards = subscribed(DynamicListsViewModel(setOf(rewind, discover, top100, recentlyAdded)).cards)
 
             assertEquals(listOf("recently_added", "top_100", "discover", "rewind"), cards.value.map { it.id })
-            assertEquals(DynamicListCard("rewind", "Rewind", 1, testSong(1, artistId = 1)), cards.value.last())
+            assertEquals(DynamicListCard("rewind", "Rewind", 1, listOf(testSong(1, artistId = 1))), cards.value.last())
             assertEquals(PlaySource.REWIND, rewind.playSource)
         }
 
@@ -169,7 +179,7 @@ class DynamicListsViewModelTest {
             val cards = subscribed(DynamicListsViewModel(setOf(FakeDynamicListProvider(id = "empty"))).cards)
 
             assertEquals(0, cards.value.single().songCount)
-            assertNull(cards.value.single().cover)
+            assertEquals(emptyList<Song>(), cards.value.single().covers)
         }
 
     @Test
@@ -198,6 +208,29 @@ class DynamicListsViewModelTest {
 
             assertEquals(3, cards.value.single().songCount)
         }
+
+    @Test
+    fun `the tiles are there while their lists still load, without a hidden one`() {
+        val loading =
+            object : DynamicListProvider by FakeDynamicListProvider(id = "slow") {
+                override val showWhenEmpty = true
+
+                override fun songs(): Flow<List<Song>> = flow {}
+            }
+        val rewind = FakeDynamicListProvider(id = "rewind", showWhenEmpty = false)
+
+        val cards = DynamicListsViewModel(setOf(loading, rewind)).cards
+
+        assertEquals(listOf(DynamicListCard("slow", "slow", null, emptyList())), cards.value)
+    }
+
+    @Test
+    fun `a list with no look of its own gets the plain tile`() {
+        val looks = setOf<ListTileLook>(TopHundredTileLook())
+
+        assertTrue(lookFor("something_new", looks) is PlainTileLook)
+        assertEquals(looks.single(), lookFor(TopHundredProvider.ID, looks))
+    }
 
     @Test
     fun `no providers means no cards`() =

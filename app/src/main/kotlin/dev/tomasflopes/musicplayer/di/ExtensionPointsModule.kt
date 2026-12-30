@@ -13,11 +13,15 @@ import dev.tomasflopes.musicplayer.core.taste.lists.RewindProvider
 import dev.tomasflopes.musicplayer.core.taste.lists.TopHundredProvider
 import dev.tomasflopes.musicplayer.ui.home.HomeSection
 import dev.tomasflopes.musicplayer.ui.home.sections.AnalysisHintSection
+import dev.tomasflopes.musicplayer.ui.home.sections.DiscoverTileLook
 import dev.tomasflopes.musicplayer.ui.home.sections.DynamicListsSection
+import dev.tomasflopes.musicplayer.ui.home.sections.JustAddedSection
 import dev.tomasflopes.musicplayer.ui.home.sections.LanesSection
+import dev.tomasflopes.musicplayer.ui.home.sections.ListTileLook
 import dev.tomasflopes.musicplayer.ui.home.sections.MixesSection
 import dev.tomasflopes.musicplayer.ui.home.sections.PlaylistsSection
-import dev.tomasflopes.musicplayer.ui.home.sections.ShuffleAllSection
+import dev.tomasflopes.musicplayer.ui.home.sections.RecentlyAddedTileLook
+import dev.tomasflopes.musicplayer.ui.home.sections.TopHundredTileLook
 import dev.tomasflopes.musicplayer.ui.settings.CrossfadeSettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.ExtendSingleSongsSettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
@@ -33,7 +37,19 @@ import dev.tomasflopes.musicplayer.ui.settings.sync.LibrarySyncSettingsEntry
 abstract class ExtensionPointsModule {
     @Binds
     @IntoSet
-    abstract fun shuffleAllSection(section: ShuffleAllSection): HomeSection
+    abstract fun justAddedSection(section: JustAddedSection): HomeSection
+
+    @Binds
+    @IntoSet
+    abstract fun topHundredTileLook(look: TopHundredTileLook): ListTileLook
+
+    @Binds
+    @IntoSet
+    abstract fun discoverTileLook(look: DiscoverTileLook): ListTileLook
+
+    @Binds
+    @IntoSet
+    abstract fun recentlyAddedTileLook(look: RecentlyAddedTileLook): ListTileLook
 
     @Binds
     @IntoSet

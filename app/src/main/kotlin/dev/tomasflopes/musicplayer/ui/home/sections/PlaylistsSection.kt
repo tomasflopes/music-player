@@ -1,9 +1,7 @@
 package dev.tomasflopes.musicplayer.ui.home.sections
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,10 +9,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.tomasflopes.musicplayer.ui.components.ListCard
-import dev.tomasflopes.musicplayer.ui.components.NewPlaylistCard
+import dev.tomasflopes.musicplayer.ui.components.PlaylistRow
 import dev.tomasflopes.musicplayer.ui.components.SectionHeader
 import dev.tomasflopes.musicplayer.ui.home.HomeSection
 import dev.tomasflopes.musicplayer.ui.playlists.PlaylistNameDialog
@@ -25,7 +24,9 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** The owner's playlists as cards, most recently used first, after a "New playlist" card (design 8.2). */
+private val PlaylistCover = 56.dp
+
+/** The owner's playlists as rows, most recently used first, with "New playlist" in the header (design 8.2). */
 class PlaylistsSection
     @Inject
     constructor() : HomeSection {
@@ -39,20 +40,18 @@ class PlaylistsSection
             var naming by rememberSaveable { mutableStateOf(false) }
             val scope = rememberCoroutineScope()
             Column {
-                SectionHeader("Playlists")
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = Spacing.s),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-                ) {
-                    item(key = "new") { NewPlaylistCard(onClick = { naming = true }) }
-                    items(items, key = { it.playlist.id.value }) { item ->
-                        ListCard(
-                            title = item.playlist.name,
-                            subtitle = songCountLabel(item.playlist.songCount),
-                            cover = item.cover,
-                            onClick = { onNavigate(PlaylistRoute.create(item.playlist.id)) },
-                        )
-                    }
+                SectionHeader(
+                    title = "Playlists",
+                    modifier = Modifier.padding(top = Spacing.l, bottom = Spacing.xxs),
+                    onSeeAll = { naming = true },
+                    actionLabel = "New playlist",
+                )
+                items.forEach { item ->
+                    PlaylistRow(
+                        item = item,
+                        onClick = { onNavigate(PlaylistRoute.create(item.playlist.id)) },
+                        artSize = PlaylistCover,
+                    )
                 }
             }
             if (naming) {

@@ -11,20 +11,22 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-/** What one card on Home shows: the list's name, how many songs it has now, and the first song's cover. */
+/** What one list shows on Home: its name, how many songs it has now (`null` while loading), and its first two. */
 data class DynamicListCard(
     val id: String,
     val title: String,
-    val songCount: Int,
-    val cover: Song?,
+    val songCount: Int?,
+    val covers: List<Song>,
 )
 
 /**
- * One card per registered [DynamicListProvider], in provider order; a new provider needs no change here. An empty
- * list gets no card if its [DynamicListProvider.showWhenEmpty] says so.
+ * One card per registered [DynamicListProvider], in provider order; a new provider needs no change here. A card is
+ * there from the first frame and fills in on its own, except a list that hides while empty
+ * ([DynamicListProvider.showWhenEmpty]): its card appears once it has songs.
  */
 @HiltViewModel
 class DynamicListsViewModel
@@ -32,17 +34,29 @@ class DynamicListsViewModel
     constructor(
         providers: Set<@JvmSuppressWildcards DynamicListProvider>,
     ) : ViewModel() {
+        private val ordered = providers.sortedWith(compareBy({ it.order }, { it.id }))
+
         val cards: StateFlow<List<DynamicListCard>> =
-            providers
-                .sortedWith(compareBy({ it.order }, { it.id }))
-                .map { provider -> provider.songs().map { songs -> provider.toCard(songs) } }
-                .combined()
-                .stateIn(viewModelScope, WhileSubscribed, emptyList())
+            ordered
+                .map { provider ->
+                    provider
+                        .songs()
+                        .map { songs -> provider.toCard(songs) }
+                        .onStart { emit(provider.placeholder()) }
+                }.combined()
+                .stateIn(viewModelScope, WhileSubscribed, ordered.mapNotNull { it.placeholder() })
+
+        private fun DynamicListProvider.placeholder(): DynamicListCard? =
+            if (showWhenEmpty) DynamicListCard(id, title, songCount = null, covers = emptyList()) else null
 
         private fun DynamicListProvider.toCard(songs: List<Song>): DynamicListCard? =
-            if (songs.isEmpty() && !showWhenEmpty) null else DynamicListCard(id, title, songs.size, songs.firstOrNull())
+            if (songs.isEmpty() && !showWhenEmpty) null else DynamicListCard(id, title, songs.size, songs.take(COVERS))
 
         /** `combine` of no flows never emits; no providers must still mean "no cards". */
         private fun List<Flow<DynamicListCard?>>.combined(): Flow<List<DynamicListCard>> =
             if (isEmpty()) flowOf(emptyList()) else combine(this) { cards -> cards.filterNotNull() }
+
+        private companion object {
+            const val COVERS = 2
+        }
     }

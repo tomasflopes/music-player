@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,7 +48,11 @@ private fun AnalysisHintCard(
     onOpenSettings: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth().padding(horizontal = Spacing.s, vertical = Spacing.xxs)) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.s, vertical = Spacing.xxs),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
         Column(Modifier.padding(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
             Text(
                 "Have an analysis file from your computer? Import it in Settings, Analysis.",

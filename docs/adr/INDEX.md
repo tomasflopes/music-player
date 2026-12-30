@@ -164,3 +164,4 @@ One line per decision. Open only the ADRs relevant to the task. Accepted ADRs ar
 | [0158](0158-a-lane-learns-from-its-own-rows-only.md) | A lane learns from its own rows by the mix rules; centres and rotation never learn; a steered lane may leave its lane; extends 0085, 0139, 0147 | proposed |
 | [0159](0159-figtree-is-bundled-as-the-apps-typeface.md) | Figtree is bundled as the typeface: one variable file, OFL licence in assets, 62 KB | proposed |
 | [0160](0160-a-covers-tint-comes-from-our-own-hue-histogram.md) | Tint from the cover: own hue histogram (`CoverTints`), contrast by lowering lightness, memory only | proposed |
+| [0161](0161-home-is-ordered-by-what-the-owner-named-biggest.md) | Home: Shuffle all pill, three list tiles (registered `ListTileLook`), large Today cards, Rewind with mixes in quick tiles, Just added, playlist rows; amends 0041, 0052 | proposed |

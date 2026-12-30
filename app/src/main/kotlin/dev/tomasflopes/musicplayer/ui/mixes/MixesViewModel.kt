@@ -9,6 +9,7 @@ import dev.tomasflopes.musicplayer.core.model.mixes.Mix
 import dev.tomasflopes.musicplayer.core.model.mixes.MixId
 import dev.tomasflopes.musicplayer.core.model.mixes.MixReader
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeedKind
+import dev.tomasflopes.musicplayer.core.model.ports.LastPlayedMixSource
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.mix.StartMix
 import dev.tomasflopes.musicplayer.ui.WhileSubscribed
@@ -24,7 +25,16 @@ data class MixItem(
     val cover: Song?,
 )
 
-/** The mixes as cards for Home, and the one call that starts one (no logic here, ADR 0076). */
+/** Never played ones keep their order, after the played ones (as the app icon's shortcuts, ADR 0154). */
+internal fun byLastPlayed(
+    mixes: List<Mix>,
+    playedIds: List<Long>,
+): List<Mix> {
+    val places = playedIds.withIndex().associate { (place, id) -> id to place }
+    return mixes.sortedBy { places[it.id.value] ?: Int.MAX_VALUE }
+}
+
+/** The mixes as tiles for Home, last played first (`null` while loading), and the call that starts one (ADR 0076). */
 @HiltViewModel
 class MixesViewModel
     @Inject
@@ -32,19 +42,20 @@ class MixesViewModel
         reader: MixReader,
         private val songs: SongReader,
         private val startMix: StartMix,
+        private val lastPlayed: LastPlayedMixSource,
     ) : ViewModel() {
-        val items: StateFlow<List<MixItem>> =
+        val items: StateFlow<List<MixItem>?> =
             reader
                 .observeMixes()
                 .map { mixes ->
                     val firstSongs =
                         mixes.mapNotNull { mix -> mix.seeds.firstOrNull { it.kind == MixSeedKind.SONG }?.refId }
                     val covers = songs.songsByIds(firstSongs.map(::SongId)).associateBy { it.id.value }
-                    mixes.map { mix ->
+                    byLastPlayed(mixes, lastPlayed.mixIdsByLastPlayed()).map { mix ->
                         val first = mix.seeds.firstOrNull { it.kind == MixSeedKind.SONG }?.refId
                         MixItem(mix, covers[first])
                     }
-                }.stateIn(viewModelScope, WhileSubscribed, emptyList())
+                }.stateIn(viewModelScope, WhileSubscribed, null)
 
         fun start(id: MixId) {
             viewModelScope.launch { startMix(id) }

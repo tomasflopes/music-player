@@ -11,12 +11,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-/** The title of a group of rows, with a "See all" action when the group has more than it shows. */
+/** The title of a group of rows, with an action ("See all" unless named) when [onSeeAll] is given. */
 @Composable
 fun SectionHeader(
     title: String,
     modifier: Modifier = Modifier,
     onSeeAll: (() -> Unit)? = null,
+    actionLabel: String = "See all",
 ) {
     Row(
         modifier = modifier.fillMaxWidth().padding(start = Spacing.s, end = Spacing.xxs),
@@ -28,7 +29,7 @@ fun SectionHeader(
             modifier = Modifier.weight(1f).padding(vertical = Spacing.xxs),
         )
         if (onSeeAll != null) {
-            TextButton(onClick = onSeeAll) { Text("See all") }
+            TextButton(onClick = onSeeAll) { Text(actionLabel) }
         }
     }
 }
