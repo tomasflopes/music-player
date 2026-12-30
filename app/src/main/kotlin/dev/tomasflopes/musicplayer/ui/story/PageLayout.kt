@@ -1,5 +1,6 @@
 package dev.tomasflopes.musicplayer.ui.story
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -11,9 +12,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 /**
@@ -24,6 +28,7 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 internal fun PageLayout(
     safe: PaddingValues,
     minPicture: Dp,
+    wordsBackground: Color = Color.Transparent,
     words: @Composable ColumnScope.() -> Unit,
     picture: @Composable () -> Unit,
 ) {
@@ -37,6 +42,7 @@ internal fun PageLayout(
                         Column(
                             Modifier
                                 .fillMaxWidth()
+                                .background(wordsBackground)
                                 .padding(horizontal = Spacing.l, vertical = Spacing.s),
                             content = words,
                         )
@@ -55,3 +61,13 @@ internal fun PageLayout(
         }
     }
 }
+
+private val PULL = 20.dp
+
+/** Closes the room a big number's line leaves under its digits. */
+internal fun Modifier.pulledUp() =
+    layout { measurable, constraints ->
+        val placed = measurable.measure(constraints)
+        val by = PULL.roundToPx()
+        layout(placed.width, placed.height - by) { placed.place(0, -by) }
+    }

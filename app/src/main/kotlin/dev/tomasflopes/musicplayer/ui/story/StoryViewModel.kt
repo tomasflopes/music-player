@@ -8,6 +8,7 @@ import dev.tomasflopes.musicplayer.core.taste.stats.PeriodStatsSource
 import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
 import dev.tomasflopes.musicplayer.ui.WhileSubscribed
 import dev.tomasflopes.musicplayer.ui.stats.WrappedDataResolver
+import dev.tomasflopes.musicplayer.ui.stats.artistCoverSong
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -32,6 +33,13 @@ class StoryViewModel
         val data: StateFlow<StoryData?> =
             source
                 .observe(period)
-                .map { StoryData(resolver.resolve(it), resolver.rank(source.topSongs(period))) }
-                .stateIn(viewModelScope, WhileSubscribed, null)
+                .map { stats ->
+                    val comeback =
+                        stats.comeback?.let { resolver.rank(source.artistSongs(period, it.artistId)) }.orEmpty()
+                    StoryData(
+                        resolver.resolve(stats),
+                        resolver.rank(source.topSongs(period)),
+                        artistCoverSong(comeback),
+                    )
+                }.stateIn(viewModelScope, WhileSubscribed, null)
     }

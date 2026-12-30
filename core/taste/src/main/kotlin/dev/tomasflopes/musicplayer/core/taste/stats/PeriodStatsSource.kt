@@ -1,5 +1,6 @@
 package dev.tomasflopes.musicplayer.core.taste.stats
 
+import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.ports.PlayHistoryReader
 import dev.tomasflopes.musicplayer.core.model.stats.ListeningAggregates
 import dev.tomasflopes.musicplayer.core.model.stats.SongPlays
@@ -51,6 +52,12 @@ class PeriodStatsSource(
         period: StatsPeriod,
         limit: Int = TOP_PLAYED,
     ): List<SongPlays> = aggregates.songPlays(calendar.range(period), limit)
+
+    /** One artist's songs in the period, best first. */
+    suspend fun artistSongs(
+        period: StatsPeriod,
+        artistId: ArtistId,
+    ): List<SongPlays> = aggregates.artistSongPlays(calendar.range(period), artistId, ListeningAggregates.ALL)
 
     /** The past months again whenever the log changes, so a first play shows up without a restart. */
     fun observePastMonths(): Flow<List<StatsPeriod>> =

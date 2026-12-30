@@ -57,3 +57,10 @@ fun busiestText(stats: PeriodStats): String? =
             }
         is StatsPeriod.Year -> busiestBar(stats.bars)?.let { "Busiest in ${monthName(Month.of(it + 1))}." }
     }
+
+/** "since November", or for a year "since 2026": what a comeback is counted against. */
+fun sinceText(period: StatsPeriod): String =
+    when (val before = period.previous()) {
+        is StatsPeriod.Month -> "since ${monthName(before.value.month)}"
+        is StatsPeriod.Year -> "since ${period.key}"
+    }

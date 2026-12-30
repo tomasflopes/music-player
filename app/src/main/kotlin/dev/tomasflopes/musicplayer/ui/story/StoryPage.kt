@@ -2,6 +2,7 @@ package dev.tomasflopes.musicplayer.ui.story
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.ui.stats.RankedSong
 import dev.tomasflopes.musicplayer.ui.stats.WrappedData
 
@@ -9,11 +10,14 @@ import dev.tomasflopes.musicplayer.ui.stats.WrappedData
 data class StoryData(
     val wrapped: WrappedData,
     val top: List<RankedSong>,
+    /** What stands for the comeback artist. */
+    val comebackCover: Song? = null,
 )
 
 /** What a page can ask of the story. */
 class StoryActions(
     val close: () -> Unit = {},
+    val playTop: () -> Unit = {},
 )
 
 /**

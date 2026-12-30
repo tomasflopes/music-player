@@ -24,11 +24,13 @@ fun DrawScope.clockWedges(
     outer: Float,
     tone: Color,
     peak: Color,
+    /** The faint full-length wedge behind each hour. */
+    track: Boolean = true,
 ) {
     val most = clock.playsByHour.max()
     clock.playsByHour.forEachIndexed { hour, plays ->
         val start = TOP + hour * HOUR_DEGREES + GAP_DEGREES / 2
-        wedge(center, inner, outer, start, tone.copy(alpha = 0.07f))
+        if (track) wedge(center, inner, outer, start, tone.copy(alpha = 0.07f))
         if (plays > 0) {
             val share = plays.toFloat() / most
             val color =

@@ -26,8 +26,8 @@ import dev.tomasflopes.musicplayer.ui.stats.FitText
 import dev.tomasflopes.musicplayer.ui.stats.StatsActions
 import dev.tomasflopes.musicplayer.ui.stats.WrappedCard
 import dev.tomasflopes.musicplayer.ui.stats.WrappedData
-import dev.tomasflopes.musicplayer.ui.stats.monthName
 import dev.tomasflopes.musicplayer.ui.stats.numberText
+import dev.tomasflopes.musicplayer.ui.stats.sinceText
 import dev.tomasflopes.musicplayer.ui.theme.Palette
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import javax.inject.Inject
@@ -103,11 +103,6 @@ private fun Comeback(
     modifier: Modifier,
 ) {
     val colour = MaterialTheme.colorScheme.onPrimaryContainer
-    val since =
-        when (val before = period.previous()) {
-            is StatsPeriod.Month -> monthName(before.value.month)
-            is StatsPeriod.Year -> period.key
-        }
     Column(
         modifier
             .clip(TileCorner)
@@ -128,7 +123,7 @@ private fun Comeback(
         Column {
             FitText(comeback.artist.name, 22.dp, 16.dp, color = colour, wrapAtMin = true)
             FitText("${comeback.previousPlays} to ${comeback.artist.count}", 36.dp, 24.dp, color = colour)
-            Text("plays since $since", style = MaterialTheme.typography.bodySmall, color = colour)
+            Text("plays ${sinceText(period)}", style = MaterialTheme.typography.bodySmall, color = colour)
         }
     }
 }

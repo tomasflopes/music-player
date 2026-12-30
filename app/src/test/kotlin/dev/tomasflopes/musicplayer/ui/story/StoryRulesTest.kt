@@ -1,15 +1,26 @@
 package dev.tomasflopes.musicplayer.ui.story
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import dev.tomasflopes.musicplayer.core.model.ArtistId
+import dev.tomasflopes.musicplayer.core.taste.stats.DayListened
+import dev.tomasflopes.musicplayer.core.taste.stats.NewDiscoveries
 import dev.tomasflopes.musicplayer.core.taste.stats.PeriodStats
 import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
+import dev.tomasflopes.musicplayer.ui.stats.ComebackData
+import dev.tomasflopes.musicplayer.ui.stats.RankedArtist
 import dev.tomasflopes.musicplayer.ui.stats.WrappedData
 import dev.tomasflopes.musicplayer.ui.story.pages.MinutesPage
 import dev.tomasflopes.musicplayer.ui.story.pages.OpeningPage
+import dev.tomasflopes.musicplayer.ui.story.pages.outerRadius
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlin.math.cos
+import kotlin.math.sin
 
 class StoryRulesTest {
     private val november = StatsPeriod.Month(YearMonth.of(2026, 11))
@@ -77,5 +88,44 @@ class StoryRulesTest {
         assertEquals("That is 2 days of music.", sentence(48 * 60))
         assertEquals("That is 4 days and 3 hours of music.", sentence(99 * 60 + 30))
         assertEquals("That is 3 days and 1 hour of music.", sentence(73 * 60))
+    }
+
+    @Test
+    fun `the last page holds what the period has`() {
+        val comeback = ComebackData(RankedArtist(ArtistId(1), "Artist", 16), previousPlays = 3)
+        val found = data(0).let { it.copy(stats = it.stats.copy(newDiscoveries = NewDiscoveries(48, emptyList()))) }
+
+        assertEquals(Closing.BOTH, closingOf(found.copy(comeback = comeback)))
+        assertEquals(Closing.NEW_SONGS, closingOf(found))
+        assertEquals(Closing.COMEBACK, closingOf(data(0).copy(comeback = comeback)))
+        assertEquals(Closing.FAREWELL, closingOf(data(0)))
+        assertEquals(Closing.FAREWELL, closingOf(found.copy(stats = found.stats.copy(logStartsHere = true))))
+    }
+
+    @Test
+    fun `the clock's centre keeps to the side away from the peak`() {
+        assertEquals(listOf(false, false, true, true), listOf(0, 11, 12, 23).map(::clockOnRight))
+    }
+
+    @Test
+    fun `the peak wedge stays inside the page at every hour`() {
+        val size = Size(360f, 300f)
+        (0..23).forEach { hour ->
+            val centre = Offset(if (clockOnRight(hour)) 313f else 47f, 150f)
+            val radius = outerRadius(hour, centre, size, most = 300f, room = 20f)
+            listOf(hour * 15.0, (hour + 1) * 15.0).map(Math::toRadians).forEach { angle ->
+                val x = centre.x + radius * sin(angle).toFloat()
+                val y = centre.y - radius * cos(angle).toFloat()
+                assertTrue(x in 19.9f..340.1f && y in 19.9f..280.1f, "hour $hour at $x,$y")
+            }
+        }
+    }
+
+    @Test
+    fun `the hour and the longest day in words`() {
+        assertEquals("47 plays between 23:00 and 00:00.", hourSentence(47, 23))
+        val day = DayListened(LocalDate.of(2026, 11, 14), 81 * 60_000L)
+        assertEquals("Longest day: Saturday 14, 81 minutes.", longestDayText(november, day))
+        assertEquals("Longest day: 14 November, 81 minutes.", longestDayText(StatsPeriod.Year(2026), day))
     }
 }

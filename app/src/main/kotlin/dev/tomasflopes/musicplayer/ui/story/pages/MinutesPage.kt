@@ -11,8 +11,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.ui.stats.FitText
 import dev.tomasflopes.musicplayer.ui.stats.WrappedData
@@ -22,6 +20,7 @@ import dev.tomasflopes.musicplayer.ui.story.StoryActions
 import dev.tomasflopes.musicplayer.ui.story.StoryData
 import dev.tomasflopes.musicplayer.ui.story.StoryPage
 import dev.tomasflopes.musicplayer.ui.story.durationSentence
+import dev.tomasflopes.musicplayer.ui.story.pulledUp
 import dev.tomasflopes.musicplayer.ui.story.record
 import dev.tomasflopes.musicplayer.ui.theme.Palette
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
@@ -30,14 +29,6 @@ import javax.inject.Inject
 private val MinPicture = 200.dp
 private const val CENTRE_X = 0.77f
 private const val RADIUS = 0.92f
-private val PULL = 20.dp
-
-/** Closes the room the big number's line leaves under its digits. */
-private fun Modifier.pulledUp(by: Dp) =
-    layout { measurable, constraints ->
-        val placed = measurable.measure(constraints)
-        layout(placed.width, placed.height - by.roundToPx()) { placed.place(0, -by.roundToPx()) }
-    }
 
 class MinutesPage
     @Inject
@@ -72,7 +63,7 @@ class MinutesPage
                             max = 72.dp,
                             min = 40.dp,
                             color = Palette.onBone,
-                            modifier = Modifier.pulledUp(PULL),
+                            modifier = Modifier.pulledUp(),
                         )
                         durationSentence(stats.listenedMs)?.let {
                             Text(
