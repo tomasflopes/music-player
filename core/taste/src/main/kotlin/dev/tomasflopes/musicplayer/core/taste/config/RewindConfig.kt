@@ -5,7 +5,7 @@ package dev.tomasflopes.musicplayer.core.taste.config
  * Defaults are starting values the owner can retune.
  */
 data class RewindConfig(
-    /** A song must have no play in this many days, and it is scored as it stood this many days ago. */
+    /** Days with no hearing (ADR 0143) a song needs, and how long ago it is scored as it stood. */
     val quietDays: Int = 60,
     /**
      * A song counts as "loved then" when its score at the start of the quiet window is at least this. With the

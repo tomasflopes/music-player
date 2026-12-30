@@ -99,7 +99,16 @@ class DynamicListsViewModelTest {
             val top100 = FakeDynamicListProvider(id = "top_100", order = 10, title = "Top 100")
             val library = FakeSongReader(songs = listOf(testSong(1, artistId = 1), testSong(2, artistId = 2)))
             val discover =
-                DiscoverProvider(library, HeardSongSource { flowOf(setOf(SongId(1))) }, NoScores, DiscoverPolicy(), 1)
+                DiscoverProvider(
+                    library,
+                    HeardSongSource {
+                        flowOf(setOf(SongId(1)))
+                    },
+                    NoScores,
+                    DiscoverPolicy(),
+                    1,
+                    computeOn = EmptyCoroutineContext,
+                )
 
             val cards = subscribed(DynamicListsViewModel(setOf(discover, top100, recentlyAdded)).cards)
 

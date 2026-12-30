@@ -10,11 +10,11 @@ import kotlin.random.Random
 /**
  * Picks the Discover list from what the listening log and the tags say (design §7.7, ADR 0063). Pure Kotlin.
  *
- * 1. Candidates are the songs with no `play_event` row at all, counting a copy of the same recording as the same song
- *    and listing only one copy of it (ADR 0070).
+ * 1. Candidates are the songs not heard yet (ADR 0143), counting a copy of the same recording as the same song and
+ *    listing only one copy of it (ADR 0070).
  * 2. Each gets a rank: its main artist's squashed taste score plus a small random part. The random part is a hash of
  *    one draw from [Random] and the song id, so a given seed always gives the same list and a song that leaves the
- *    candidates (because it was just played) does not move the others.
+ *    candidates (because it was just heard) does not move the others.
  * 3. The best-ranked songs are kept, at most [DiscoverConfig.maxPerArtist] per main artist, up to
  *    [DiscoverConfig.size]. The cap is hard: a library of one artist gives a list of `maxPerArtist` songs.
  * 4. They are spread so that no main artist repeats within [DiscoverConfig.artistGap] songs, keeping rank order

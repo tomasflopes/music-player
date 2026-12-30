@@ -17,12 +17,13 @@ import kotlin.random.Random
 /**
  * Discover that also listens to the sound (ADR 0071). Pure Kotlin. Steps 1, 3 and 4 are those of [DiscoverPolicy].
  *
- * 1. Candidates: never played, a copy of a recording counted once (ADR 0070).
+ * 1. Candidates: not heard yet (ADR 0143), a copy of a recording counted once (ADR 0070).
  * 2. Rank = [DiscoverConfig.artistWeight] x the artist's squashed taste score + [DiscoverConfig.soundWeight] x sound
  *    term + [DiscoverConfig.soundRandomWeight] x the seeded random part (same hash as [DiscoverPolicy]).
  *    The sound term comes from the [MixQuery] key (ADR 0076: distance to the nearest anchor over that anchor's reach)
  *    as `exp(-key) - exp(-neutralKey)`: 0 for a song as far out as an anchor's reach, positive nearer, negative
- *    farther. A song with no sound profile gets 0, so it ranks by artist alone and is not buried.
+ *    farther. A song with no sound profile gets 0, so it ranks by artist alone and is not buried. A song is never
+ *    measured against itself or a copy of itself (ADR 0143).
  * 3. [DiscoverConfig.explorationShare] of the list is exploration: drawn at random, seeded, only from the
  *    [DiscoverConfig.explorationBand] candidates nearest to an anchor in sound (as the radio does, ADR 0075), so the
  *    list does not collapse onto the sound the artist scores favour. The rest is the best ranked. One per-artist cap
@@ -44,25 +45,46 @@ class SoundAwareDiscoverPolicy(
     ): List<Song> {
         val space = input.space
         val anchors = space?.let { DiscoverAnchors.choose(input.songScores, input.library, it, config) }.orEmpty()
-        val ranking = space?.let { query.ranking(it, anchors) }
+        val ranking = space?.let { rankingOver(it, anchors) }
         return if (space == null || ranking == null) {
             fallback.pick(input, random)
         } else {
-            soundAware(input, space, ranking, random)
+            soundAware(input, keys(space, anchors, ranking), random)
+        }
+    }
+
+    private fun rankingOver(
+        space: SoundSpace,
+        anchors: List<Anchor>,
+    ): MixRanking? = query.ranking(space, anchors.map { it.point })
+
+    /**
+     * The sound key of a song, against every anchor but its own. [shared] serves the songs that are no anchor.
+     * `null` when the song has no point, or no anchor is left.
+     */
+    private fun keys(
+        space: SoundSpace,
+        anchors: List<Anchor>,
+        shared: MixRanking,
+    ): (Song) -> Double? {
+        val anchored = anchors.mapTo(HashSet()) { it.copyKey }
+        return { song ->
+            val row = space.indexOf(song.id.value)
+            val own = song.duplicateKey()
+            val ranking = if (own in anchored) rankingOver(space, anchors.filter { it.copyKey != own }) else shared
+            if (row >= 0) ranking?.keyOf(row) else null
         }
     }
 
     private fun soundAware(
         input: DiscoverInput,
-        space: SoundSpace,
-        ranking: MixRanking,
+        keyOf: (Song) -> Double?,
         random: Random,
     ): List<Song> {
         val salt = random.nextLong()
         val scored =
             input.library.unheard(input.heard).map { song ->
-                val row = space.indexOf(song.id.value)
-                val key = if (row >= 0) ranking.keyOf(row) else null
+                val key = keyOf(song)
                 Scored(song, key, rank(song, key, input.artistScores, salt))
             }
         val ranked = scored.sortedWith(compareByDescending<Scored> { it.rank }.thenBy { it.song.id.value })

@@ -49,6 +49,11 @@ class HeardRuleTest {
     }
 
     @Test
+    fun `a completed row with an unknown duration is enough`() {
+        assertEquals(setOf(1L), heard(row(1, 0, 0, EndedBy.COMPLETED, durationMs = 0)))
+    }
+
+    @Test
     fun `a short song skipped once is not heard`() {
         assertEquals(emptySet<Long>(), heard(row(1, 0, 2_000, durationMs = 20_000)))
     }

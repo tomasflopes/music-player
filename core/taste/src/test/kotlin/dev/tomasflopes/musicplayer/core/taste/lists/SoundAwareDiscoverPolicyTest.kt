@@ -152,6 +152,52 @@ class SoundAwareDiscoverPolicyTest {
         assertEquals(1L, picked.first().id.value)
     }
 
+    /** 300 unheard songs on a line from the one heard, liked song at 0; [scored] also have a positive song score. */
+    private fun pickWithScored(
+        vararg scored: Long,
+        extra: List<Song> = emptyList(),
+    ): List<Long> {
+        val candidates = soloists(300) + extra
+        val points = (1L..300L).associateWith { it.toFloat() } + extra.associate { it.id.value to 20f }
+        val liked = by(500, 500)
+        val sound = points + (500L to 0f)
+        val ids = sound.keys.sorted().toLongArray()
+        val space = SoundSpace(ids, 1, FloatArray(ids.size) { sound.getValue(ids[it]) })
+        val songScores = listOf(SongScore(SongId(500), 5.0, 1L)) + scored.map { SongScore(SongId(it), 2.0, 1L) }
+        val input =
+            DiscoverInput(candidates + liked, setOf(SongId(500)), emptyMap(), songScores, space)
+        return SoundAwareDiscoverPolicy(plain.copy(size = 400, explorationBand = 400)).pick(input, Random(1)).ids()
+    }
+
+    @Test
+    fun `an unheard song with a score is not its own anchor`() {
+        val unscored = pickWithScored().indexOf(20L)
+
+        val scored = pickWithScored(20).indexOf(20L)
+
+        assertEquals(19, unscored)
+        // Its neighbours may rise past it, since it anchors them; it does not rise itself.
+        assertTrue(scored in unscored..unscored + 15, "rank $unscored became $scored")
+    }
+
+    @Test
+    fun `a scored copy of an unheard song is not its anchor either`() {
+        val copy = by(301, 301).copy(title = "Song 20")
+
+        val scored = pickWithScored(301, extra = listOf(copy)).indexOf(20L)
+
+        assertTrue(scored in 19..19 + 15, "rank $scored")
+    }
+
+    @Test
+    fun `a scored unheard song still anchors other songs`() {
+        val without = pickWithScored().indexOf(201L)
+
+        val with = pickWithScored(200).indexOf(201L)
+
+        assertTrue(with < without, "rank $without became $with")
+    }
+
     @Test
     fun `an empty anchor set gives the old list`() {
         val library = soloists(60)
@@ -194,7 +240,7 @@ class SoundAwareDiscoverPolicyTest {
     }
 
     @Test
-    fun `only songs with no log row are candidates`() {
+    fun `only songs not heard are candidates`() {
         val points = (1L..5L).associateWith { it.toFloat() }
 
         val picked = pick(soloists(5), points, liked = listOf(500L to 0f))
