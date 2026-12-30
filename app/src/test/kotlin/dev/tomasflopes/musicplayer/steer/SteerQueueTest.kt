@@ -4,23 +4,39 @@ import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.queue.Steering
 import dev.tomasflopes.musicplayer.core.taste.steer.SteerAction
+import dev.tomasflopes.musicplayer.fakes.testSong
+import dev.tomasflopes.musicplayer.playback.PlaybackState
 import dev.tomasflopes.musicplayer.radio.StartRadio
+import dev.tomasflopes.musicplayer.ui.components.UndoViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SteerQueueTest {
+    @BeforeEach
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterEach
+    fun tearDown() = Dispatchers.resetMain()
+
     private fun SteerFixture.assertNothingChanged(message: String) {
         assertEquals(listOf(message), shown)
         assertTrue(playback.steered.isEmpty())
@@ -233,5 +249,42 @@ class SteerQueueTest {
 
             assertTrue(f.shown.isEmpty())
             assertTrue(f.playback.steered.isEmpty())
+        }
+
+    /** A steered queue with its undo on offer, watched as the snackbar watches it. */
+    private suspend fun TestScope.steered(): SteerFixture {
+        val f = SteerFixture()
+        UndoViewModel(f.undo)
+        launch { f.steerQueue(SteerAction.CALMER) }
+        runCurrent()
+        f.applySteer()
+        runCurrent()
+        assertNotNull(f.undo.pending.value)
+        return f
+    }
+
+    @Test
+    fun `a new queue withdraws the undo of the steering`() =
+        runTest {
+            val f = steered()
+            val state = f.playback.playbackState.value
+
+            f.playback.playbackState.value = PlaybackState(current = testSong(5), epoch = state.epoch + 1)
+            runCurrent()
+
+            assertNull(f.undo.pending.value)
+        }
+
+    @Test
+    fun `the undo of the steering stays after next and previous`() =
+        runTest {
+            val f = steered()
+            val state = f.playback.playbackState.value
+
+            f.playback.playbackState.value = state.copy(current = testSong(2))
+            f.playback.playbackState.value = state.copy(current = testSong(1))
+            runCurrent()
+
+            assertNotNull(f.undo.pending.value)
         }
 }

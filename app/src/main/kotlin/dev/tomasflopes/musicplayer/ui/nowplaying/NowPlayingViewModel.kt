@@ -7,6 +7,8 @@ import dev.tomasflopes.musicplayer.core.model.undo.UndoSlot
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.playback.PlaybackPosition
 import dev.tomasflopes.musicplayer.playback.PlaybackState
+import dev.tomasflopes.musicplayer.ui.components.canDragBack
+import dev.tomasflopes.musicplayer.ui.components.sameQueue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
@@ -48,8 +50,11 @@ class NowPlayingViewModel
             index: Int,
             song: Song,
         ) {
+            val epoch = state.value.epoch
             val removed = playback.removeFromQueue(index, song.id) ?: return
-            undo.offer("Removed \"${song.title}\" from the queue") { playback.restoreToQueue(removed) }
+            undo.offer("Removed \"${song.title}\" from the queue", state.sameQueue(epoch)) {
+                playback.restoreToQueue(removed)
+            }
         }
 
         /**
@@ -74,7 +79,9 @@ class NowPlayingViewModel
             val to = shown.upcomingIndices.getOrElse(target) { -1 }
             if (target == fromRow || minOf(from, to) < 0) return
             playback.moveInQueue(from, to, song.id)
-            undo.offer("Moved \"${song.title}\" in the queue") { playback.moveInQueue(to, from, song.id) }
+            undo.offer("Moved \"${song.title}\" in the queue", state.canDragBack(shown.epoch, from, to, song.id)) {
+                playback.moveInQueue(to, from, song.id)
+            }
         }
 
         fun toggleShuffle() = playback.setShuffle(!state.value.shuffle)

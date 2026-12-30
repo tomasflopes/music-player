@@ -1,5 +1,9 @@
 package dev.tomasflopes.musicplayer.core.model.undo
 
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -79,4 +83,45 @@ abstract class UndoSlotContract {
 
         assertEquals(new, slot.pending.value)
     }
+
+    @Test
+    fun `an offer that stops being usable is withdrawn and never runs`() =
+        runBlocking {
+            val slot = slot()
+            val usable = MutableStateFlow(true)
+            var runs = 0
+            val offer = slot.offer("x", usable) { runs++ }
+            val watching = launch(start = CoroutineStart.UNDISPATCHED) { slot.withdrawWhenUseless(offer.id) }
+            assertEquals(offer, slot.pending.value)
+
+            usable.value = false
+            watching.join()
+
+            assertNull(slot.pending.value)
+            assertFalse(slot.undo(offer.id))
+            assertEquals(0, runs)
+        }
+
+    @Test
+    fun `an offer whose usable flow ends stays pending`() =
+        runBlocking {
+            val slot = slot()
+            val offer = slot.offer("x", flowOf(true)) {}
+
+            slot.withdrawWhenUseless(offer.id)
+
+            assertEquals(offer, slot.pending.value)
+        }
+
+    @Test
+    fun `watching a replaced offer leaves the newer one pending`() =
+        runBlocking {
+            val slot = slot()
+            val old = slot.offer("old", flowOf(false)) {}
+            val new = slot.offer("new") {}
+
+            slot.withdrawWhenUseless(old.id)
+
+            assertEquals(new, slot.pending.value)
+        }
 }

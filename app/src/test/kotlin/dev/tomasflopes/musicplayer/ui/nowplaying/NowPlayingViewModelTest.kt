@@ -7,14 +7,29 @@ import dev.tomasflopes.musicplayer.fakes.testSong
 import dev.tomasflopes.musicplayer.playback.PlaybackPosition
 import dev.tomasflopes.musicplayer.playback.PlaybackState
 import dev.tomasflopes.musicplayer.playback.queue.RepeatMode
+import dev.tomasflopes.musicplayer.ui.components.UndoViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 class NowPlayingViewModelTest {
+    @BeforeEach
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterEach
+    fun tearDown() = Dispatchers.resetMain()
+
     private val playback = FakePlaybackController()
     private val undo = SingleUndoSlot()
     private val viewModel = NowPlayingViewModel(playback, undo)
@@ -259,5 +274,108 @@ class NowPlayingViewModelTest {
         viewModel.move(fromRow = 9, toRow = 0)
 
         assertEquals(emptyList<FakePlaybackController.Move>(), playback.moves)
+    }
+
+    /** Song 1 playing and songs 2..6 after it, in the queue of [epoch]. */
+    private fun playing(
+        epoch: Int = 1,
+        current: Long = 1,
+        upcoming: List<Long> = listOf(2, 3, 4, 5, 6),
+        manual: Int = 0,
+    ) = PlaybackState(
+        current = testSong(current),
+        upcoming = upcoming.map(::testSong),
+        manualUpcoming = manual,
+        currentIndex = 6 - 1 - upcoming.size,
+        upcomingIndices = List(upcoming.size) { 6 - upcoming.size + it },
+        epoch = epoch,
+    )
+
+    /** The snackbar's side of the shared undo, over a queue that is playing. */
+    private fun watched() {
+        playback.playbackState.value = playing()
+        UndoViewModel(undo)
+    }
+
+    @Test
+    fun `a new queue withdraws the undo of a removal`() {
+        watched()
+        viewModel.remove(3, testSong(4))
+
+        playback.playbackState.value = playing(epoch = 2)
+
+        assertNull(undo.pending.value)
+    }
+
+    @Test
+    fun `the undo of a removal stays after next, previous and an emptied queue`() {
+        watched()
+        viewModel.remove(3, testSong(4))
+
+        playback.playbackState.value = playing(current = 2, upcoming = listOf(3, 5, 6))
+        playback.playbackState.value = playing(upcoming = listOf(2, 3, 5, 6))
+        playback.playbackState.value = PlaybackState(epoch = 1)
+
+        assertNotNull(undo.pending.value)
+    }
+
+    @Test
+    fun `an undo offered after a withdrawn one is judged on its own`() {
+        watched()
+        viewModel.remove(3, testSong(4))
+        playback.playbackState.value = playing(epoch = 2)
+
+        viewModel.remove(2, testSong(3))
+
+        assertNotNull(undo.pending.value)
+        playback.playbackState.value = playing(epoch = 3)
+        assertNull(undo.pending.value)
+    }
+
+    @Test
+    fun `the undo of a move goes once the moved song starts playing`() {
+        watched()
+        viewModel.move(3, 1)
+        playback.playbackState.value = playing(upcoming = listOf(2, 5, 3, 4, 6))
+
+        playback.playbackState.value = playing(current = 2, upcoming = listOf(5, 3, 4, 6))
+        assertNotNull(undo.pending.value)
+        playback.playbackState.value = playing(current = 5, upcoming = listOf(3, 4, 6))
+
+        assertNull(undo.pending.value)
+    }
+
+    @Test
+    fun `the undo of a move goes when other songs push the moved one from its place`() {
+        watched()
+        viewModel.move(3, 1)
+        playback.playbackState.value = playing(upcoming = listOf(2, 5, 3, 4, 6))
+
+        playback.playbackState.value = playing(upcoming = listOf(9, 2, 5, 3, 4), manual = 1)
+
+        assertNull(undo.pending.value)
+    }
+
+    @Test
+    fun `the undo of a move down goes once the song is next and cannot go back`() {
+        watched()
+        viewModel.move(0, 2)
+        playback.playbackState.value = playing(upcoming = listOf(3, 4, 2, 5, 6))
+
+        playback.playbackState.value = playing(current = 3, upcoming = listOf(4, 2, 5, 6))
+        assertNotNull(undo.pending.value)
+        playback.playbackState.value = playing(current = 4, upcoming = listOf(2, 5, 6))
+
+        assertNull(undo.pending.value)
+    }
+
+    @Test
+    fun `the undo of a move waits for the player to show the move`() {
+        watched()
+        viewModel.move(3, 1)
+
+        playback.playbackState.value = playing().copy(isPlaying = true)
+
+        assertNotNull(undo.pending.value)
     }
 }

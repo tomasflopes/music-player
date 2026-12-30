@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -101,7 +102,8 @@ class PlaylistViewModel
             val removed = ready.songs.firstOrNull { it.id == song } ?: return
             val order = ready.songs.map { it.id }
             viewModelScope.launch { store.removeSong(ready.id, song) }
-            undo.offer("Removed \"${removed.title}\" from ${ready.name}") {
+            val exists = reader.observePlaylist(ready.id).map { it != null }
+            undo.offer("Removed \"${removed.title}\" from ${ready.name}", exists) {
                 store.addSongs(ready.id, listOf(song), clock.millis())
                 store.reorder(ready.id, order)
             }

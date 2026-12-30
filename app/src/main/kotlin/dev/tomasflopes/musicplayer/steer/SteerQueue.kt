@@ -22,6 +22,7 @@ import dev.tomasflopes.musicplayer.radio.ShortMessages
 import dev.tomasflopes.musicplayer.radio.StartRadio
 import dev.tomasflopes.musicplayer.refill.RefillBatch
 import dev.tomasflopes.musicplayer.refill.RefillSource
+import dev.tomasflopes.musicplayer.ui.components.sameQueue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -146,10 +147,12 @@ class SteerQueue(
         epoch: Int,
         steering: Steering,
     ) {
-        withTimeoutOrNull(config.applyTimeoutMs) {
-            playback.state.first { it.epoch != epoch && it.steering == steering }
-        } ?: return
-        undo.offer("${words(action).replaceFirstChar(Char::uppercase)} next") { playback.undoSteer() }
+        val swapped =
+            withTimeoutOrNull(config.applyTimeoutMs) {
+                playback.state.first { it.epoch != epoch && it.steering == steering }
+            } ?: return
+        val message = "${words(action).replaceFirstChar(Char::uppercase)} next"
+        undo.offer(message, playback.state.sameQueue(swapped.epoch)) { playback.undoSteer() }
     }
 
     private fun words(action: SteerAction) =

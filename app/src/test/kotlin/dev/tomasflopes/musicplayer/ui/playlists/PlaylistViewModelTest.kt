@@ -11,15 +11,19 @@ import dev.tomasflopes.musicplayer.core.model.ref
 import dev.tomasflopes.musicplayer.core.model.undo.SingleUndoSlot
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.testSong
+import dev.tomasflopes.musicplayer.ui.components.UndoViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.time.Clock
@@ -242,4 +246,19 @@ class PlaylistViewModelTest {
     private suspend fun addSecond(id: PlaylistId) {
         AddSongsToPlaylist(store, clock)(id, listOf(SongId(2)))
     }
+
+    @Test
+    fun `deleting the playlist withdraws the undo of a removal`() =
+        runTest {
+            val (viewModel, id) = opened()
+            viewModel.state.first { it is PlaylistUiState.Ready }
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+            UndoViewModel(undo)
+            viewModel.remove(SongId(3))
+            assertNotNull(undo.pending.value)
+
+            store.delete(id)
+
+            assertNull(undo.pending.value)
+        }
 }
