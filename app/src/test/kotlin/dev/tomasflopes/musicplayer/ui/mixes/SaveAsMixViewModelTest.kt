@@ -6,11 +6,13 @@ import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.ports.PlayEventSource
+import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.taste.mix.QueueMixSeeds
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
 import dev.tomasflopes.musicplayer.fakes.testSong
+import dev.tomasflopes.musicplayer.lanes.testLanes
 import dev.tomasflopes.musicplayer.playback.PlaybackState
 import dev.tomasflopes.musicplayer.playback.QueueContent
 import dev.tomasflopes.musicplayer.playback.RefillSignal
@@ -51,6 +53,7 @@ class SaveAsMixViewModelTest {
             playback,
             FakeSongReader(songs = library),
             QueueMixSeeds(emptyLog, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)),
+            testLanes(),
         )
 
     private fun playing(
@@ -126,5 +129,17 @@ class SaveAsMixViewModelTest {
 
             playing(library[0], PlaySource.QUEUE, seed = RefillSeed.Mix(1))
             assertEquals(false, viewModel().offered.first())
+        }
+
+    @Test
+    fun `a lane gives the four seeds of its queue's day, and is offered`() =
+        runTest {
+            val day = LaneDay(1, 20_000)
+            val lanes = testLanes()
+            playing(library[0], PlaySource.LANE, seed = RefillSeed.Lane(day))
+
+            assertEquals(lanes.seeds(day).map { it.id.value }, seeds())
+            assertEquals(4, seeds().size)
+            assertEquals(true, viewModel().offered.first { it })
         }
 }

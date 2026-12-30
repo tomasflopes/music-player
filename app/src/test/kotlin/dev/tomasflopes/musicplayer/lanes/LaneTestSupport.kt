@@ -30,7 +30,7 @@ internal val laneConfig =
         minSongs = 4,
     )
 
-private fun laneSpace(): SoundSpace {
+internal fun laneSpace(): SoundSpace {
     val ids = LongArray(laneSongs.size) { it + 1L }
     val values = FloatArray(ids.size * 7)
     ids.forEachIndexed { row, id -> values[row * 7] = (if (id <= 120) 0f else 1f) + id * 0.0001f }
@@ -46,9 +46,10 @@ internal class FakeLog(
 internal fun testLanes(
     log: PlayEventSource = FakeLog(),
     version: Int = 1,
-): Lanes {
-    val space = laneSpace()
-    return Lanes(
+    songs: List<Song> = laneSongs,
+    space: SoundSpace = laneSpace(),
+): Lanes =
+    Lanes(
         vectors =
             object : SoundVectorSource {
                 override suspend fun space() = space
@@ -59,10 +60,9 @@ internal fun testLanes(
 
                 override fun observe() = flowOf(version)
             },
-        songs = FakeSongReader(songs = laneSongs),
+        songs = FakeSongReader(songs = songs),
         events = log,
         config = laneConfig,
         dispatcher = Dispatchers.Unconfined,
         zone = { ZoneOffset.UTC },
     )
-}

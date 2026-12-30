@@ -3,11 +3,13 @@ package dev.tomasflopes.musicplayer.ui.mixes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.taste.mix.QueueMixSeeds
+import dev.tomasflopes.musicplayer.lanes.Lanes
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.ui.WhileSubscribed
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +28,7 @@ class SaveAsMixViewModel
         private val playback: PlaybackController,
         private val songs: SongReader,
         private val queueSeeds: QueueMixSeeds,
+        private val lanes: Lanes,
     ) : ViewModel() {
         /** False while a mix is playing: it is a mix already. */
         val offered: StateFlow<Boolean> =
@@ -37,15 +40,28 @@ class SaveAsMixViewModel
         suspend fun seeds(): List<SongId> {
             val now = playback.state.value
             val current = now.current ?: return emptyList()
+            return laneSeeds().ifEmpty { queueSeeds(current, now.played) }
+        }
+
+        /** The seeds a lane queue was built from, also after midnight and after refills; empty for any other queue. */
+        private suspend fun laneSeeds(): List<SongId> {
+            val day = (playback.steerSignal()?.seed as? RefillSeed.Lane)?.day ?: return emptyList()
+            return lanes.seeds(day).map { it.id }
+        }
+
+        private suspend fun queueSeeds(
+            current: Song,
+            played: List<Song>,
+        ): List<SongId> {
             // A song chosen from Search names its own seed; a radio starts from the seed, so it is the first song.
             val solo = (playback.steerSignal()?.seed as? RefillSeed.Song)?.let { SongId(it.id) }
             val queueSeed =
                 when {
                     solo != null && solo != current.id -> songs.songsByIds(listOf(solo)).firstOrNull()
-                    PlaySource.RADIO in playback.queueContent().sources -> now.played.firstOrNull() ?: current
+                    PlaySource.RADIO in playback.queueContent().sources -> played.firstOrNull() ?: current
                     else -> null
                 }
-            return queueSeeds(queueSeed, current, now.played).map { it.id }
+            return queueSeeds(queueSeed, current, played).map { it.id }
         }
 
         private fun playingMix(): Boolean =
