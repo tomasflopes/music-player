@@ -46,13 +46,33 @@ class ArtistNameIndex(
     internal fun keysOf(name: String): Set<String> = setOf(artistKey(name), artistKey(name.replace('$', 's'))) - ""
 }
 
+/** A bracket starts a word of its own, even when written against the word before. */
+private val WORD_BREAK = Regex("""\s+|(?=[(\[])""")
+
+/** Which words sit in a `(...)` or `[...]` opened among them; an unclosed one runs to the end. */
+private fun bracketed(words: List<String>): BooleanArray {
+    var depth = 0
+    return BooleanArray(words.size) { i ->
+        var inside = depth > 0
+        words[i].forEach { char ->
+            if (char == '(' || char == '[') {
+                depth++
+                inside = true
+            } else if ((char == ')' || char == ']') && depth > 0) {
+                depth--
+            }
+        }
+        inside
+    }
+}
+
 /**
  * Parses featured artists out of a song title, e.g. `Artist - Song feat. Ed Kendrick Lamar`.
  *
  * The marker is `feat.`, `feat`, `ft.` or `ft` as a whole word (case-insensitive). Everything after it is
  * matched against the library's main artists by [artistKey], longest run of words first, so multi-word names like
  * `Kendrick Lamar` stay together. Anything that matches no known artist is kept as raw text, searchable but
- * never promoted to a real artist entry.
+ * never promoted to a real artist entry. Words in brackets opened after the marker are always raw text.
  */
 object FeaturedArtistParser {
     private val MARKER = Regex("""(?i)\b(?:feat|ft)\.?\s+""")
@@ -64,14 +84,16 @@ object FeaturedArtistParser {
         mainArtist: String? = null,
     ): List<String> {
         val tail = MARKER.find(title)?.let { title.substring(it.range.endInclusive + 1) } ?: return emptyList()
-        val words = tail.split(" ").filter { it.isNotEmpty() }
+        val words = tail.split(WORD_BREAK).filter { it.isNotEmpty() }
+        val raw = bracketed(words)
         val keys = words.map(::artistKey)
         val named = mainArtist?.let { artists.keysOf(it) }.orEmpty().toMutableSet()
 
         val result = mutableListOf<String>()
         var i = 0
         while (i < words.size) {
-            var length = minOf(artists.maxWords, words.size - i)
+            var length = 0
+            while (length < artists.maxWords && i + length < words.size && !raw[i + length]) length++
             var match: KnownArtist? = null
             while (length > 0 && match == null) {
                 match = matchRun(words, keys, i, i + length, artists)

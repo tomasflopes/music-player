@@ -38,6 +38,22 @@ class FeaturedArtistParserTest {
         assertEquals(null, FeaturedArtistParser.markerIndex("Song feat"))
     }
 
+    @Test
+    fun words_in_brackets_after_the_marker_are_raw() {
+        assertEquals(
+            listOf("Filipe Ret", "(Prod.", "Portugal", "no", "Beat)"),
+            parse("Van Cleef ft. Filipe Ret (Prod. Portugal no Beat)", "Filipe Ret", "Beat"),
+        )
+        assertEquals(
+            listOf("Naomi Wild", "(Sad", "Version)"),
+            parse("s feat. Naomi Wild (Sad Version)", "Naomi Wild", "Sad"),
+        )
+        assertEquals(listOf("Uest)", "Remix"), parse("Song (feat. Uest) Remix"))
+        assertEquals(listOf("Uest", "Remix"), parse("Song (feat. Uest) Remix", "Uest"))
+        assertEquals(listOf("Uest", "[Prod.", "X]", "Sad"), parse("s ft Uest [Prod. X] Sad", "Uest", "X", "Sad"))
+        assertEquals(listOf("(Sad", "Beat"), parse("s ft (Sad Beat", "Sad", "Beat"))
+    }
+
     private fun index(vararg names: String) =
         ArtistNameIndex(names.mapIndexed { i, name -> KnownArtist(i + 1L, name, 1) })
 
