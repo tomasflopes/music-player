@@ -2,6 +2,7 @@ package dev.tomasflopes.musicplayer.ui.library
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -59,7 +60,13 @@ fun LibraryScreen(
         ScreenTitle("Library")
         PrimaryTabRow(selectedTabIndex = selected) {
             pages.forEachIndexed { index, page ->
-                Tab(selected = index == selected, onClick = { selected = index }, text = { Text(page.title) })
+                Tab(
+                    selected = index == selected,
+                    onClick = { selected = index },
+                    text = { Text(page.title) },
+                    selectedContentColor = MaterialTheme.colorScheme.primary,
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         stateHolder.SaveableStateProvider(selected) { pages[selected].content(actions) }
