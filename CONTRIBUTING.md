@@ -14,6 +14,8 @@ Solo project, written so a future feature is "add code in one place".
   only. Every photo request goes through the `OnlinePolicy` ("Artist photos from the internet"); sync runs only on
   "Sync now". Nothing else may use the network.
 - Versions live only in `gradle/libs.versions.toml`.
+- No comments. Say it with names and tests; put reasons in an ADR. The only exception is one line that stops a change
+  that would break something silently.
 
 ## Before you push
 
@@ -28,7 +30,8 @@ else changes. A decision behind a new extension point still gets an ADR (see `do
 ### Add a dynamic list (Top 100, Discover, Rewind)
 
 - **Interface:** `DynamicListProvider` in `:core:model` (`core/model/.../lists/`): `id`, `title`, `order`,
-  `playSource`, `songs()`.
+  `playSource`, `songs()`. Optional: `showWhenEmpty` (false hides the Home card while there are no songs), `ranked`
+  (the screen numbers the songs) and `hold()` (keeps a date-dependent list still while its screen is open).
 - **Implement** it in `:core:taste/lists/`, pure Kotlin and without annotations, taking ports in its constructor
   (see `RecentlyAddedProvider`). `playSource` is what plays started from the list are logged as.
 - **Binding line:** in `ExtensionPointsModule` (`:app`):
@@ -92,7 +95,7 @@ else changes. A decision behind a new extension point still gets an ADR (see `do
 
 - **Interface:** `ArtistImageSource` in `:core:artistimage`: `priority` (unique, lower first), `online`, and
   `find(artist)` returning `Found`, `Miss` or `SkipOnline`. Pure Kotlin, ports in the constructor. Use
-  `ArtistImagePriority` for the slots; a source that uses the network must say `online = true` and ask the
+  `ArtistImagePriority` for the slots; a source need not catch, one that throws counts as a miss; a source that uses the network must say `online = true` and ask the
   `OnlinePolicy` first.
 - **Binding line:** one `@Provides @IntoSet` in `ArtistImageModule` (`:app`).
 - **Test:** a class extending `ArtistImageSourceContract` (`core/artistimage/src/test/.../`); see `DeezerSourceTest`.

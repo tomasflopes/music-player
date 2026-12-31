@@ -30,6 +30,8 @@ Never read entire documents when targeted searches or sections suffice.
   the existing ones (10--15 lines).
 - Never edit accepted ADRs. Supersede them and update the index (exception: ADR 0175).
 - Contract-test every interface implementation.
+- No comments. Say it with names and tests; put reasons in an ADR. The only exception is one line that stops a change
+  that would break something silently.
 - `./gradlew check` runs locally on Mac. No cloud CI.
 - Stay within the brief's scope. No out-of-scope features.
 
