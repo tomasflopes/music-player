@@ -18,6 +18,10 @@ class StatsComputer(
     private val mostSkipped: MostSkipped,
     private val comebackArtist: ComebackArtist,
 ) {
+    private companion object {
+        const val NEW_ARTISTS = 3
+    }
+
     /** [nowEpochMs] inside the period compares it with the same stretch of the one before; else with all of it. */
     suspend fun compute(
         period: StatsPeriod,
@@ -41,7 +45,7 @@ class StatsComputer(
             newDiscoveries =
                 NewDiscoveries(
                     aggregates.firstPlayCount(range),
-                    aggregates.firstPlays(range, config.topSize),
+                    aggregates.firstPlayArtists(range, NEW_ARTISTS),
                 ),
             mostSkipped = mostSkipped.of(aggregates.playsInOrder(range)),
             clock = clock,

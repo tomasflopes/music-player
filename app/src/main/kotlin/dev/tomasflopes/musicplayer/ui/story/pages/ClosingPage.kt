@@ -1,7 +1,6 @@
 package dev.tomasflopes.musicplayer.ui.story.pages
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,7 +28,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
 import dev.tomasflopes.musicplayer.ui.art.rememberCoverTint
-import dev.tomasflopes.musicplayer.ui.components.AlbumArt
 import dev.tomasflopes.musicplayer.ui.components.ArtistAvatar
 import dev.tomasflopes.musicplayer.ui.components.FitText
 import dev.tomasflopes.musicplayer.ui.stats.WrappedData
@@ -48,10 +46,8 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import javax.inject.Inject
 
 private val MinComeback = 220.dp
-private val CoverSide = 60.dp
 private val Portrait = 132.dp
 private val ButtonHeight = 56.dp
-private const val COVERS = 4
 
 /** New songs and the comeback, or a goodbye; "Play your top songs" is always at the bottom. */
 class ClosingPage
@@ -176,16 +172,17 @@ private fun NewSongs(
             style = MaterialTheme.typography.titleMedium,
             color = Palette.onBone,
         )
-        Row(
-            Modifier.padding(top = Spacing.m),
-            horizontalArrangement = Arrangement.spacedBy((-10).dp),
-        ) {
-            val shape = MaterialTheme.shapes.medium
-            data.discoveries.take(COVERS).forEach {
-                AlbumArt(it, CoverSide, Modifier.border(2.dp, Palette.bone, shape), shape = shape)
-            }
+        mostByText(data.newArtists)?.let {
+            Text(it, style = MaterialTheme.typography.titleMedium, color = Palette.onBone)
         }
     }
+}
+
+internal fun mostByText(artists: List<String>): String? {
+    if (artists.isEmpty()) return null
+    val first = artists.dropLast(1)
+    val names = if (first.isEmpty()) artists.last() else first.joinToString() + " and " + artists.last()
+    return "Most of them by " + names.removeSuffix(".") + "."
 }
 
 @Composable

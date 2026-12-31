@@ -9,3 +9,4 @@ No comparison when the log starts after the first day of the period before. When
 "new songs" is left out, since nearly every song is new.
 **Alternatives.** Day grouping in SQL: SQLite does not know the zone rules. Comparing a running month with a whole one: always a fall.
 **Consequences.** December 2026 shows no comparison; January 2027 is the first with one.
+**Later.** New songs show no covers but the artists most of them are by (`firstPlayArtists`: at least two, then plays, then name), in the Stats tile and the story.

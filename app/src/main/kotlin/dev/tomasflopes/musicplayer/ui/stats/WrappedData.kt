@@ -37,7 +37,7 @@ data class WrappedData(
     val topArtists: List<RankedArtist>,
     val topAlbums: List<RankedAlbum>,
     val mostSkipped: List<RankedSong>,
-    val discoveries: List<Song>,
+    val newArtists: List<String>,
     val comeback: ComebackData?,
     /** What stands for the first top artist. */
     val artistCover: Song? = null,

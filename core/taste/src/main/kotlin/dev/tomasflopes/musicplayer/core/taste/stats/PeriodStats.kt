@@ -1,15 +1,15 @@
 package dev.tomasflopes.musicplayer.core.taste.stats
 
 import dev.tomasflopes.musicplayer.core.model.stats.AlbumPlays
+import dev.tomasflopes.musicplayer.core.model.stats.ArtistNewSongs
 import dev.tomasflopes.musicplayer.core.model.stats.ArtistPlays
-import dev.tomasflopes.musicplayer.core.model.stats.FirstPlay
 import dev.tomasflopes.musicplayer.core.model.stats.SongPlays
 import java.time.LocalDate
 
-/** Songs heard for the first time ever in the period: how many, and the earliest few. */
+/** Songs heard for the first time ever in the period: how many, and who most of them are by. */
 data class NewDiscoveries(
     val count: Int,
-    val first: List<FirstPlay>,
+    val artists: List<ArtistNewSongs>,
 )
 
 /** Everything the Wrapped cards of one period show, as ids and numbers (names and covers are the screen's job). */

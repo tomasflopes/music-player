@@ -14,6 +14,7 @@ data class ContractSong(
     val songId: Long,
     val artistId: Long,
     val albumId: Long?,
+    val artistName: String = "artist $artistId",
 )
 
 /** One named check; plain code, so JUnit 5 (`check`) and JUnit 4 (`deviceCheck`, Room) can both run it. */
@@ -67,6 +68,7 @@ object ListeningAggregatesContract {
             AggregatesCheck("listened time per bucket adds up to the listened time") { listenedBuckets(factory) },
             AggregatesCheck("an artist's songs rank as the songs do") { artistSongs(factory) },
             AggregatesCheck("first plays are checked against the whole log") { firstPlays(factory) },
+            AggregatesCheck("artists of new songs rank by songs, then plays, then name") { newArtists(factory) },
             AggregatesCheck("plays are counted per time bucket, oldest first") { buckets(factory) },
             AggregatesCheck("rows in order keep the logging order of equal times") { inOrder(factory) },
             AggregatesCheck("the earliest play is the oldest start, or none") { earliest(factory) },
@@ -254,6 +256,37 @@ object ListeningAggregatesContract {
         expect(2, runBlocking { aggregates.firstPlayCount(range) })
     }
 
+    private fun newArtists(factory: AggregatesFactory) {
+        val library =
+            listOf(
+                ContractSong(1, artistId = 1, albumId = null, artistName = "zed"),
+                ContractSong(2, artistId = 1, albumId = null, artistName = "zed"),
+                ContractSong(3, artistId = 2, albumId = null, artistName = "Bia"),
+                ContractSong(4, artistId = 2, albumId = null, artistName = "Bia"),
+                ContractSong(5, artistId = 3, albumId = null, artistName = "ana"),
+                ContractSong(6, artistId = 3, albumId = null, artistName = "ana"),
+                ContractSong(7, artistId = 4, albumId = null),
+                ContractSong(8, artistId = 4, albumId = null),
+                ContractSong(9, artistId = 4, albumId = null),
+                ContractSong(10, artistId = 5, albumId = null),
+                ContractSong(11, artistId = 5, albumId = null),
+            )
+        val plays =
+            listOf(1L, 2, 3, 4, 5, 6, 7, 8, 9, 10).map { play(it, 5_000 + it) } +
+                listOf(play(1, 6_000), play(11, 100), play(11, 6_100), play(11, 6_200))
+        val aggregates = factory.create(library, plays)
+        val range = TimeRange(4_000, 10_000)
+        val expected =
+            listOf(
+                ArtistNewSongs(ArtistId(4), 3),
+                ArtistNewSongs(ArtistId(1), 2),
+                ArtistNewSongs(ArtistId(3), 2),
+                ArtistNewSongs(ArtistId(2), 2),
+            )
+        expect(expected, runBlocking { aggregates.firstPlayArtists(range, ListeningAggregates.ALL) })
+        expect(expected.take(3), runBlocking { aggregates.firstPlayArtists(range, 3) })
+    }
+
     private fun buckets(factory: AggregatesFactory) {
         val aggregates = factory.create(songs, listOf(play(1, 5 * B + 7), play(1, 2 * B + 5), play(2, 2 * B + 10)))
         expect(
@@ -284,6 +317,7 @@ object ListeningAggregatesContract {
             expect(emptyList<AlbumPlays>(), aggregates.albumPlays(everything, ListeningAggregates.ALL))
             expect(0L, aggregates.listenedMs(everything))
             expect(0, aggregates.firstPlayCount(everything))
+            expect(emptyList<ArtistNewSongs>(), aggregates.firstPlayArtists(everything, ListeningAggregates.ALL))
             expect(emptyList<TimeBucketPlays>(), aggregates.playsPerBucket(everything))
             expect(emptyList<TimeBucketListened>(), aggregates.listenedPerBucket(everything))
             expect(emptyList<PlayEvent>(), aggregates.playsInOrder(everything))

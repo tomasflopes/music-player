@@ -29,10 +29,8 @@ class RoomListeningAggregatesTest {
         songs: List<ContractSong>,
         plays: List<PlayEvent>,
     ) = runBlocking {
-        songs.map { it.artistId }.distinct().forEach {
-            db.artistDao().insert(
-                ArtistEntity(it, "artist $it", "artist $it"),
-            )
+        songs.distinctBy { it.artistId }.forEach {
+            db.artistDao().insert(ArtistEntity(it.artistId, it.artistName, it.artistName))
         }
         songs
             .mapNotNull {

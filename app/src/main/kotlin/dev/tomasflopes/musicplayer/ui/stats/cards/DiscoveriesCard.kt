@@ -16,10 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.core.taste.stats.PeriodStats
 import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
-import dev.tomasflopes.musicplayer.ui.components.AlbumArt
 import dev.tomasflopes.musicplayer.ui.components.ArtistAvatar
 import dev.tomasflopes.musicplayer.ui.components.FitText
 import dev.tomasflopes.musicplayer.ui.stats.ComebackData
@@ -33,8 +33,6 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import javax.inject.Inject
 
 private val TileCorner = RoundedCornerShape(20.dp)
-private val TileCover = 48.dp
-private const val COVERS = 3
 
 /** "New songs" says nothing when the log itself began in the period. */
 internal fun showsNewSongs(stats: PeriodStats): Boolean = stats.newDiscoveries.count > 0 && !stats.logStartsHere
@@ -77,9 +75,6 @@ private fun NewSongs(
             .semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy((-12).dp), modifier = Modifier.padding(bottom = Spacing.s)) {
-            data.discoveries.take(COVERS).forEach { AlbumArt(it, TileCover) }
-        }
         Column {
             FitText(
                 numberText(
@@ -92,6 +87,23 @@ private fun NewSongs(
             )
             Text("new songs", style = MaterialTheme.typography.titleMedium, color = Palette.onBone)
             Text("Heard for the first time", style = MaterialTheme.typography.bodySmall, color = Palette.onBone)
+        }
+        if (data.newArtists.isNotEmpty()) MostBy(data.newArtists)
+    }
+}
+
+@Composable
+private fun MostBy(artists: List<String>) {
+    Column(Modifier.padding(top = Spacing.s)) {
+        Text("Most by", style = MaterialTheme.typography.bodySmall, color = Palette.onBone)
+        artists.forEach {
+            Text(
+                it,
+                style = MaterialTheme.typography.titleMedium,
+                color = Palette.onBone,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

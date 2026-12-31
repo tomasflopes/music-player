@@ -16,6 +16,11 @@ data class FirstPlayRow(
     @ColumnInfo(name = "first_at") val firstAt: Long,
 )
 
+data class ArtistSongsRow(
+    val id: Long,
+    val songs: Int,
+)
+
 data class BucketRow(
     @ColumnInfo(name = "bucket_start") val bucketStart: Long,
     val plays: Int,
@@ -154,6 +159,30 @@ interface ListeningStatsDao {
         from: Long,
         to: Long,
     ): Int
+
+    @Query(
+        """
+        SELECT s.artist_id AS id, COUNT(*) AS songs FROM (
+          SELECT song_id FROM play_event
+          GROUP BY song_id HAVING MIN(started_at) >= :from AND MIN(started_at) < :to
+        ) f JOIN song s ON s.id = f.song_id JOIN artist a ON a.id = s.artist_id
+        LEFT JOIN (
+          SELECT s2.artist_id AS artist_id, COUNT(*) AS plays FROM play_event p JOIN song s2 ON s2.id = p.song_id
+          WHERE p.started_at >= :from AND p.started_at < :to AND $COUNTED_PLAY
+          GROUP BY s2.artist_id
+        ) r ON r.artist_id = s.artist_id
+        GROUP BY s.artist_id HAVING COUNT(*) >= :minSongs
+        ORDER BY songs DESC, COALESCE(r.plays, 0) DESC, a.sort_name COLLATE NOCASE ASC, s.artist_id ASC LIMIT :limit
+        """,
+    )
+    suspend fun firstPlayArtists(
+        from: Long,
+        to: Long,
+        limit: Int,
+        minSongs: Int,
+        minListenedMs: Long,
+        completedFraction: Double,
+    ): List<ArtistSongsRow>
 
     @Query(
         """

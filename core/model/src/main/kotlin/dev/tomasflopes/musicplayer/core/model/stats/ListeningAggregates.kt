@@ -32,6 +32,11 @@ data class AlbumPlays(
     val plays: Int,
 )
 
+data class ArtistNewSongs(
+    val artistId: ArtistId,
+    val songs: Int,
+)
+
 /** The first play a song ever had in the whole log. */
 data class FirstPlay(
     val songId: SongId,
@@ -98,6 +103,11 @@ interface ListeningAggregates {
     /** How many songs [firstPlays] would list without a limit. */
     suspend fun firstPlayCount(range: TimeRange): Int
 
+    suspend fun firstPlayArtists(
+        range: TimeRange,
+        limit: Int,
+    ): List<ArtistNewSongs>
+
     /** Plays per [BUCKET_MS] bucket, oldest first, empty buckets left out. */
     suspend fun playsPerBucket(range: TimeRange): List<TimeBucketPlays>
 
@@ -109,6 +119,8 @@ interface ListeningAggregates {
 
     companion object {
         const val ALL: Int = Int.MAX_VALUE
+
+        const val MIN_NEW_SONGS: Int = 2
 
         /** A quarter of an hour: every UTC offset in use is a whole number of these, so local hours stay exact. */
         const val BUCKET_MS: Long = 15L * 60 * 1000

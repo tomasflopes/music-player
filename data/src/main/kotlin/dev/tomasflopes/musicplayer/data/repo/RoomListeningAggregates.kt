@@ -5,6 +5,7 @@ import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
 import dev.tomasflopes.musicplayer.core.model.stats.AlbumPlays
+import dev.tomasflopes.musicplayer.core.model.stats.ArtistNewSongs
 import dev.tomasflopes.musicplayer.core.model.stats.ArtistPlays
 import dev.tomasflopes.musicplayer.core.model.stats.CountedPlay
 import dev.tomasflopes.musicplayer.core.model.stats.FirstPlay
@@ -99,6 +100,20 @@ class RoomListeningAggregates(
 
     override suspend fun firstPlayCount(range: TimeRange): Int =
         dao.firstPlayCount(range.startEpochMs, range.endEpochMs)
+
+    override suspend fun firstPlayArtists(
+        range: TimeRange,
+        limit: Int,
+    ): List<ArtistNewSongs> =
+        dao
+            .firstPlayArtists(
+                range.startEpochMs,
+                range.endEpochMs,
+                limit,
+                ListeningAggregates.MIN_NEW_SONGS,
+                countedPlay.minListenedMs,
+                countedPlay.completedFraction,
+            ).map { ArtistNewSongs(ArtistId(it.id), it.songs) }
 
     override suspend fun playsPerBucket(range: TimeRange): List<TimeBucketPlays> =
         dao

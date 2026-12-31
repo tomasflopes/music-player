@@ -3,7 +3,6 @@ package dev.tomasflopes.musicplayer.core.taste.stats
 import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.stats.ContractSong
-import dev.tomasflopes.musicplayer.core.model.stats.FirstPlay
 import dev.tomasflopes.musicplayer.core.model.stats.InMemoryListeningAggregates
 import dev.tomasflopes.musicplayer.core.model.stats.ListeningAggregatesContract.countedPlay
 import dev.tomasflopes.musicplayer.core.taste.config.StatsConfig
@@ -115,10 +114,7 @@ class StatsComputerTest {
                 )
 
             assertEquals(1, computer.compute(october).newDiscoveries.count)
-            assertEquals(
-                listOf(FirstPlay(SongId(21), epoch("2026-11-06T10:00:00Z"))),
-                computer.compute(november).newDiscoveries.first,
-            )
+            assertEquals(1, computer.compute(november).newDiscoveries.count)
         }
 
     @Test

@@ -4,8 +4,8 @@ import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.stats.AlbumPlays
+import dev.tomasflopes.musicplayer.core.model.stats.ArtistNewSongs
 import dev.tomasflopes.musicplayer.core.model.stats.ArtistPlays
-import dev.tomasflopes.musicplayer.core.model.stats.FirstPlay
 import dev.tomasflopes.musicplayer.core.model.stats.SongPlays
 import dev.tomasflopes.musicplayer.core.taste.stats.Comeback
 import dev.tomasflopes.musicplayer.core.taste.stats.NewDiscoveries
@@ -40,7 +40,7 @@ class WrappedDataResolverTest {
         topArtists: List<ArtistPlays> = emptyList(),
         topAlbums: List<AlbumPlays> = emptyList(),
         mostSkipped: List<SongSkips> = emptyList(),
-        first: List<FirstPlay> = emptyList(),
+        newArtists: List<ArtistNewSongs> = emptyList(),
         comeback: Comeback? = null,
     ) = PeriodStats.empty(period).copy(
         totalPlays = 1,
@@ -48,7 +48,7 @@ class WrappedDataResolverTest {
         topArtists = topArtists,
         topAlbums = topAlbums,
         mostSkipped = mostSkipped,
-        newDiscoveries = NewDiscoveries(first.size, first),
+        newDiscoveries = NewDiscoveries(newArtists.size, newArtists),
         comeback = comeback,
     )
 
@@ -96,15 +96,18 @@ class WrappedDataResolverTest {
         }
 
     @Test
-    fun `skipped songs and discoveries are resolved like songs`() =
+    fun `skipped songs are resolved like songs, artists of new songs by name`() =
         runTest {
             val data =
                 resolver.resolve(
-                    stats(mostSkipped = listOf(SongSkips(SongId(1), 4)), first = listOf(FirstPlay(SongId(2), 5))),
+                    stats(
+                        mostSkipped = listOf(SongSkips(SongId(1), 4)),
+                        newArtists = listOf(ArtistNewSongs(ArtistId(11), 3), ArtistNewSongs(ArtistId(10), 2)),
+                    ),
                 )
 
             assertEquals(listOf("One" to 4), data.mostSkipped.map { it.song.title to it.count })
-            assertEquals(listOf("Two"), data.discoveries.map { it.title })
+            assertEquals(listOf("Eleven", "Ten"), data.newArtists)
         }
 
     @Test

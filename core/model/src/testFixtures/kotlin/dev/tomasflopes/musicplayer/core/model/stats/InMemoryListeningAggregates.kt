@@ -97,6 +97,27 @@ class InMemoryListeningAggregates(
 
     override suspend fun firstPlayCount(range: TimeRange): Int = firstPlaysInRange(range).size
 
+    override suspend fun firstPlayArtists(
+        range: TimeRange,
+        limit: Int,
+    ): List<ArtistNewSongs> {
+        val plays = countedIn(range).mapNotNull { bySong[it.songId.value]?.artistId }.groupingBy { it }.eachCount()
+        val names = bySong.values.associate { it.artistId to it.artistName }
+        return firstPlaysInRange(range)
+            .mapNotNull { bySong[it.songId.value]?.artistId }
+            .groupingBy { it }
+            .eachCount()
+            .filterValues { it >= ListeningAggregates.MIN_NEW_SONGS }
+            .entries
+            .sortedWith(
+                compareByDescending<Map.Entry<Long, Int>> { it.value }
+                    .thenByDescending { plays[it.key] ?: 0 }
+                    .thenBy { names.getValue(it.key).lowercase() }
+                    .thenBy { it.key },
+            ).take(limit)
+            .map { ArtistNewSongs(ArtistId(it.key), it.value) }
+    }
+
     override suspend fun playsPerBucket(range: TimeRange): List<TimeBucketPlays> =
         inRange(range)
             .groupingBy { it.startedAtEpochMs / ListeningAggregates.BUCKET_MS }
