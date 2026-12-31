@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test
 
 class SuggestionConfigTest {
     @Test
-    fun `the defaults are the owner's numbers`() {
+    fun `the defaults are the user's numbers`() {
         val config = SuggestionConfig()
 
         assertEquals(10, config.size)

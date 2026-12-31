@@ -181,7 +181,7 @@ class PlaybackEngineLibraryChangeTest {
     }
 
     @Test
-    fun `the song that takes over gets no row until the owner plays it`() {
+    fun `the song that takes over gets no row until the user plays it`() {
         val harness = pausedOn("ABC")
 
         harness.leaves("A")

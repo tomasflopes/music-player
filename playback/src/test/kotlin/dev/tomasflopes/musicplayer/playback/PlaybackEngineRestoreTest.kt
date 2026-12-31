@@ -129,7 +129,7 @@ class PlaybackEngineRestoreTest {
     }
 
     @Test
-    fun `a queue the owner already started is not replaced by the saved one`() {
+    fun `a queue the user already started is not replaced by the saved one`() {
         val harness = EngineHarness("XYZ", store = FixedQueueStore(saved()))
 
         harness.engine.restore()

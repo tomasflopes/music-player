@@ -112,7 +112,7 @@ class PlaybackEngineTransitionTest {
     }
 
     @Test
-    fun `a seek by the owner makes the end of the song a hard cut in the DJ style too`() {
+    fun `a seek by the user makes the end of the song a hard cut in the DJ style too`() {
         val h = playing()
 
         h.engine.exposed.seekTo(30_000L)

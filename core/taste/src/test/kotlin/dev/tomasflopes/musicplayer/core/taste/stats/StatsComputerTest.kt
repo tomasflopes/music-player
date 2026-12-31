@@ -48,7 +48,7 @@ class StatsComputerTest {
         }
 
     @Test
-    fun `the month is the owner's local month`() =
+    fun `the month is the user's local month`() =
         runTest {
             val rows = arrayOf(row(20, epoch("2026-10-31T23:59:00Z")))
 

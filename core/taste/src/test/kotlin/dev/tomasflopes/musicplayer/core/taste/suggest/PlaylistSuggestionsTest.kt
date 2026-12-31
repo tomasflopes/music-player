@@ -104,7 +104,7 @@ class PlaylistSuggestionsTest {
         }
 
     @Test
-    fun `a song the owner loves comes first among equally related songs`() =
+    fun `a song the user loves comes first among equally related songs`() =
         runTest {
             val library = (1L..4L).map { suggestSong(it, artist = 10) }
             val playlists = InMemoryPlaylists(library)

@@ -113,7 +113,7 @@ class PlaybackEngineCrossfadeTest {
     }
 
     @Test
-    fun `a seek by the owner makes the end of the song a hard cut and asks for a new plan`() {
+    fun `a seek by the user makes the end of the song a hard cut and asks for a new plan`() {
         val h = playing()
         val before = fake.invalidations
 

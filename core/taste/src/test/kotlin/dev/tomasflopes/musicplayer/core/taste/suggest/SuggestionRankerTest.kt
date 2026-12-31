@@ -62,7 +62,7 @@ class SuggestionRankerTest {
     }
 
     @Test
-    fun `a related song that the owner keeps skipping can drop out`() {
+    fun `a related song that the user keeps skipping can drop out`() {
         val skipped = suggestSong(2, artist = 11, album = 5)
         val context =
             contextOf(
