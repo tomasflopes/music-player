@@ -1,6 +1,8 @@
 package dev.tomasflopes.musicplayer.playback.crossfade
 
 import android.net.Uri
+import android.os.SystemClock
+import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -17,6 +19,7 @@ import dev.tomasflopes.musicplayer.core.model.crossfade.Transition
 import dev.tomasflopes.musicplayer.core.model.crossfade.TransitionCause
 import dev.tomasflopes.musicplayer.core.model.crossfade.TransitionStyle
 import dev.tomasflopes.musicplayer.core.model.transition.BeatMatchTechnique
+import dev.tomasflopes.musicplayer.core.model.transition.BeatPhase
 import dev.tomasflopes.musicplayer.core.model.transition.CrossfadeTechnique
 import dev.tomasflopes.musicplayer.core.model.transition.TransitionConfig
 import dev.tomasflopes.musicplayer.core.model.transition.TransitionPlan
@@ -34,6 +37,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
 class TransitionDeviceCheckTest {
@@ -116,8 +120,13 @@ class TransitionDeviceCheckTest {
             engine.attach(host)
             engine.invalidate()
         }
+        waitFor { host.retiring != null }
+        Thread.sleep(config.startLagLearnMs)
+        val beatError = beatErrorMs(plan, checkNotNull(host.retiring), host.active)
+        Log.i(TAG, "beat-phase error $beatError ms")
         waitFor { host.finished == 1 }
 
+        assertTrue("beat-phase error $beatError ms", abs(beatError) <= MAX_BEAT_ERROR_MS)
         assertEquals("the plan stretches 92 BPM to 90", 90.0 / 92.0, plan.ratio, 1e-9)
         assertEquals("incoming runs at the planned speed", plan.incomingSpeed, host.incomingSpeedAtStart, 0f)
         onMain {
@@ -127,6 +136,42 @@ class TransitionDeviceCheckTest {
         }
         waitFor { onMain { host.active.playbackParameters.speed } == 1f }
         onMain { assertEquals("incoming ends at speed 1.0", 1f, host.active.playbackParameters.speed, 0f) }
+    }
+
+    private class Jump(
+        val positionMs: Long,
+        val atMs: Long,
+    )
+
+    private fun beatErrorMs(
+        plan: TransitionPlan.Overlap,
+        outgoing: ExoPlayer,
+        incoming: ExoPlayer,
+    ): Double {
+        val players = listOf(outgoing, incoming)
+        val before = onMain { players.map { it.currentPosition } }
+        val jumps = arrayOfNulls<Jump>(players.size)
+        waitFor(JUMP_SAMPLE_MS) {
+            onMain {
+                players.forEachIndexed { i, player ->
+                    val position = player.currentPosition
+                    if (jumps[i] == null && position != before[i]) {
+                        jumps[i] = Jump(position, SystemClock.elapsedRealtime())
+                    }
+                }
+                jumps.none { it == null }
+            }
+        }
+        val speed = onMain { incoming.playbackParameters.speed }.toDouble()
+        val (left, entered) = jumps.map { checkNotNull(it) }
+        val at = maxOf(left.atMs, entered.atMs)
+        return BeatPhase.errorMs(
+            checkNotNull(plan.outgoingGrid),
+            (left.positionMs + at - left.atMs).toDouble(),
+            checkNotNull(plan.incomingGrid),
+            entered.positionMs + (at - entered.atMs) * speed,
+            speed,
+        )
     }
 
     private fun plan(
@@ -177,11 +222,14 @@ class TransitionDeviceCheckTest {
                 .use { input -> file.outputStream().use { input.copyTo(it) } }
         }
 
-    private fun waitFor(condition: () -> Boolean) {
+    private fun waitFor(
+        sampleMs: Long = SAMPLE_MS,
+        condition: () -> Boolean,
+    ) {
         val deadline = System.currentTimeMillis() + TIMEOUT_MS
         while (!condition()) {
             assertTrue("timed out waiting", System.currentTimeMillis() < deadline)
-            Thread.sleep(SAMPLE_MS)
+            Thread.sleep(sampleMs)
         }
     }
 
@@ -197,6 +245,9 @@ class TransitionDeviceCheckTest {
         const val LEAD_MS = 4_000L
         const val FALLBACK_MS = 4_000L
         const val SAMPLE_MS = 100L
+        const val JUMP_SAMPLE_MS = 2L
+        const val MAX_BEAT_ERROR_MS = 80.0
+        const val TAG = "BeatCheck"
         const val TIMEOUT_MS = 60_000L
     }
 }
