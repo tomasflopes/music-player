@@ -1,6 +1,5 @@
 package dev.tomasflopes.musicplayer.core.taste.mix
 
-import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.EndedBy
@@ -8,6 +7,7 @@ import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.log.StartedBy
 import dev.tomasflopes.musicplayer.core.model.ports.PlayEventSource
+import dev.tomasflopes.musicplayer.core.model.testSong
 import dev.tomasflopes.musicplayer.core.taste.config.MixSeedConfig
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -34,24 +34,9 @@ class QueueMixSeedsTest {
     private fun song(
         id: Long,
         title: String = "Song $id",
-    ) = Song(
-        id = SongId(id),
-        title = title,
-        artistId = ArtistId(1),
-        artistName = "Artist",
-        albumId = null,
-        albumTitle = null,
-        albumArtist = null,
-        trackNumber = null,
-        discNumber = null,
+    ) = testSong(id, title).copy(
         durationMs = 200_000,
-        volumeName = "external_primary",
-        path = "Music/$id.mp3",
-        fileName = "$id.mp3",
-        folderPath = "Music",
-        dateAddedEpochSec = 0,
         contentUri = "content://$id",
-        hasCover = false,
     )
 
     private fun played(

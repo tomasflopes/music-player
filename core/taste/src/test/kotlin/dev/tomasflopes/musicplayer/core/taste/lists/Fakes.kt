@@ -11,6 +11,7 @@ import dev.tomasflopes.musicplayer.core.model.ports.MusicRoot
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.ref
+import dev.tomasflopes.musicplayer.core.model.testSong
 import dev.tomasflopes.musicplayer.core.taste.score.ArtistScore
 import dev.tomasflopes.musicplayer.core.taste.score.ScoreBoard
 import dev.tomasflopes.musicplayer.core.taste.score.SongScore
@@ -22,24 +23,8 @@ import kotlinx.coroutines.flow.map
 internal fun song(
     id: Long,
     addedEpochSec: Long,
-) = Song(
-    id = SongId(id),
-    title = "Song $id",
-    artistId = ArtistId(1),
-    artistName = "Artist",
-    albumId = null,
-    albumTitle = null,
-    albumArtist = null,
-    trackNumber = null,
-    discNumber = null,
-    durationMs = 1_000,
-    volumeName = "external_primary",
-    path = "Music/$id.mp3",
-    fileName = "$id.mp3",
-    folderPath = "Music",
+) = testSong(id).copy(
     dateAddedEpochSec = addedEpochSec,
-    contentUri = "content://media/external/audio/media/$id",
-    hasCover = false,
 )
 
 internal class FakeSongReader(

@@ -1,7 +1,5 @@
 package dev.tomasflopes.musicplayer.core.taste.lanes
 
-import dev.tomasflopes.musicplayer.core.model.ArtistId
-import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.EndedBy
 import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
@@ -9,6 +7,7 @@ import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.log.StartedBy
 import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
+import dev.tomasflopes.musicplayer.core.model.testSong
 import dev.tomasflopes.musicplayer.core.taste.config.Lane
 import dev.tomasflopes.musicplayer.core.taste.config.LaneConfig
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -25,24 +24,9 @@ private fun song(
     id: Long,
     title: String = "Song $id",
     durationMs: Long = DURATION,
-) = Song(
-    id = SongId(id),
-    title = title,
-    artistId = ArtistId(id),
-    artistName = "Artist",
-    albumId = null,
-    albumTitle = null,
-    albumArtist = null,
-    trackNumber = null,
-    discNumber = null,
+) = testSong(id, title, artistId = id).copy(
     durationMs = durationMs,
-    volumeName = "external_primary",
-    path = "Music/$id.mp3",
-    fileName = "$id.mp3",
-    folderPath = "Music",
-    dateAddedEpochSec = 0,
     contentUri = "content://$id",
-    hasCover = false,
 )
 
 private val CONFIG =

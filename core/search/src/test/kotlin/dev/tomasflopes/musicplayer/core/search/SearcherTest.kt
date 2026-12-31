@@ -4,9 +4,8 @@ import dev.tomasflopes.musicplayer.core.model.Album
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.Artist
 import dev.tomasflopes.musicplayer.core.model.ArtistId
-import dev.tomasflopes.musicplayer.core.model.Song
-import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.SearchItemType
+import dev.tomasflopes.musicplayer.core.model.testSong
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -32,24 +31,15 @@ private fun song(
     artist: Artist,
     album: Album? = null,
     folder: String = "Music/Test",
-) = Song(
-    id = SongId(id),
-    title = title,
-    artistId = artist.id,
-    artistName = artist.name,
+) = testSong(id, title, artist.id.value, artist.name).copy(
     albumId = album?.id,
     albumTitle = album?.title,
     albumArtist = album?.albumArtist,
-    trackNumber = null,
-    discNumber = null,
     durationMs = 0,
-    volumeName = "external_primary",
     path = "$folder/$title.mp3",
     fileName = "$title.mp3",
     folderPath = folder,
-    dateAddedEpochSec = 0,
     contentUri = "content://media/external_primary/audio/media/$id",
-    hasCover = false,
 )
 
 class SearcherTest {

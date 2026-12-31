@@ -8,29 +8,15 @@ import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.ports.SongArtistSource
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
+import dev.tomasflopes.musicplayer.core.model.testSong
 
 internal fun suggestSong(
     id: Long,
     artist: Long = id,
     album: Long? = null,
-) = Song(
-    id = SongId(id),
-    title = "Song $id",
-    artistId = ArtistId(artist),
-    artistName = "Artist $artist",
+) = testSong(id, artistId = artist, artistName = "Artist $artist").copy(
     albumId = album?.let(::AlbumId),
     albumTitle = album?.let { "Album $it" },
-    albumArtist = null,
-    trackNumber = null,
-    discNumber = null,
-    durationMs = 1_000,
-    volumeName = "external_primary",
-    path = "Music/$id.mp3",
-    fileName = "$id.mp3",
-    folderPath = "Music",
-    dateAddedEpochSec = 0,
-    contentUri = "content://media/external/audio/media/$id",
-    hasCover = false,
 )
 
 internal class FakeSongArtists(

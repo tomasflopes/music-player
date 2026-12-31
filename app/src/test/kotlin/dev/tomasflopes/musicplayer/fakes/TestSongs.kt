@@ -4,8 +4,8 @@ import dev.tomasflopes.musicplayer.core.model.Album
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.Artist
 import dev.tomasflopes.musicplayer.core.model.ArtistId
-import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
+import dev.tomasflopes.musicplayer.core.model.testSong as baseSong
 
 fun testSong(
     id: Long,
@@ -18,23 +18,15 @@ fun testSong(
     dateAddedEpochSec: Long = 0,
     trackNumber: Int? = null,
     discNumber: Int? = null,
-) = Song(
-    id = SongId(id),
-    title = title,
-    artistId = ArtistId(artistId),
-    artistName = artistName,
+) = baseSong(id, title, artistId, artistName).copy(
     albumId = albumId?.let(::AlbumId),
     albumTitle = albumTitle,
     albumArtist = "Artist",
     trackNumber = trackNumber,
     discNumber = discNumber,
-    durationMs = 1_000,
-    volumeName = "external_primary",
     path = "Music/Song $id.mp3",
     fileName = "Song $id.mp3",
-    folderPath = "Music",
     dateAddedEpochSec = dateAddedEpochSec,
-    contentUri = "content://media/external/audio/media/$id",
     hasCover = hasCover,
 )
 

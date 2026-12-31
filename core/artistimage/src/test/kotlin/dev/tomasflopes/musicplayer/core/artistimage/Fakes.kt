@@ -2,8 +2,7 @@ package dev.tomasflopes.musicplayer.core.artistimage
 
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.ArtistId
-import dev.tomasflopes.musicplayer.core.model.Song
-import dev.tomasflopes.musicplayer.core.model.SongId
+import dev.tomasflopes.musicplayer.core.model.testSong
 import kotlinx.coroutines.flow.MutableStateFlow
 
 fun artist(
@@ -12,22 +11,10 @@ fun artist(
 ) = ArtistRef(ArtistId(id), name)
 
 fun coverSong(id: Long) =
-    Song(
-        id = SongId(id),
-        title = "Song $id",
-        artistId = ArtistId(1),
-        artistName = "Rui Veloso",
+    testSong(id, artistName = "Rui Veloso").copy(
         albumId = AlbumId(id),
         albumTitle = "Album $id",
         albumArtist = "Rui Veloso",
-        trackNumber = null,
-        discNumber = null,
-        durationMs = 1000,
-        volumeName = "external_primary",
-        path = "Music/$id.mp3",
-        fileName = "$id.mp3",
-        folderPath = "Music",
-        dateAddedEpochSec = 0,
         contentUri = "content://media/external_primary/audio/media/$id",
         hasCover = true,
     )

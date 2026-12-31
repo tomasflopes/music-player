@@ -7,6 +7,7 @@ import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.SongRef
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
+import dev.tomasflopes.musicplayer.core.model.testSong
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -62,24 +63,8 @@ private class MappingReader(
 }
 
 private fun song(id: Long) =
-    Song(
-        id = SongId(id),
+    testSong(id, title = "$id", artistName = "a").copy(
         contentUri = "content://$id",
-        volumeName = "external_primary",
-        path = "Music/$id.mp3",
-        fileName = "$id.mp3",
-        folderPath = "Music",
-        title = "$id",
-        artistId = ArtistId(1),
-        artistName = "a",
-        albumId = null,
-        albumTitle = null,
-        albumArtist = null,
-        trackNumber = null,
-        discNumber = null,
-        durationMs = 1_000,
-        hasCover = false,
-        dateAddedEpochSec = 0,
     )
 
 private fun List<Song>.ids() = map { it.id.value }

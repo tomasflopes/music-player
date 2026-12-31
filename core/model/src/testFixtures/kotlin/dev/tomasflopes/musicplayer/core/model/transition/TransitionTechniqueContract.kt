@@ -1,14 +1,12 @@
 package dev.tomasflopes.musicplayer.core.model.transition
 
 import dev.tomasflopes.musicplayer.core.model.AlbumId
-import dev.tomasflopes.musicplayer.core.model.ArtistId
-import dev.tomasflopes.musicplayer.core.model.Song
-import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.crossfade.CrossfadeDecision
 import dev.tomasflopes.musicplayer.core.model.crossfade.CrossfadeSettings
 import dev.tomasflopes.musicplayer.core.model.crossfade.Transition
 import dev.tomasflopes.musicplayer.core.model.crossfade.TransitionCause
 import dev.tomasflopes.musicplayer.core.model.crossfade.TransitionStyle
+import dev.tomasflopes.musicplayer.core.model.testSong
 
 class TechniqueCheck(
     val name: String,
@@ -67,24 +65,13 @@ fun talkOutroProfile(
 fun transitionSong(
     id: Long,
     durationMs: Long = 180_000,
-) = Song(
-    id = SongId(id),
-    title = "Song $id",
-    artistId = ArtistId(id),
-    artistName = "Artist $id",
+) = testSong(id, artistId = id, artistName = "Artist $id").copy(
     albumId = AlbumId(id),
     albumTitle = "Album $id",
     albumArtist = "Artist $id",
     trackNumber = 1,
     discNumber = 1,
     durationMs = durationMs,
-    volumeName = "external_primary",
-    path = "Music/$id.mp3",
-    fileName = "$id.mp3",
-    folderPath = "Music",
-    dateAddedEpochSec = 0,
-    contentUri = "content://media/external/audio/media/$id",
-    hasCover = false,
 )
 
 fun transitionRequest(
