@@ -5,11 +5,12 @@ import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeed
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
-import dev.tomasflopes.musicplayer.core.taste.LoudnessBand
 import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
 import dev.tomasflopes.musicplayer.core.taste.config.SmartShuffleConfig
 import dev.tomasflopes.musicplayer.core.taste.lists.Candidate
 import dev.tomasflopes.musicplayer.core.taste.lists.RadioBatchBuilder
+import dev.tomasflopes.musicplayer.core.taste.lists.candidatesOf
+import dev.tomasflopes.musicplayer.core.taste.lists.outsideBand
 import dev.tomasflopes.musicplayer.core.taste.shuffle.BatchOrdering
 import kotlin.random.Random
 
@@ -56,19 +57,13 @@ class MixEngine(
         level: Double? = null,
     ): List<Song> {
         val (ranking, targets) = rankingFor(seeds, library, space, learning.liked) ?: return emptyList()
-        val candidates =
-            library.mapNotNull { song ->
-                val row = space.indexOf(song.id.value)
-                if (row < 0 || song.id in learning.banned) null else Candidate(song, row)
-            }
+        val candidates = candidatesOf(library, space) { it.id !in learning.banned }
         val first = if (opening) MixOpening.of(seeds, candidates, space, config.openingPerArtist) else emptyList()
         val keyOf = { candidate: Candidate ->
             val repeat = if (candidate.song.id in learning.playedInMix) config.mixRepeatPenalty else 0.0
             ranking.keyOf(candidate.row) + repeat
         }
         val builder = RadioBatchBuilder(config.builderConfig(config.explorationShareFor(learning.informativeRows)))
-        val steered = level?.let(::listOf) ?: targets
-        val band = LoudnessBand(space, steered, config.loudnessTolerance)
         val batch =
             builder.build(
                 first,
@@ -78,7 +73,7 @@ class MixEngine(
                 random,
                 exclude,
                 precedingArtists,
-                isOutside = { !band.contains(it.row) },
+                isOutside = outsideBand(space, level, targets, config.loudnessTolerance),
             )
         return if (config.shuffleBatch) ordering.order(batch, precedingArtists, random) else batch
     }

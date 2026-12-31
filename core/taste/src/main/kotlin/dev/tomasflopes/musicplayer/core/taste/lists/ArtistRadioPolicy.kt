@@ -4,7 +4,6 @@ import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
-import dev.tomasflopes.musicplayer.core.taste.LoudnessBand
 import dev.tomasflopes.musicplayer.core.taste.config.RadioConfig
 import dev.tomasflopes.musicplayer.core.taste.config.SmartShuffleConfig
 import dev.tomasflopes.musicplayer.core.taste.meanLevel
@@ -24,19 +23,14 @@ class ArtistRadioPolicy(
         recentlyPlayed: Set<SongId>,
         random: Random,
     ): List<Song> {
-        val candidates =
-            library.mapNotNull { song ->
-                val row = space.indexOf(song.id.value)
-                if (row < 0) null else Candidate(song, row)
-            }
+        val candidates = candidatesOf(library, space)
         val own = candidates.filter { it.song.artistId == artistId }
         if (own.isEmpty()) return emptyList()
         val centre = space.centroid(own.map { it.row })
         val distanceOf = { candidate: Candidate -> space.distanceTo(candidate.row, centre) }
         val opening = own.openingSongs(distanceOf)
         val target = space.meanLevel(own.map { it.row })
-        val band = LoudnessBand(space, listOfNotNull(target), config.loudnessTolerance)
-        val outside = { candidate: Candidate -> !band.contains(candidate.row) }
+        val outside = outsideBand(space, null, listOfNotNull(target), config.loudnessTolerance)
         val batch = builder.build(opening, candidates, distanceOf, recentlyPlayed, random, isOutside = outside)
         return if (config.shuffleBatch) ordering.order(batch, emptyList(), random) else batch
     }
