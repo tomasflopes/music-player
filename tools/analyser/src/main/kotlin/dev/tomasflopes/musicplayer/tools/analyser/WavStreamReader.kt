@@ -6,10 +6,7 @@ import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * Reads the 32-bit float WAV that ffmpeg writes to a pipe as a stream: the header first, then the data in chunks, so
- * the song never sits in memory. Like [WavReader], the data chunk is taken to run to the end of the stream.
- */
+// ffmpeg cannot fill the sizes on a pipe: take the data chunk to the end of the stream.
 internal object WavStreamReader {
     private const val RIFF_HEADER_BYTES = 12
     private const val CHUNK_HEADER_BYTES = 8
@@ -54,13 +51,11 @@ internal object WavStreamReader {
                 buffer.asFloatBuffer().get(samples, 0, count)
                 sink.accept(samples, count)
             }
-            // A short read is the end of the stream.
             more = read == bytes.size
         }
         if (!began) fail("ffmpeg decoded no audio")
     }
 
-    /** Reads chunks up to the data chunk; returns the format from `fmt `. Leaves the stream at the first sample. */
     private fun readHeader(input: InputStream): Format {
         var format: Format? = null
         while (true) {

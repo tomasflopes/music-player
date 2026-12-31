@@ -11,7 +11,6 @@ indent_size = 4
 [*.{kt,kts}]
 ktlint_code_style = ktlint_official
 max_line_length = 120
-# Compose functions are PascalCase
 ktlint_function_naming_ignore_when_annotated_with = Composable
 
 [*.{yml,yaml,toml,json,md}]

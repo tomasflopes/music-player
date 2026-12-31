@@ -3,7 +3,6 @@ package dev.tomasflopes.musicplayer.tools.analyser
 import java.nio.file.Path
 import java.nio.file.Paths
 
-/** `analyser publish --root <music folder> --out <publish folder> [--threads N] [--allow-shrink]` (ADR 0119). */
 data class PublishOptions(
     val root: Path,
     val out: Path,

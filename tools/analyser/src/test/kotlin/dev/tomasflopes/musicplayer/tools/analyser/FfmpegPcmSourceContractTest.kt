@@ -6,7 +6,6 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 import java.nio.file.Paths
 
-/** The `PcmSource` contract against ffmpeg, in `check` (ADR 0053). The MediaCodec twin runs in `deviceCheck`. */
 class FfmpegPcmSourceContractTest {
     private class ResourceFixtures : ContractFixtures {
         override fun location(name: String): String {

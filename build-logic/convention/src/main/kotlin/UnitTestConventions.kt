@@ -3,7 +3,6 @@ import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.withType
 
-/** JUnit Platform and the same test libraries in every module, so a test looks the same wherever it lives. */
 internal fun Project.configureUnitTests() {
     tasks.withType<Test>().configureEach { useJUnitPlatform() }
 

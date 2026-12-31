@@ -14,10 +14,6 @@ import java.nio.file.Path
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 
-/**
- * `analyser bench`: the timing spike on the Mac (ADR 0054). Times the same fixed-seed sample as the phone screen,
- * once on one thread and once on every core, and counts the sample rates over a larger sample.
- */
 class BenchCommand(
     private val source: PcmSource,
     private val out: PrintStream,
@@ -73,7 +69,6 @@ class BenchCommand(
             null
         }
 
-    /** The first songs pay for JIT and the page cache; they are not counted. */
     private fun warmUp(sample: List<String>) {
         val runner = BenchRunner(source)
         sample.take(WARM_UP_SONGS).forEach { measure(runner, it) }

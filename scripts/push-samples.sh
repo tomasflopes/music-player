@@ -11,7 +11,6 @@ SAMPLES=core/tags/build/samples
 
 ./gradlew :core:tags:generateSamples --console=plain
 
-# Each top-level folder (Music, Recordings) is merged into the device's shared storage.
 for folder in "$SAMPLES"/*; do
   "$ADB" push "$folder" /sdcard/
 done

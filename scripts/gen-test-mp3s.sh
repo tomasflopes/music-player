@@ -13,7 +13,6 @@ rm -f "$OUT"/*.mp3 "$OUT/reference.tsv"
 SECONDS_LONG=10
 : > "$TMP/index.tsv"
 
-# make <name> <rate> <channels> <lavfi source> <encoder args...>
 make() {
   name="$1"; rate="$2"; channels="$3"; src="$4"; shift 4
   ffmpeg -v error -y -f lavfi -i "$src" -c:a pcm_s16le "$TMP/$name.wav"

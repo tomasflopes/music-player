@@ -16,7 +16,7 @@ done
 SERIAL=$PHONE_SERIAL
 HOST=$BACKUP_HOST
 PKG=dev.tomasflopes.musicplayer
-DIR=$BACKUP_DIR # relative to the home folder on the server
+DIR=$BACKUP_DIR
 NAME=phone-$(date +%Y-%m-%d_%H%M%S).tar
 cd "$(dirname "$0")/.."
 export PATH="$PATH:$HOME/Library/Android/sdk/platform-tools"
@@ -83,7 +83,6 @@ part = os.path.join(folder, name + ".part")
 
 
 def read(path):
-    """Opens the database in a backup (with its -wal file) from a temporary copy."""
     with tempfile.TemporaryDirectory() as tmp, tarfile.open(path) as tar:
         for member in ("music.db", "music.db-wal"):
             try:

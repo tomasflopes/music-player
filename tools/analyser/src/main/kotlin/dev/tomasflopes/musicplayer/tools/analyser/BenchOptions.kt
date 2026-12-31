@@ -4,13 +4,11 @@ import dev.tomasflopes.musicplayer.core.analysis.BenchSample
 import java.nio.file.Path
 import java.nio.file.Paths
 
-/** The command line was wrong; [message] is what to tell the owner. */
 class UsageException(
     message: String,
     cause: Throwable? = null,
 ) : Exception(message, cause)
 
-/** `analyser bench --root <music folder> [--sample 60] [--survey 500] [--seed N] [--threads N]`. */
 data class BenchOptions(
     val root: Path,
     val sample: Int = DEFAULT_SAMPLE,

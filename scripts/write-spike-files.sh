@@ -37,7 +37,6 @@ def tag(source, relative, *extra):
     ffmpeg("-i", source, "-c", "copy", "-id3v2_version", "3", "-metadata", "artist=zz Sync Spike",
            "-metadata", "album=zz Sync Spike", "-metadata", "title=" + title, *extra, "-f", "mp3", target)
 
-# 320 kbit/s is 40 kB a second: 135 s is about 5.4 MB.
 big, small = audio("bulk.mp3", 135), audio("small.mp3", 5)
 for i in range(1, 101):
     tag(big, f"bulk/{i:03}.mp3")
@@ -77,8 +76,7 @@ clean() { adb_ shell "rm -rf $PHONE"; }
 push() {
   [ -d "$OUT/zz-sync-spike" ] || make_files
   clean
-  # One push of the folder, so no name passes through a remote shell unquoted. adb stops at the first name the
-  # device refuses ("?" on shared storage), so then everything goes again without it.
+  # Push the folder as a whole: names must not pass through the device's shell unquoted.
   if ! adb_ push "$OUT/zz-sync-spike" /sdcard/Music/; then
     echo "The device refused a name: pushing again without 04 (\"?\")"
     rm -rf "$OUT/retry" && mkdir -p "$OUT/retry" && cp -R "$OUT/zz-sync-spike" "$OUT/retry/"
@@ -88,7 +86,6 @@ push() {
   fi
 }
 
-# Path, size and SHA-256 of every file, as adb sees them.
 verify() {
   adb_ shell "[ -d $PHONE ] && cd $PHONE && find . -type f -exec sh -c 'for f; do printf \"%s\t%s\t%s\n\" \"\$f\" \"\$(stat -c %s \"\$f\")\" \"\$(sha256sum < \"\$f\" | cut -c1-64)\"; done' sh {} + | sort || echo 'no $PHONE'"
 }

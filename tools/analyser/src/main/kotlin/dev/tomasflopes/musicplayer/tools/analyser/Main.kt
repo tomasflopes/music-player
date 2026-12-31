@@ -5,10 +5,6 @@ import kotlin.system.exitProcess
 
 private const val COMMANDS = "commands: bench, analyse, publish, similar"
 
-/**
- * The Mac analyser (ADR 0003, 0053, 0065, 0073): `bench` times the decoders, `analyse` profiles the library,
- * `publish` prepares it for other devices (ADR 0119), `similar` lists the songs closest to a seed.
- */
 fun main(args: Array<String>) {
     exitProcess(execute(args.toList()))
 }

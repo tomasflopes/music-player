@@ -18,7 +18,6 @@ private const val PROGRESS_EVERY = 100
 private const val SECONDS_PER_MINUTE = 60L
 private const val NANOS_PER_SECOND = 1_000_000_000L
 
-/** One song as found on disk. Equal snapshots mean the file did not change in between. */
 data class Snapshot(
     val key: String,
     val file: Path,
@@ -26,7 +25,6 @@ data class Snapshot(
     val modifiedMs: Long,
 ) {
     companion object {
-        /** Null when the file vanished or cannot be read, which leaves it for the next run. */
         fun of(
             key: String,
             file: Path,
@@ -39,19 +37,16 @@ data class Snapshot(
     }
 }
 
-/** Songs with no profile: [failures] as lines, [changed] as paths that changed or vanished while being read. */
 data class AnalysisOutcome(
     val failures: List<String>,
     val changed: Set<String>,
 )
 
-/** The decode, profile and append loop `analyse` and `publish` share (ADR 0065). A decode failure is a line. */
 class SongAnalyser(
     private val source: PcmSource,
     private val profiler: SoundProfiler,
     private val out: PrintStream,
 ) {
-    /** Analyses [todo] (relative path to file) on [threads] threads into [file]. */
     fun analyse(
         todo: List<Pair<String, Path>>,
         file: ProfileFile,
@@ -78,10 +73,6 @@ class SongAnalyser(
         return AnalysisOutcome(failures.toList(), changed.toSet())
     }
 
-    /**
-     * Returns the failure line, or null. A file that is not the same before and after decoding (still being copied,
-     * or gone) goes to [changed] with no profile, so a later run takes it.
-     */
     private fun analyseOne(
         key: String,
         path: Path,

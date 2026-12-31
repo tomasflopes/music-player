@@ -3,7 +3,6 @@ package dev.tomasflopes.musicplayer.tools.analyser
 import java.nio.file.Path
 import java.nio.file.Paths
 
-/** `analyser analyse --root <music folder> --out <profiles.jsonl> [--threads N]` (ADR 0065). */
 data class AnalyseOptions(
     val root: Path,
     val out: Path,

@@ -21,7 +21,6 @@ class SimilarCommandTest {
     @TempDir
     lateinit var dir: Path
 
-    /** A song that differs from the others only in its spectral centroid. */
     private fun song(
         path: String,
         centroid: Float,
@@ -109,8 +108,6 @@ class SimilarCommandTest {
 
     @Test
     fun `an isolated seed gets 3 of its 10 slots from its own and featured artists, read from the file names`() {
-        // Centroids stand for positions on a line: the seed is alone at the low end, a dense group of 20 songs is
-        // the nearest sound, and the seed's artist is farther on (a guest song featuring it, then its own songs).
         val group = (0 until 20).map { song("HH/C/Other - c${it + 1}.mp3", 10f + it * 0.1f) }
         val own =
             listOf(

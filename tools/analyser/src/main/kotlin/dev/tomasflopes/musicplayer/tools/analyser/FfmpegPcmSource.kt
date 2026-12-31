@@ -12,10 +12,6 @@ import java.nio.file.Path
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
-/**
- * Decodes through a separate `ffmpeg` process (ADR 0053): 32-bit float WAV on a pipe, at the file's own rate and
- * channel count. Seeking uses `-ss` before the input, which ffmpeg makes sample-accurate for MP3.
- */
 class FfmpegPcmSource(
     private val ffmpeg: String = "ffmpeg",
     private val ffprobe: String = "ffprobe",
@@ -71,20 +67,19 @@ class FfmpegPcmSource(
         return WavReader.read(run(command), startMs)
     }
 
-    /** Runs [command] and returns its stdout; stderr goes to a temp file so a full pipe cannot stall the process. */
     private fun run(command: List<String>): ByteArray {
         var output = ByteArray(0)
         runStreaming(command) { output = it.readAllBytes() }
         return output
     }
 
-    /** Runs [command] and lets [consume] read its stdout as it comes. A failing exit is reported after [consume]. */
     private fun runStreaming(
         command: List<String>,
         consume: (InputStream) -> Unit,
     ) {
         val errors = Files.createTempFile("analyser-ffmpeg", ".err")
         try {
+            // stderr goes to a temp file: a full pipe would stall the process.
             val process = ProcessBuilder(command).redirectError(errors.toFile()).start()
             var finished = false
             try {
@@ -101,7 +96,6 @@ class FfmpegPcmSource(
         }
     }
 
-    /** What went wrong while reading, or null. If ffmpeg failed, its message says why; the reader saw a bare pipe. */
     private fun readFault(
         command: List<String>,
         process: Process,

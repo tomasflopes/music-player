@@ -9,7 +9,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class WavReaderTest {
-    /** The header ffmpeg writes to a pipe: sizes are 0xFFFFFFFF, and a LIST chunk may sit before the data. */
     private fun wav(
         channels: Int,
         rate: Int,

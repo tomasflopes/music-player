@@ -2,13 +2,10 @@ package dev.tomasflopes.musicplayer.tools.analyser
 
 import java.io.IOException
 
-/** Says whether the decoder tools can start, so a missing `ffmpeg` is one error and not a failure of every song. */
 fun interface ToolsCheck {
-    /** A message naming what cannot start, or null when all is well. */
     fun problem(): String?
 }
 
-/** Starts `ffmpeg -version` and `ffprobe -version`. */
 class FfmpegToolsCheck(
     private val tools: List<String> = listOf("ffmpeg", "ffprobe"),
 ) : ToolsCheck {

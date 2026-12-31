@@ -9,9 +9,7 @@ import kotlinx.serialization.json.long
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** `state/first-seen.json`: NFC path to the epoch ms a song first appeared in a publish (ADR 0118). Never pruned. */
 object FirstSeenFile {
-    /** The map, or null when [path] is absent. Throws [IllegalStateException] naming the file if it is unreadable. */
     fun read(path: Path): Map<String, Long>? {
         if (!Files.exists(path)) return null
         return try {
@@ -26,7 +24,6 @@ object FirstSeenFile {
         }
     }
 
-    /** Sorted by path, so an unchanged map is an unchanged file. */
     fun write(seen: Map<String, Long>): String =
         buildJsonObject { seen.toSortedMap().forEach { (path, ms) -> put(path, JsonPrimitive(ms)) } }.toString()
 }

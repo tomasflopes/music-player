@@ -11,10 +11,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 
-/**
- * The export file of a run (ADR 0056, 0065): opens or resumes it and appends one line per finished song, flushed at
- * once, so Ctrl-C loses at most the song being written.
- */
 class ProfileFile(
     private val path: Path,
     private val profilerVersion: Int,
@@ -22,10 +18,6 @@ class ProfileFile(
 ) : Closeable {
     private var writer: BufferedWriter? = null
 
-    /**
-     * Starts a new file, or resumes the one at [path] and returns the songs already in it (relative path to size).
-     * A half-written last line is cut off. A file of another profiler version stops the run.
-     */
     fun open(): Map<String, Long> {
         val done = if (Files.exists(path) && Files.size(path) > 0L) resume() else start()
         writer =

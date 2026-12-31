@@ -3,7 +3,6 @@ import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
 import org.jlleitschuh.gradle.ktlint.KtlintExtension
 
-/** ktlint (format) + detekt (smells) on every module; both fail the build (guidelines 3.1). */
 internal fun Project.configureQuality() {
     pluginManager.apply("org.jlleitschuh.gradle.ktlint")
     pluginManager.apply("dev.detekt")

@@ -5,10 +5,6 @@ import dev.tomasflopes.musicplayer.core.analysis.SoundProfiler
 import java.io.PrintStream
 import java.nio.file.Files
 
-/**
- * `analyser analyse`: profiles every MP3 under the music folder, in parallel, into one JSON Lines file (ADR 0003,
- * 0065). Rerunning resumes: songs already in the file with the same size are skipped, so Ctrl-C costs nothing.
- */
 class AnalyseCommand(
     source: PcmSource,
     private val profiler: SoundProfiler,

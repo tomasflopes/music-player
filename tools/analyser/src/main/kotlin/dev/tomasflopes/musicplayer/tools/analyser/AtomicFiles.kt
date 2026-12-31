@@ -4,12 +4,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
-/** Writes whole files so a reader sees the old one or the new one, never half (ADR 0119). */
 internal object AtomicFiles {
-    /**
-     * Writes [content] to [target] through `<name>.tmp` and an atomic move, unless [same] says the file already holds
-     * it. Returns true when it wrote. An untouched file keeps its modified time, so devices do not fetch it again.
-     */
     fun writeIfChanged(
         target: Path,
         content: String,

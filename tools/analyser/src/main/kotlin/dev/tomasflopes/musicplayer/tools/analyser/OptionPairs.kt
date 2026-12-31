@@ -1,6 +1,5 @@
 package dev.tomasflopes.musicplayer.tools.analyser
 
-/** The `--name value` parsing that `analyse` and `publish` share. */
 internal object OptionPairs {
     fun parse(
         args: List<String>,

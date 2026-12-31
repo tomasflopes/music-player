@@ -5,7 +5,6 @@ import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.provider.Provider
 import org.gradle.kotlin.dsl.getByType
 
-/** Android 17 = API 37. The app targets one device, so min = compile = target (design doc section 3). */
 internal const val ANDROID_SDK = 37
 
 internal const val JAVA_VERSION = 21

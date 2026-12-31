@@ -3,7 +3,6 @@ package dev.tomasflopes.musicplayer.tools.analyser
 import java.nio.file.Path
 import java.nio.file.Paths
 
-/** `analyser similar --profiles <jsonl> --seed "<path substring>" [--k 10]` (ADR 0073). */
 data class SimilarOptions(
     val profiles: Path,
     val seed: String,

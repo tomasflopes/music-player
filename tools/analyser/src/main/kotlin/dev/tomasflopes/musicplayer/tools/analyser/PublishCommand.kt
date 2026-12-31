@@ -18,22 +18,16 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 
-/** What an earlier publish left: `null` when it never ran. */
 private class Previous(
     val manifest: Manifest?,
     val firstSeen: Map<String, Long>?,
 )
 
-/** The run is stopped, nothing published. */
 private class Refusal(
     message: String,
     cause: Throwable? = null,
 ) : Exception(message, cause)
 
-/**
- * `analyser publish`: analyses new songs and writes `manifest.json` and `profiles.jsonl` for other devices
- * (ADR 0117, 0118, 0119). Every run is safe to repeat; a run that changes nothing leaves the published files alone.
- */
 class PublishCommand(
     source: PcmSource,
     private val profiler: SoundProfiler,
@@ -98,7 +92,6 @@ class PublishCommand(
 
         AtomicFiles.writeIfChanged(options.out.resolve(STATE).resolve("first-seen.json"), FirstSeenFile.write(seen))
         val profilesChanged = AtomicFiles.writeIfChanged(options.out.resolve("profiles.jsonl"), profiles)
-        // An equal manifest (ignoring generated_at) is not rewritten: devices must not fetch the same data again.
         val manifestChanged =
             previous.manifest?.copy(generatedAt = 0) != manifest.copy(generatedAt = 0) &&
                 AtomicFiles.writeIfChanged(options.out.resolve("manifest.json"), ManifestCodec.write(manifest))
@@ -112,7 +105,6 @@ class PublishCommand(
         return found
     }
 
-    /** Refuses before anything is analysed or written: a shrunk library, a state file that cannot be read. */
     private fun guard(
         options: PublishOptions,
         count: Int,
@@ -127,7 +119,6 @@ class PublishCommand(
         return Previous(manifest, readFirstSeen(options.out.resolve(STATE).resolve("first-seen.json")))
     }
 
-    /** The same checks again after the run, on the songs that stayed the same, before anything is written. */
     private fun guardStable(
         options: PublishOptions,
         manifest: Manifest?,
@@ -181,7 +172,6 @@ class PublishCommand(
             (todo.size - outcome.failures.size - outcome.changed.size) to outcome
         }
 
-    /** First publish: the file's own modified time (capped at now), or the whole library would look new. */
     private fun firstSeen(
         found: Collection<Snapshot>,
         known: Map<String, Long>?,
@@ -214,7 +204,6 @@ class PublishCommand(
                 },
         )
 
-    /** Header, then published songs with a profile of their current size. The last line of a path wins. */
     private fun profilesText(
         hint: String,
         stable: Collection<Snapshot>,

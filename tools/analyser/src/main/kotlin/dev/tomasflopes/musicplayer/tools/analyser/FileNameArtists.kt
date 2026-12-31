@@ -2,12 +2,6 @@ package dev.tomasflopes.musicplayer.tools.analyser
 
 import dev.tomasflopes.musicplayer.core.model.sound.SongArtistKeys
 
-/**
- * The artists of a song from its file name alone (ADR 0087; the analyser has paths, not song rows): `Artist - Title`
- * names the main artist and `feat.` or `ft.` in the title starts the featured ones, as `Artist - Title feat. A, B`.
- * A featured part with no commas (`feat. Joint One Botje`) is cut with the artists the library knows ([known], as
- * [SongArtistKeys.key]s), longest name first; words that match none are kept together as one name.
- */
 object FileNameArtists {
     private const val DASH = " - "
     private const val MP3 = ".mp3"
@@ -15,7 +9,6 @@ object FileNameArtists {
     private val LIST_SEPARATOR = Regex("""\s*[,&]\s*""")
     private val WORD_SEPARATOR = Regex("""\s+""")
 
-    /** The main artist of [pathOrName] as a key, or null when its file name has no `Artist - Title` shape. */
     fun main(pathOrName: String): String? = parse(pathOrName)?.main
 
     fun parse(
@@ -42,7 +35,6 @@ object FileNameArtists {
             .filter { it.isNotEmpty() }
             .toSet()
 
-    /** Cuts [words] into names: a run of words that is a known artist (longest first), else unknown words together. */
     private fun names(
         words: List<String>,
         known: Set<String>,

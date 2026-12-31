@@ -21,18 +21,18 @@ import numpy as np
 
 SAMPLE_RATE = 16000
 FRAME, HOP, BANDS = 512, 256, 96
-PATCH, PATCH_HOP = 128, 62  # essentia's defaults for Discogs-EffNet
+PATCH, PATCH_HOP = 128, 62
 BATCH = 64
-INTRO_END, OUTRO_START = 30, 31  # places in the sound profile (SoundProfile.kt)
-BODY = (0.15, 0.85)  # body of a song whose profile has no usable intro and outro
-WINDOW_S, WINDOW_AT = 30, (0.25, 0.60)  # sanity check: two offsets of one song
+INTRO_END, OUTRO_START = 30, 31
+BODY = (0.15, 0.85)
+WINDOW_S, WINDOW_AT = 30, (0.25, 0.60)
 RANDOM_SONGS, ARTIST_PAIRS, TIMED_SONGS, SEED = 80, 40, 20, 7
 MOODS = ("aggressive", "happy", "relaxed", "sad")
 THEMES = "mtg_jamendo_moodtheme"
 
 
 def open_db(backup, folder):
-    """A copy of the database: opening one with a write-ahead log changes the files next to it."""
+    # Work on a copy: opening a database with a write-ahead log changes the files next to it.
     path = os.path.join(folder, "music.db")
     for suffix in ("", "-wal"):
         if backup.endswith(".tar"):
@@ -52,7 +52,6 @@ def open_db(backup, folder):
 
 
 def mix_picks(db, plays, unit):
-    """Mix plays the listener did not choose, each with the seed songs of its mix."""
     seeds = {}
     for mix, song in db.execute("SELECT mix_id, ref_id FROM mix_seed WHERE lower(kind) = 'song'"):
         if song in unit:
@@ -67,10 +66,9 @@ def mix_picks(db, plays, unit):
 
 
 def needed_songs(db, skip_eval):
-    """The songs of the radio and mix picks, then random songs and same-artist pairs for the sanity checks."""
     unit, plays = skip_eval.load_features(db), skip_eval.load_plays(db)
     radio, seed = [], None
-    for play in plays:  # the seed rule of radio_pairs, kept here to get song ids
+    for play in plays:
         if play.source in ("radio", "search") and play.start == "picked":
             seed = play.song
         elif play.source == "radio":
@@ -117,7 +115,6 @@ class Models:
         ])
 
     def scores(self, embeddings):
-        """Per patch: the positive class of each mood head, and all tags of the theme head."""
         result = {}
         for name, (session, out, classes) in self.heads.items():
             values = session.run([out], {session.get_inputs()[0].name: embeddings})[0]
@@ -144,7 +141,6 @@ def mel_patches(audio):
 
 
 def inside(count, start, end):
-    """Patches that lie fully between two times; all of them when none does."""
     first = np.arange(count) * PATCH_HOP * HOP / SAMPLE_RATE
     mask = (first >= start) & (first + PATCH * HOP / SAMPLE_RATE <= end)
     return mask if mask.any() else np.ones(count, bool)
@@ -171,7 +167,8 @@ def embed(db, skip_eval, args):
             continue
         try:
             audio = decode(path)
-        except Exception:  # the message would name the file
+        # Don't print the error: its message would name the file.
+        except Exception:
             failed += 1
             continue
         length = len(audio) / SAMPLE_RATE
@@ -202,7 +199,6 @@ def ranks(values):
 
 
 def within(pairs, gap):
-    """AUC that only compares a skipped and a kept pick of the same radio, and how many comparisons it has."""
     radios = {}
     for pair in pairs:
         radios.setdefault(pair[0], ([], []))[0 if pair[3].skipped else 1].append(gap(pair))
@@ -212,7 +208,6 @@ def within(pairs, gap):
 
 
 def paired_range(pairs, first, second, measure):
-    """90 % range of measure(first) - measure(second), both on the same redrawn radios."""
     radios = {}
     for pair in pairs:
         radios.setdefault(pair[0], []).append(pair)
@@ -220,7 +215,7 @@ def paired_range(pairs, first, second, measure):
     for _ in range(4000):
         drawn = []
         for copy, key in enumerate(rng.choices(keys, k=len(keys))):
-            drawn += [(copy, *pair[1:]) for pair in radios[key]]  # a radio drawn twice counts as two
+            drawn += [(copy, *pair[1:]) for pair in radios[key]]
         a, b = measure(drawn, first), measure(drawn, second)
         if a is not None and b is not None:
             results.append(a - b)
@@ -261,7 +256,6 @@ def score(db, skip_eval, args):
                 label, name, len(v), " ".join("%.2f" % skip_eval.percentile(v, p) for p in (5, 25, 50, 75, 95)),
                 100 * statistics.fmean(x > 0.5 for x in v)))
 
-    # Radio pairs as skip_eval builds them, carrying the song id next to its features.
     tagged = {song: {**values, "id": song} for song, values in unit.items()}
     pairs = skip_eval.radio_pairs(plays, tagged, 0)
 
@@ -290,7 +284,7 @@ def score(db, skip_eval, args):
     both = [ranks([measures[n](p) for p in pairs]) for n in ("loudness gap", "embedding, body")]
     averaged = {id(p[3]): (a + b) / 2 for p, a, b in zip(pairs, *both)}
     measures["rank average loudness+embedding"] = lambda p: averaged[id(p[3])]
-    measures = {name: stored(pairs, gap) for name, gap in measures.items()}  # the redraws ask millions of times
+    measures = {name: stored(pairs, gap) for name, gap in measures.items()}
     for name, gap in measures.items():
         report(skip_eval, pairs, name, gap)
     print("measures tried on radio: %d" % len(measures))
@@ -331,14 +325,13 @@ def score(db, skip_eval, args):
 
 
 def stored(pairs, gap):
-    """The gap of each pick computed once, looked up by its play."""
     values = {id(p[3]): gap(p) for p in pairs}
     return lambda p: values[id(p[3])]
 
 
 def report(skip_eval, pairs, name, gap):
     value = skip_eval.auc([gap(p) for p in pairs if p[3].skipped], [gap(p) for p in pairs if not p[3].skipped])
-    random.seed(SEED)  # the same redrawn radios for every measure
+    random.seed(SEED)
     low, high = skip_eval.by_radio_range(pairs, gap)
     same, count = within(pairs, gap)
     print("  %-32s AUC %.2f (%.2f to %.2f) | same radio %s (%d comparisons)" % (
@@ -350,7 +343,7 @@ def timing(db, skip_eval, args):
     paths, _ = paths_and_bodies(db)
     found = [p for p in (os.path.join(args.songs, paths[s]) for s in sorted(picked)) if os.path.isfile(p)]
     models = Models(args.models)
-    models.embed(mel_patches(decode(found[0])))  # warm-up
+    models.embed(mel_patches(decode(found[0])))
     rows = []
     for path in random.Random(SEED).sample(found, TIMED_SONGS):
         t0 = time.perf_counter()

@@ -11,21 +11,14 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.kotlin.dsl.configure
 import org.gradle.process.CommandLineArgumentProvider
 
-/** System property that tells a unit test where the merged manifest of the variant under test is. */
 internal const val MERGED_MANIFEST_PROPERTY = "musicplayer.mergedManifest"
 
-/** The same for the release variant, whichever variant is under test: `check` runs only the debug unit tests. */
 internal const val RELEASE_MANIFEST_PROPERTY = "musicplayer.releaseManifest"
 
-/** JVM unit tests (`src/test`) on Android modules; they run in `./gradlew check`, no emulator needed. */
 internal fun Project.configureAndroidUnitTests() {
     configureUnitTests()
 }
 
-/**
- * Hands each variant's merged manifest (the one that ships, after every library manifest is merged in)
- * to that variant's unit tests. Wired through the AGP Variant API, so it follows task renames.
- */
 internal fun Project.exposeMergedManifestToUnitTests() {
     extensions.configure<ApplicationAndroidComponentsExtension> {
         val releaseManifest = objects.fileProperty()
@@ -42,7 +35,6 @@ internal fun Project.exposeMergedManifestToUnitTests() {
     }
 }
 
-/** Declares the manifest as a task input (so the test waits for it and reruns when it changes). */
 private class ManifestArgument(
     @get:Input
     val property: String,

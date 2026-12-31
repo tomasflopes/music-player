@@ -7,17 +7,17 @@ import csv, json, subprocess, sys, time
 import numpy as np
 
 SR = 22050
-FFT, HOP = 1024, 512          # as HandBuiltProfilerV1: what "today" and the fits see
-REF_FFT, REF_HOP = 512, 128   # reference: 5.8 ms per frame
-SPAN = 0.01                   # fits search stored tempo +- 1 %
-STEP_BPM = 0.01               # Fourier fit step (then parabolic refine)
+FFT, HOP = 1024, 512
+REF_FFT, REF_HOP = 512, 128
+SPAN = 0.01
+STEP_BPM = 0.01
 COMB_STEP_BPM = 0.005
 COMB_STEP_S = 0.005
 COMB_SIGMA_S = 0.020
-REF_HALF_S = 8.0              # reference window: checkpoint +- 8 s
-REF_SPAN = 0.02               # local tempo search +- 2 %
-ANCHOR_S = 30.0               # outro anchor window: the 30 s before the outro
-OUTRO_BACK_S = 15.0           # "near outro" checkpoint: middle of the click-check window
+REF_HALF_S = 8.0
+REF_SPAN = 0.02
+ANCHOR_S = 30.0
+OUTRO_BACK_S = 15.0
 LIMIT_MS = 40.0
 
 
@@ -28,7 +28,6 @@ def decode(path):
 
 
 def flux(x, fft, hop):
-    """Log-magnitude spectral flux, one value per frame."""
     win = 0.5 - 0.5 * np.cos(2 * np.pi * np.arange(fft) / fft)
     n = 1 + (len(x) - fft) // hop
     out = np.zeros(n)
@@ -52,7 +51,7 @@ def detrend(y, fps):
 
 
 def times(n, fft, hop):
-    return (np.arange(n) * hop + fft) / SR   # frame ends, the app's convention
+    return (np.arange(n) * hop + fft) / SR
 
 
 def fourier(y, t, bpms):
@@ -63,7 +62,6 @@ def fourier(y, t, bpms):
 
 
 def fourier_fit(y, t, bpm0):
-    """Variant A: tempo maximising |F(tempo)| + 0.5 |F(2 tempo)|, phase of the fundamental."""
     bpms = np.arange(bpm0 * (1 - SPAN), bpm0 * (1 + SPAN) + STEP_BPM, STEP_BPM)
     score = np.abs(fourier(y, t, bpms)) + 0.5 * np.abs(fourier(y, t, 2 * bpms))
     k = int(score.argmax())
@@ -84,7 +82,6 @@ def smooth(y, fps, sigma):
 
 
 def comb_scores(s, t, period, phases):
-    """Mean smoothed envelope at the beat times of each phase."""
     beats = np.arange(int(np.floor(t[0] / period)) - 1, int(t[-1] / period) + 1) * period
     at = phases[:, None] + beats[None, :]
     inside = (at >= t[0]) & (at <= t[-1])
@@ -105,7 +102,6 @@ def comb_best(s, t, bpms):
 
 
 def comb_fit(y, t, fps, bpm0):
-    """Variant B: tempo and phase maximising the mean onset strength on the beats."""
     s = smooth(y, fps, COMB_SIGMA_S)
     bpms = np.arange(bpm0 * (1 - SPAN), bpm0 * (1 + SPAN) + COMB_STEP_BPM, COMB_STEP_BPM)
     _, bpm, phase = comb_best(s, t, bpms)
@@ -121,7 +117,6 @@ def wrap(d, period):
 
 
 def anchored(y, t, fps, bpm, first, outro):
-    """Variant C: B's grid near 0:30, plus a second anchor in the 30 s before the outro."""
     s = smooth(y, fps, COMB_SIGMA_S)
     m = (t >= outro - ANCHOR_S) & (t <= outro)
     period = 60 / bpm
@@ -136,7 +131,6 @@ def anchored(y, t, fps, bpm, first, outro):
 
 
 def reference(ry, rt, at, bpm0, lag):
-    """Local beat grid from the onsets in at +- 8 s: (a beat time, period, contrast)."""
     m = (rt >= at - REF_HALF_S) & (rt <= at + REF_HALF_S)
     s = smooth(ry, SR / REF_HOP, COMB_SIGMA_S)[m]
     bpms = np.arange(bpm0 * (1 - REF_SPAN), bpm0 * (1 + REF_SPAN) + 0.05, 0.05)
@@ -145,7 +139,6 @@ def reference(ry, rt, at, bpm0, lag):
 
 
 def click_lag(fft=REF_FFT, hop=REF_HOP):
-    """Constant delay of an envelope behind a true onset, measured on synthetic noise bursts."""
     x = np.zeros(SR * 20, np.float32)
     rng = np.random.default_rng(1)
     onsets = np.arange(1.0, 19.0, 0.4137)
@@ -196,7 +189,6 @@ def main(sample, jsonl, root):
         grids["C comb+anchor"] = anchored(y, t, SR / HOP, *grids["B comb"], outro)
         secs["C comb+anchor"] = secs["B comb"] + time.perf_counter() - clock
 
-        # replication check: the app's 0.1 BPM scan on this envelope, next to the stored tempo
         near = np.arange(round(bpm0 * 10) - 20, round(bpm0 * 10) + 21) / 10
         own = near[(np.abs(fourier(y, t, near)) + 0.5 * np.abs(fourier(y, t, 2 * near))).argmax()]
 
@@ -222,8 +214,6 @@ def main(sample, jsonl, root):
 
 
 def post_hoc(res, methods):
-    """Added after the first run. B minus the fit framing's own delay (from synthetic bursts, not from songs), and
-    the error between two songs (outgoing at its outro, incoming at 0:30), where any constant delay cancels."""
     late = click_lag(FFT, HOP)
     print(f"\n== post hoc ==\nfit framing delay on synthetic bursts {1000 * late:.1f} ms")
     e = np.array([r["err"]["B comb"] for r in res])
@@ -275,7 +265,6 @@ def report(res, methods, lag):
                 d = np.array([abs(r["err"][m][i]) - abs(r["err"]["today"][i]) for r in sub])
                 print(f"  paired {m} - today @{w}: median {np.median(d):+.0f} [{d.min():+.0f}..{d.max():+.0f}],"
                       f" better>10ms {int((d < -10).sum())}, worse>10ms {int((d > 10).sum())}")
-        # drift: change of the signed error from 0:30, free of any constant offset
         for m in methods:
             for i in (1, 2):
                 period = [60000 / r["grids"][m][0] for r in sub]

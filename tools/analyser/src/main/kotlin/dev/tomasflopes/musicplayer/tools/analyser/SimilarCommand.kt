@@ -13,11 +13,6 @@ import java.io.PrintStream
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 
-/**
- * `analyser similar` (ADR 0073): the songs that sound closest to a seed, from a Mac export. It builds the space with
- * the same [SoundVectorizer] and the same nearest search as the app, so what it prints is what Discover will see.
- * Artists for the outlier guard (ADR 0087) come from the file names ([FileNameArtists]).
- */
 class SimilarCommand(
     private val out: PrintStream,
 ) {
@@ -39,7 +34,6 @@ class SimilarCommand(
     }
 
     companion object {
-        /** The text for [options]; a song's id in the space is its index in [records]. */
         fun render(
             records: List<ExportRecord>,
             options: SimilarOptions,

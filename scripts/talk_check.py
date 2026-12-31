@@ -11,21 +11,17 @@ import statistics
 import sys
 import unicodedata
 
-# Layout of the 33 fixed floats (ADR 0065): 8 features, first beat, tempo, confidence, 3 candidates (2 floats each),
-# 12 chroma bins, then music start, intro end, outro start, music end in seconds.
 MUSIC_START, INTRO_END, OUTRO_START, MUSIC_END, FIXED_SIZE = 29, 30, 31, 32, 33
 TALK_MIN_MS = 8000
 TALK_ENERGY_RATIO = 0.5
 
 
 def fold(text):
-    """Lower case without accents, so 'Cafe' finds 'Café'."""
     decomposed = unicodedata.normalize("NFD", text)
     return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
 
 
 def mean_between(curve, from_ms, to_ms):
-    """Mean of the bins whose middle lies in [from_ms, to_ms). None when none, or when a value is not a level."""
     values = []
     for i, v in enumerate(curve):
         if from_ms <= i * 1000 + 500 < to_ms:
@@ -36,9 +32,7 @@ def mean_between(curve, from_ms, to_ms):
 
 
 def measure(song):
-    """The numbers of one song, or None when the detector would say 'missing'."""
     fixed, curve = song.get("fixed"), song.get("energy")
-    # The export writes duration_ms (ProfileExportCodec); durationMs is accepted too.
     duration = song.get("duration_ms", song.get("durationMs"))
     if not fixed or len(fixed) < FIXED_SIZE or not curve or not isinstance(duration, (int, float)):
         return None
@@ -65,13 +59,11 @@ def measure(song):
     return {
         "path": song.get("path", "?"), "outro_start_ms": outro_start, "end_ms": end, "tail_ms": tail_ms,
         "body_mean": body, "tail_mean": tail, "ratio": ratio, "talk": talk, "tail_curve": tail_curve,
-        # Last third of the tail over its first third: near 1 is a flat tail (talk), near 0 a fade-out.
         "decay": (last / first) if first > 0 else float("inf"),
     }
 
 
 def why_not(song):
-    """Says which part of a song line stopped the verdict, without printing any of its numbers."""
     fixed, curve = song.get("fixed"), song.get("energy")
     duration = song.get("duration_ms", song.get("durationMs"))
     return "keys %s; fixed has %s values (need %d); energy has %s values; duration %s" % (
@@ -105,7 +97,6 @@ def read_songs(path):
 
 
 def show_end(song, seconds):
-    """The last [seconds] of the energy curve, one value per second, with the stored boundaries marked."""
     fixed, curve = song.get("fixed") or [], song.get("energy") or []
     if len(fixed) < FIXED_SIZE or not curve:
         return

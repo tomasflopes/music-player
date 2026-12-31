@@ -14,7 +14,7 @@ import struct
 import tarfile
 import tempfile
 
-FIXED = 33  # floats at the head of a profile (ADR 0065)
+FIXED = 33
 TEMPO, LOUDNESS, VARIATION, CENTROID, BASS, ONSET, BEAT, CHROMA = 0, 1, 2, 3, 4, 5, 6, 17
 WEIGHTS = {"centroid": 1.0, "bass": 1.0, "onset": 0.5, "beat": 0.8, "dynamics": 0.8, "flatness": 0.6, "tempo": 0.4}
 TOLERANCES = (0.05, 0.075, 0.1, 0.15, 0.2)
@@ -28,7 +28,6 @@ def percentile(values, percent):
 
 
 def load_features(db):
-    """Every feature clipped to p1..p99 and scaled to 0..1, as SoundVectorizer does (ADR 0087), plus the level."""
     raw = {}
     for song, blob in db.execute("SELECT song_id, features FROM sound_profile WHERE profiler_version = 1"):
         f = struct.unpack("<%df" % FIXED, blob[: FIXED * 4])
@@ -87,7 +86,6 @@ def share(plays):
 
 
 def auc(skipped, kept):
-    """Chance that a skipped pick has a larger gap than a kept one: 0.5 means the measure says nothing."""
     wins = sum((a > b) + 0.5 * (a == b) for a in skipped for b in kept)
     return wins / (len(skipped) * len(kept)) if skipped and kept else None
 
@@ -107,7 +105,6 @@ def radio_pairs(plays, unit, since):
 
 
 def by_radio_range(pairs, gap):
-    """90 % range of the AUC when whole radios are redrawn, since the picks of one radio are not independent."""
     radios = {}
     for pair in pairs:
         radios.setdefault(pair[0], []).append(pair)
@@ -174,7 +171,7 @@ def main():
     if args.since:
         since = int(datetime.datetime.combine(args.since, datetime.time()).timestamp() * 1000)
     with tempfile.TemporaryDirectory() as folder:
-        # Always work on a copy: opening a database with a write-ahead log changes the files next to it.
+        # Work on a copy: opening a database with a write-ahead log changes the files next to it.
         path = os.path.join(folder, "music.db")
         if args.backup.endswith(".tar"):
             with tarfile.open(args.backup) as tar:

@@ -11,11 +11,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import java.nio.file.Paths
 
-/**
- * The golden profiles of the generated test MP3s (`testdata/analysis/golden-profiles.jsonl`, made with
- * `scripts/analyse testdata/analysis testdata/analysis/golden-profiles.jsonl`), checked on every `check` run (ADR 0060,
- * 0065). The Android twin is `ProfilerGoldenTest` in `deviceCheck`.
- */
 class GoldenProfilesTest {
     private val golden =
         ProfileExportCodec.read(

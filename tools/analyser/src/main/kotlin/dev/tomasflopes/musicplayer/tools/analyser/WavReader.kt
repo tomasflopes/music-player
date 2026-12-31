@@ -5,10 +5,7 @@ import dev.tomasflopes.musicplayer.core.analysis.PcmDecodeException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * Reads the 32-bit float WAV that ffmpeg writes to a pipe. The sizes in the header are unknown there (ffmpeg cannot
- * seek back to fill them), so the data chunk is taken to run to the end of the stream.
- */
+// ffmpeg cannot fill the sizes on a pipe: take the data chunk to the end of the stream.
 internal object WavReader {
     private const val RIFF_HEADER_BYTES = 12
     private const val CHUNK_HEADER_BYTES = 8

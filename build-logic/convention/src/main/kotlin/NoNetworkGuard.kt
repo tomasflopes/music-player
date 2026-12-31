@@ -13,7 +13,6 @@ import org.gradle.kotlin.dsl.register
 import org.gradle.language.base.plugins.LifecycleBasePlugin
 import org.gradle.work.DisableCachingByDefault
 
-/** `group:module` prefixes that stay off the runtime classpath: the app is offline except for artist photos. */
 internal val FORBIDDEN_NETWORK_COORDINATES =
     listOf(
         "com.squareup.okhttp3",
@@ -26,7 +25,6 @@ internal val FORBIDDEN_NETWORK_COORDINATES =
         "com.google.firebase",
     )
 
-/** Only the artist-photo download may use these, and only in `:app` (ADR 0028): Coil's OkHttp fetcher. */
 private val ARTIST_PHOTO_COORDINATES = listOf("com.squareup.okhttp3", "io.coil-kt.coil3:coil-network")
 private const val ARTIST_PHOTO_MODULE = ":app"
 
@@ -37,7 +35,6 @@ private fun Project.forbiddenCoordinates(): List<String> =
         FORBIDDEN_NETWORK_COORDINATES
     }
 
-/** Adds `verifyNoNetworkLibraries<Variant>` for every variant of an Android module and runs it in `check`. */
 internal fun Project.configureNoNetworkGuard() {
     extensions.getByType(AndroidComponentsExtension::class.java).onVariants { variant ->
         val variantName = variant.name.replaceFirstChar(Char::uppercase)
@@ -53,7 +50,6 @@ internal fun Project.configureNoNetworkGuard() {
     }
 }
 
-/** Walks the resolved runtime dependency graph, direct and transitive, and fails on a forbidden coordinate. */
 @DisableCachingByDefault(because = "Only inspects an already resolved dependency graph")
 abstract class VerifyNoNetworkLibrariesTask : DefaultTask() {
     @get:Input
