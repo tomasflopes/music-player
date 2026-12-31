@@ -28,3 +28,9 @@ fun periodName(
     }
 
 fun monthName(month: Month): String = month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.ENGLISH)
+
+internal fun periodName(period: StatsPeriod): String =
+    when (period) {
+        is StatsPeriod.Month -> monthName(period.value.month)
+        is StatsPeriod.Year -> period.key
+    }

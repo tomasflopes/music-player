@@ -21,7 +21,7 @@ import dev.tomasflopes.musicplayer.core.model.ports.AlbumReader
 import dev.tomasflopes.musicplayer.core.model.ports.ArtistReader
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.ui.WhileSubscribed
-import dev.tomasflopes.musicplayer.ui.home.sections.songCountLabel
+import dev.tomasflopes.musicplayer.ui.components.songCountLabel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn

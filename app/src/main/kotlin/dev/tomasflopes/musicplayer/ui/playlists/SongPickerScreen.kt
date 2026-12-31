@@ -27,7 +27,7 @@ import dev.tomasflopes.musicplayer.ui.components.PickBox
 import dev.tomasflopes.musicplayer.ui.components.SearchField
 import dev.tomasflopes.musicplayer.ui.components.SongRow
 import dev.tomasflopes.musicplayer.ui.components.pickedBackground
-import dev.tomasflopes.musicplayer.ui.home.sections.songCountLabel
+import dev.tomasflopes.musicplayer.ui.components.songCountLabel
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import kotlinx.coroutines.launch
 

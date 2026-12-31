@@ -1,9 +1,7 @@
 package dev.tomasflopes.musicplayer.ui.library.album
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
@@ -36,10 +34,9 @@ import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.ui.art.rememberCoverTint
 import dev.tomasflopes.musicplayer.ui.components.ActionRow
 import dev.tomasflopes.musicplayer.ui.components.ActionSheet
-import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
 import dev.tomasflopes.musicplayer.ui.components.CoverFill
 import dev.tomasflopes.musicplayer.ui.components.DetailPage
-import dev.tomasflopes.musicplayer.ui.components.EmptyState
+import dev.tomasflopes.musicplayer.ui.components.NotFoundPage
 import dev.tomasflopes.musicplayer.ui.components.PlayingBars
 import dev.tomasflopes.musicplayer.ui.components.PlayingMark
 import dev.tomasflopes.musicplayer.ui.components.RoundButton
@@ -71,10 +68,7 @@ fun AlbumScreen(
     when (val shown = state) {
         AlbumUiState.Loading -> Unit
         AlbumUiState.NotFound ->
-            Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                BackTitleRow(onBack)
-                EmptyState("This album does not exist.")
-            }
+            NotFoundPage("This album does not exist.", onBack, Modifier.statusBarsPadding())
         is AlbumUiState.Ready -> ReadyContent(shown, viewModel, onBack)
     }
 }

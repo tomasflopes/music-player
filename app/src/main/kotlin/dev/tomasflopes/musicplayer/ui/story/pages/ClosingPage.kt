@@ -26,13 +26,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
 import dev.tomasflopes.musicplayer.ui.art.rememberCoverTint
 import dev.tomasflopes.musicplayer.ui.components.ArtistAvatar
 import dev.tomasflopes.musicplayer.ui.components.FitText
 import dev.tomasflopes.musicplayer.ui.stats.WrappedData
-import dev.tomasflopes.musicplayer.ui.stats.monthName
 import dev.tomasflopes.musicplayer.ui.stats.numberText
+import dev.tomasflopes.musicplayer.ui.stats.periodName
 import dev.tomasflopes.musicplayer.ui.stats.sinceText
 import dev.tomasflopes.musicplayer.ui.story.Closing
 import dev.tomasflopes.musicplayer.ui.story.PageLayout
@@ -115,12 +114,7 @@ private fun Body(
         Closing.COMEBACK -> Centred { Comeback(data) }
         Closing.FAREWELL ->
             Centred {
-                val period = data.stats.period
-                val name =
-                    when (period) {
-                        is StatsPeriod.Month -> monthName(period.value.month)
-                        is StatsPeriod.Year -> period.key
-                    }
+                val name = periodName(data.stats.period)
                 Text(
                     "That was your",
                     style = MaterialTheme.typography.headlineMedium,
@@ -148,12 +142,7 @@ private fun NewSongs(
     data: WrappedData,
     modifier: Modifier = Modifier,
 ) {
-    val period = data.stats.period
-    val within =
-        when (period) {
-            is StatsPeriod.Month -> monthName(period.value.month)
-            is StatsPeriod.Year -> period.key
-        }
+    val within = periodName(data.stats.period)
     Column(modifier) {
         val count = data.stats.newDiscoveries.count
         FitText(numberText(count.toLong()), max = 146.dp, min = 64.dp, color = Palette.onBone)

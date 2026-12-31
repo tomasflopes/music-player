@@ -36,6 +36,7 @@ import dev.tomasflopes.musicplayer.ui.components.ActionSheet
 import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
 import dev.tomasflopes.musicplayer.ui.components.CompactRow
 import dev.tomasflopes.musicplayer.ui.components.EmptyState
+import dev.tomasflopes.musicplayer.ui.components.NotFoundPage
 import dev.tomasflopes.musicplayer.ui.components.PlayingBars
 import dev.tomasflopes.musicplayer.ui.components.PlayingMark
 import dev.tomasflopes.musicplayer.ui.components.SelectableSongRow
@@ -67,10 +68,7 @@ fun DynamicListScreen(
     Column(Modifier.fillMaxSize()) {
         when (val shown = state) {
             DynamicListUiState.Loading -> BackTitleRow(onBack)
-            DynamicListUiState.NotFound -> {
-                BackTitleRow(onBack)
-                EmptyState("This list does not exist.")
-            }
+            DynamicListUiState.NotFound -> NotFoundPage("This list does not exist.", onBack)
             is DynamicListUiState.Ready -> {
                 val hasSongs = shown.songs.isNotEmpty()
                 CompactRow(shown.title, shown.subtitle, onBack, viewModel::onShuffle, hasSongs) {

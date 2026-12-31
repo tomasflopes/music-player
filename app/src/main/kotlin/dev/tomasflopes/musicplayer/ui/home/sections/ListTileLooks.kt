@@ -27,6 +27,7 @@ import dev.tomasflopes.musicplayer.core.taste.lists.RewindProvider
 import dev.tomasflopes.musicplayer.core.taste.lists.TopHundredProvider
 import dev.tomasflopes.musicplayer.ui.art.rememberCoverTint
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
+import dev.tomasflopes.musicplayer.ui.components.songCountLabel
 import dev.tomasflopes.musicplayer.ui.mixes.QuickTileHeight
 import dev.tomasflopes.musicplayer.ui.theme.Palette
 import javax.inject.Inject

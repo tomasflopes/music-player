@@ -17,7 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import dev.tomasflopes.musicplayer.ui.home.sections.songCountLabel
+import dev.tomasflopes.musicplayer.ui.components.songCountLabel
 import dev.tomasflopes.musicplayer.ui.playlists.PlaylistItem
 import dev.tomasflopes.musicplayer.ui.theme.ArtSize
 import dev.tomasflopes.musicplayer.ui.theme.Spacing

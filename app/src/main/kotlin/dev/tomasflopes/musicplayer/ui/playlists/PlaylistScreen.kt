@@ -44,7 +44,7 @@ import dev.tomasflopes.musicplayer.ui.components.ActionSheet
 import dev.tomasflopes.musicplayer.ui.components.AppDialog
 import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
 import dev.tomasflopes.musicplayer.ui.components.CompactRow
-import dev.tomasflopes.musicplayer.ui.components.EmptyState
+import dev.tomasflopes.musicplayer.ui.components.NotFoundPage
 import dev.tomasflopes.musicplayer.ui.components.SheetTitle
 import dev.tomasflopes.musicplayer.ui.components.SongRow
 import dev.tomasflopes.musicplayer.ui.components.SwipeToRemove
@@ -71,10 +71,7 @@ fun PlaylistScreen(
     Column(Modifier.fillMaxSize()) {
         when (val shown = state) {
             PlaylistUiState.Loading -> BackTitleRow(onBack)
-            PlaylistUiState.NotFound -> {
-                BackTitleRow(onBack)
-                EmptyState("This playlist does not exist.")
-            }
+            PlaylistUiState.NotFound -> NotFoundPage("This playlist does not exist.", onBack)
             is PlaylistUiState.Ready -> {
                 val hasSongs = shown.songs.isNotEmpty()
                 CompactRow(shown.name, songCountLabel(shown.songs.size), onBack, viewModel::onShuffle, hasSongs) {

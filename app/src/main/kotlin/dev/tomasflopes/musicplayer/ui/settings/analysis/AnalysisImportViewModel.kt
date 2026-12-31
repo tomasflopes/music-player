@@ -8,8 +8,8 @@ import dev.tomasflopes.musicplayer.data.analysis.ProfileImportException
 import dev.tomasflopes.musicplayer.data.analysis.ProfileImporter
 import dev.tomasflopes.musicplayer.data.analysis.RoomAnalysisProgress
 import dev.tomasflopes.musicplayer.data.db.dao.AnalysisProgressRow
+import dev.tomasflopes.musicplayer.ui.WhileSubscribed
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -32,7 +32,7 @@ class AnalysisImportViewModel
         val progress: StateFlow<AnalysisProgressRow> =
             progressSource
                 .observe()
-                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), AnalysisProgressRow(0, 0, 0))
+                .stateIn(viewModelScope, WhileSubscribed, AnalysisProgressRow(0, 0, 0))
 
         private val mutableState = MutableStateFlow(ImportState())
         val state: StateFlow<ImportState> = mutableState.asStateFlow()
@@ -54,9 +54,5 @@ class AnalysisImportViewModel
                         ImportState(message = e.message ?: "The import failed.")
                     }
             }
-        }
-
-        private companion object {
-            const val STOP_TIMEOUT_MS = 5_000L
         }
     }

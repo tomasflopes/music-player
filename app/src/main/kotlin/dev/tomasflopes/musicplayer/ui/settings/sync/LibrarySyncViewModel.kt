@@ -11,9 +11,9 @@ import dev.tomasflopes.musicplayer.core.sync.SyncController
 import dev.tomasflopes.musicplayer.core.sync.SyncSettingsStore
 import dev.tomasflopes.musicplayer.core.sync.SyncTokenStore
 import dev.tomasflopes.musicplayer.core.sync.WriteAccess
+import dev.tomasflopes.musicplayer.ui.WhileSubscribed
 import dev.tomasflopes.musicplayer.ui.settings.displayPath
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -26,8 +26,6 @@ import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.ZoneId
 import javax.inject.Inject
-
-private const val STOP_MS = 5_000L
 
 private val TOKEN = Regex("[!-~]+")
 private const val GRANTED = "Write access allowed. Tap Sync now."
@@ -53,7 +51,7 @@ class LibrarySyncViewModel
                 if (status.running && (note.blocked != null || note.notice != null)) forgetMessages()
                 val shown = if (status.running) note.copy(blocked = null, notice = null) else note
                 librarySyncUi(s, hasToken, status, shown, clock.instant(), zone())
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), null)
+            }.stateIn(viewModelScope, WhileSubscribed, null)
 
         init {
             viewModelScope.launch {

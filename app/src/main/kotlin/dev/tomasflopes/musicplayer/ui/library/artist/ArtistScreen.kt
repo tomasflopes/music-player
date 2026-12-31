@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -40,9 +39,8 @@ import dev.tomasflopes.musicplayer.radio.RadioViewModel
 import dev.tomasflopes.musicplayer.ui.components.ActionRow
 import dev.tomasflopes.musicplayer.ui.components.ActionSheet
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
-import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
 import dev.tomasflopes.musicplayer.ui.components.DetailPage
-import dev.tomasflopes.musicplayer.ui.components.EmptyState
+import dev.tomasflopes.musicplayer.ui.components.NotFoundPage
 import dev.tomasflopes.musicplayer.ui.components.RoundButton
 import dev.tomasflopes.musicplayer.ui.components.SectionHeader
 import dev.tomasflopes.musicplayer.ui.components.SelectableSongRow
@@ -73,10 +71,7 @@ fun ArtistScreen(
     when (val shown = state) {
         ArtistUiState.Loading -> Unit
         ArtistUiState.NotFound ->
-            Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                BackTitleRow(onBack)
-                EmptyState("This artist does not exist.")
-            }
+            NotFoundPage("This artist does not exist.", onBack, Modifier.statusBarsPadding())
         is ArtistUiState.Ready -> ReadyContent(shown, viewModel, radio, onBack, onOpenAlbum)
     }
 }

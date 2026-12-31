@@ -21,12 +21,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import dev.tomasflopes.musicplayer.core.model.Song
-import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
 import dev.tomasflopes.musicplayer.ui.components.FitText
 import dev.tomasflopes.musicplayer.ui.components.record
 import dev.tomasflopes.musicplayer.ui.stats.WrappedData
-import dev.tomasflopes.musicplayer.ui.stats.monthName
+import dev.tomasflopes.musicplayer.ui.stats.periodName
 import dev.tomasflopes.musicplayer.ui.story.PageLayout
 import dev.tomasflopes.musicplayer.ui.story.StoryActions
 import dev.tomasflopes.musicplayer.ui.story.StoryData
@@ -59,11 +58,7 @@ class OpeningPage
             safe: PaddingValues,
         ) {
             val stats = data.wrapped.stats
-            val name =
-                when (val period = stats.period) {
-                    is StatsPeriod.Month -> monthName(period.value.month)
-                    is StatsPeriod.Year -> period.key
-                }
+            val name = periodName(stats.period)
             Box(Modifier.fillMaxSize().background(Palette.bone)) {
                 PageLayout(
                     safe,

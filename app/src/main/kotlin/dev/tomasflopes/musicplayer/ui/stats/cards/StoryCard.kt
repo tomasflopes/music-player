@@ -20,13 +20,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
 import dev.tomasflopes.musicplayer.ui.components.record
 import dev.tomasflopes.musicplayer.ui.stats.StatsActions
 import dev.tomasflopes.musicplayer.ui.stats.WrappedCard
 import dev.tomasflopes.musicplayer.ui.stats.WrappedData
 import dev.tomasflopes.musicplayer.ui.stats.countText
-import dev.tomasflopes.musicplayer.ui.stats.monthName
+import dev.tomasflopes.musicplayer.ui.stats.periodName
 import dev.tomasflopes.musicplayer.ui.story.StoryPage
 import dev.tomasflopes.musicplayer.ui.theme.Palette
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
@@ -49,11 +48,7 @@ class StoryCard
             modifier: Modifier,
         ) {
             val period = data.stats.period
-            val name =
-                when (period) {
-                    is StatsPeriod.Month -> monthName(period.value.month)
-                    is StatsPeriod.Year -> period.key
-                }
+            val name = periodName(period)
             val count = pages.count { it.hasContent(data) }
             Row(
                 modifier

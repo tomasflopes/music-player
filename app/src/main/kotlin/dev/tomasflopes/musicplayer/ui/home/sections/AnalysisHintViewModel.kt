@@ -6,7 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tomasflopes.musicplayer.core.analysis.AnalysisHintRule
 import dev.tomasflopes.musicplayer.core.analysis.AnalysisHintStore
 import dev.tomasflopes.musicplayer.data.analysis.RoomAnalysisProgress
-import kotlinx.coroutines.flow.SharingStarted
+import dev.tomasflopes.musicplayer.ui.WhileSubscribed
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -23,13 +23,9 @@ class AnalysisHintViewModel
         val show: StateFlow<Boolean> =
             combine(progress.observe(), store.dismissed) { row, dismissed ->
                 AnalysisHintRule.shouldShow(row.profiled, row.waiting, dismissed)
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
+            }.stateIn(viewModelScope, WhileSubscribed, false)
 
         fun dismiss() {
             viewModelScope.launch { store.dismiss() }
-        }
-
-        private companion object {
-            const val STOP_TIMEOUT_MS = 5_000L
         }
     }
