@@ -148,7 +148,7 @@ class TwoPlayerTransitionEngineTest {
                     else -> NoBassControl
                 }
             }
-        val engine = TwoPlayerCrossfadeEngine(backgroundScope, { spare.player }, attributes, config, controls)
+        val engine = TwoPlayerCrossfadeEngine(backgroundScope, { spare.player }, attributes, config, controls, clock)
         engine.attach(host)
         engine.invalidate()
         return Setup(outgoing, spare, host, engine, outgoingBass, spareBass)
@@ -568,6 +568,26 @@ class TwoPlayerTransitionEngineTest {
             assertTrue(s.outgoingBass.sets.isEmpty())
         }
 
+    @Test
+    fun `a position that is reported in steps does not delay the start`() {
+        (0 until STEP_PHASES).map { it * STEP_MS / STEP_PHASES }.forEach { phase ->
+            runTest {
+                val s = setup()
+                s.outgoing.stepMs = STEP_MS
+                s.outgoing.stepPhaseMs = phase
+
+                advance(SWITCH_MS + 1_000)
+
+                assertEquals(
+                    SWITCH_MS.toDouble(),
+                    s.host.startedAt.toDouble(),
+                    BEAT_TOLERANCE_MS,
+                    "steps at phase $phase",
+                )
+            }
+        }
+    }
+
     private fun talkPlan() =
         overlapPlan(
             overlapMs = LONG_OVERLAP_MS,
@@ -703,6 +723,10 @@ class TwoPlayerTransitionEngineTest {
         const val FASTER = 1.08f
         const val SLOWER = 0.96f
         const val LONG_OVERLAP_MS = 16_000L
+
+        const val STEP_MS = 256L
+        const val STEP_PHASES = 8
+        const val BEAT_TOLERANCE_MS = 10.0
 
         const val OFFSET_START_MS = 2_120L
         val GRID = BeatGrid(0.0, 120.0, 4, 16)

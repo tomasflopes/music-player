@@ -1,6 +1,7 @@
 package dev.tomasflopes.musicplayer.playback.crossfade
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -24,6 +25,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.ceil
 
 @Suppress("TooManyFunctions") // one state machine over two players sharing fields
 class TwoPlayerCrossfadeEngine(
@@ -32,6 +34,7 @@ class TwoPlayerCrossfadeEngine(
     private val attributes: AudioAttributes,
     private val config: TransitionConfig = TransitionConfig(),
     private val bass: BassControlSource = BassControlSource.None,
+    private val now: () -> Long = SystemClock::elapsedRealtime,
 ) : CrossfadeEngine {
     private class Fade(
         val retiring: ExoPlayer,
@@ -143,10 +146,12 @@ class TwoPlayerCrossfadeEngine(
         var preloaded = false
         var started: Boolean? = null
         var wait = TICK_MS
+        val clock = PositionClock(now)
         while (started == null) {
             delay(wait)
             val active = host.activePlayer
-            val untilSwitch = overlap.switchPointMs - active.currentPosition
+            val speed = active.playbackParameters.speed
+            val untilSwitch = overlap.switchPointMs - clock.look(active.currentPosition, speed, active.isPlaying)
             val late = untilSwitch < -LATE_START_MS
             if (!preloaded && untilSwitch <= overlap.overlapMs + config.preloadLeadMs) {
                 if (late) {
@@ -161,7 +166,7 @@ class TwoPlayerCrossfadeEngine(
                 started = !late && player.playbackState == Player.STATE_READY
                 if (started) runFade(host, overlapFade(active, player, overlap))
             }
-            wait = if (preloaded && untilSwitch in 1..TICK_MS) untilSwitch else TICK_MS
+            wait = if (preloaded && untilSwitch in 1..TICK_MS) ceil(untilSwitch / speed).toLong() else TICK_MS
         }
         return started == true
     }

@@ -12,6 +12,8 @@ import kotlin.math.min
 internal class VirtualPlayer(
     private val now: () -> Long,
     var durationMs: Long = 60_000L,
+    var stepMs: Long = 0,
+    var stepPhaseMs: Long = 0,
 ) {
     var playWhenReady = false
         private set
@@ -26,11 +28,15 @@ internal class VirtualPlayer(
     private var basePosition = 0L
     private var baseTime = 0L
 
-    val position: Long
-        get() {
-            if (!playWhenReady || !hasItem || !ready) return basePosition
-            return min(durationMs, basePosition + ((now() - baseTime) * speed).toLong())
-        }
+    val position: Long get() = positionAt(now())
+
+    private val reportedPosition: Long
+        get() = if (stepMs == 0L) position else positionAt(now() - Math.floorMod(now() - stepPhaseMs, stepMs))
+
+    private fun positionAt(time: Long): Long {
+        if (!playWhenReady || !hasItem || !ready) return basePosition
+        return min(durationMs, basePosition + ((time - baseTime).coerceAtLeast(0) * speed).toLong())
+    }
 
     val state: Int
         get() =
@@ -78,7 +84,7 @@ internal class VirtualPlayer(
 
         private fun playback(name: String): Any? =
             when (name) {
-                "getCurrentPosition" -> position
+                "getCurrentPosition" -> reportedPosition
                 "getDuration" -> durationMs
                 "getPlaybackState" -> state
                 "isPlaying" -> playWhenReady && state == Player.STATE_READY
