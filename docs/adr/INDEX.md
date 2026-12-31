@@ -181,4 +181,5 @@ One line per decision. Open only the ADRs relevant to the task. Accepted ADRs ar
 | [0176](0176-the-beat-match-starts-from-an-estimated-position.md) | The beat match finds the switch point from an estimated position and starts early by the start delay it measured | proposed |
 | [0177](0177-warnings-fail-the-build.md) | Kotlin and Lint warnings fail the build; new-release checks and Gradle deprecations are exempt | proposed |
 | [0178](0178-a-queue-entry-carries-one-refill-seed.md) | A queue entry carries one refill seed; a new kind changes `RefillSeed`, `PlaybackCommands` and `QueueCodec` | proposed |
+| [0179](0179-lists-and-play-sources-describe-themselves.md) | Lists and play sources describe themselves: no list id checks, no `else` over `PlaySource`; a new setting gets its own interface | proposed |
 | [0180](0180-suggestions-come-from-sound-first.md) | Playlist suggestions come from sound first, then artist and album links; one per artist; amends 0051 | proposed |

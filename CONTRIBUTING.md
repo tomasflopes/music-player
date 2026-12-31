@@ -6,6 +6,9 @@ Solo project, written so a future feature is "add code in one place".
 
 - `:core:*` modules are pure Kotlin: no Android imports. `:app` talks to repositories and use cases, never to DAOs or MediaStore.
 - New behaviour is a new implementation of a small interface, not an edit to a `when` over every case.
+- Never check a list's id to decide behaviour; add a property to `DynamicListProvider` or `ListTileLook`.
+- A new setting gets its own small interface, like `ArtistPhotoSettings` (ADR 0179).
+- Facts about a `PlaySource` are a `when` that names every source, never with `else`.
 - Every tunable number (skip weights, half-life, exploration ratio, batch sizes) lives in one config object, never inline.
 - The listening log (`play_event`, `search_event`) is append-only. Scores, Top 100 and Wrapped are derived and rebuildable from it.
 - Room: every schema change has a migration and a migration test. Never `fallbackToDestructiveMigration`.
@@ -30,19 +33,21 @@ else changes. A decision behind a new extension point still gets an ADR (see `do
 ### Add a dynamic list (Top 100, Discover, Rewind)
 
 - **Interface:** `DynamicListProvider` in `:core:model` (`core/model/.../lists/`): `id`, `title`, `order`,
-  `playSource`, `songs()`. Optional: `showWhenEmpty` (false hides the Home card while there are no songs), `ranked`
-  (the screen numbers the songs) and `hold()` (keeps a date-dependent list still while its screen is open).
+  `playSource`, `songs()`. Optional: `showWhenEmpty` (false hides the Home card while there are no songs),
+  `showsPlaces` (the screen numbers the songs), `windowDays()` (the "Last N days" caption), `helperOrder` (offered
+  after quick skips, lower first) and `hold()` (keeps a date-dependent list still while its screen is open).
 - **Implement** it in `:core:taste/lists/`, pure Kotlin and without annotations, taking ports in its constructor
-  (see `RecentlyAddedProvider`). `playSource` is what plays started from the list are logged as.
+  (see `RecentlyAddedProvider`). `playSource` is what plays started from the list are logged as; a new `PlaySource`
+  does not compile until each `when` over it answers, among them the name in Now playing (`PlayingFrom` in `:app`).
 - **Binding line:** in `ExtensionPointsModule` (`:app`):
   `@Binds @IntoSet abstract fun topHundred(provider: TopHundredProvider): DynamicListProvider`. Core classes carry
   no annotations, so its construction is one `@Provides` in `RepositoryModule` (`:data`), beside
   `recentlyAddedProvider`.
 - **Test:** a class extending `DynamicListProviderContract` (`core/taste/src/test/.../lists/`) that implements
-  `provider()`; see `RecentlyAddedProviderTest`. The "Last N days" caption appears only for the list whose id is
-  `RecentlyAddedProvider.ID`; the number itself is edited in Settings.
-- **Tile:** a list without a `ListTileLook` (`:app`, `ui/home/sections/ListTileLooks.kt`) gets a plain one. For its
-  own look, implement it and bind it `@IntoSet` in `ExtensionPointsModule`; `position` orders the tiles.
+  `provider()`; see `RecentlyAddedProviderTest`.
+- **Tile:** a list without a `ListTileLook` (`:app`, `ui/home/sections/ListTileLooks.kt`) gets a plain large one. For
+  its own look, implement `LargeTileLook` (`position` orders the tiles) or `SmallTileLook` (a small tile before the
+  mixes) and bind it `@IntoSet` as `ListTileLook` in `ExtensionPointsModule`.
 
 ### Add a search field or tier
 
@@ -124,6 +129,8 @@ else changes. A decision behind a new extension point still gets an ADR (see `do
   `Dispatchers.Default`.
 - **Binding line:** one `@Provides @IntoSet` in `RefillModule` (`:app`).
 - **Test:** there is no contract test; follow `SoloRefillSourceTest`.
+- **New seed:** add it to `RefillSeed` (`:core:model`), then to `PlaybackCommands` and `QueueCodec` (`:playback`),
+  which send and store it (ADR 0178).
 
 ### Add a Stats card or a story page
 
