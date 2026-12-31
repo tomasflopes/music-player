@@ -7,12 +7,11 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application>
-        <!-- Exported on purpose: the system UI, headsets and cars bind to the session through this filter (ADR 0015). -->
         <service
             android:name=".PlaybackService"
             android:exported="true"
             android:foregroundServiceType="mediaPlayback"
-            tools:ignore="ExportedService">
+            tools:ignore="ExportedService"> <!-- system UI, headsets and cars bind here (ADR 0015) -->
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>
@@ -21,7 +20,7 @@
         <receiver
             android:name="androidx.media3.session.MediaButtonReceiver"
             android:exported="true"
-            tools:ignore="ExportedReceiver">
+            tools:ignore="ExportedReceiver"> <!-- the system sends media buttons here -->
             <intent-filter>
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
             </intent-filter>

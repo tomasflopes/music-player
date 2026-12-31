@@ -162,7 +162,7 @@ class PhoneSongRemover(
     }
 }
 
-@Suppress("TooGenericExceptionCaught")
+@Suppress("TooGenericExceptionCaught") // any indexer failure becomes a result
 private suspend fun MediaIndexer.refreshSafely(path: String): IndexResult =
     try {
         refresh(path)

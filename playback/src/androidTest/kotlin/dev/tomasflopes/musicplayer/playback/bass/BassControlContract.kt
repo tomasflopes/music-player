@@ -77,7 +77,7 @@ object BassControlContract {
                         repeat(ROUNDS) { control.setGainDb(if (it % 2 == index) depthDb else 0f) }
                         control.bypass()
                     } catch (
-                        @Suppress("TooGenericExceptionCaught") e: Throwable,
+                        @Suppress("TooGenericExceptionCaught") e: Throwable, // rethrown on the test thread
                     ) {
                         failure = e
                     }

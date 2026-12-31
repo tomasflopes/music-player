@@ -33,7 +33,7 @@ class KeystoreSyncTokenStore(
     override val hasToken: Flow<Boolean> =
         store.data.map { it[TOKEN_CIPHERTEXT] != null && it[TOKEN_IV] != null }.distinctUntilChanged()
 
-    @Suppress("TooGenericExceptionCaught", "SwallowedException", "ReturnCount")
+    @Suppress("TooGenericExceptionCaught", "SwallowedException", "ReturnCount") // an unreadable token is no token
     override suspend fun read(): String? {
         val prefs = store.data.first()
         val iv = prefs[TOKEN_IV] ?: return null

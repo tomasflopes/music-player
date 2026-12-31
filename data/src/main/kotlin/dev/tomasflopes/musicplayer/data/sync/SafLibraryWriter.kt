@@ -27,7 +27,7 @@ data class StoredFile(
     val size: Long,
 )
 
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions") // all the steps of one SAF writer
 class SafLibraryWriter(
     private val resolver: ContentResolver,
     private val settings: SettingsRepository,

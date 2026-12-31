@@ -45,7 +45,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions") // one owner of the player, queue and lock
 internal class PlaybackEngine(
     initialPlayer: ExoPlayer,
     private val queue: PlayQueue,

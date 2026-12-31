@@ -24,7 +24,7 @@ import dev.tomasflopes.musicplayer.steer.SteerQueue
 object SteerModule {
     @Provides fun steerConfig() = SteerConfig()
 
-    @Suppress("LongParameterList")
+    @Suppress("LongParameterList") // Hilt dependency list
     @Provides
     fun steerQueue(
         playback: PlaybackController,

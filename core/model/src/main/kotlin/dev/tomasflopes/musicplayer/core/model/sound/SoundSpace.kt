@@ -34,7 +34,7 @@ class SoundSpace(
 
     private val memos = ConcurrentHashMap<Any, Any>()
 
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST") // a key is only ever stored with one type
     internal fun <T : Any> memo(
         key: Any,
         compute: () -> T,

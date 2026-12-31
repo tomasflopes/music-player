@@ -11,7 +11,7 @@ class SyncMessagesTest {
         action: SyncAction,
     ) = assertEquals(SyncMessage(text, action), SyncMessages.of(r))
 
-    @Suppress("LongMethod")
+    @Suppress("LongMethod") // every message checked in one place
     @Test
     fun `every message has the exact text and action`() {
         check(

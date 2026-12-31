@@ -10,7 +10,7 @@ class Id3TagReader : TagReader {
         } catch (e: IOException) {
             TagReadResult.Failure("cannot read the file: $e")
         } catch (
-            @Suppress("TooGenericExceptionCaught") e: RuntimeException,
+            @Suppress("TooGenericExceptionCaught") e: RuntimeException, // a bad file must not stop the scan
         ) {
             TagReadResult.Failure("internal error: $e")
         }

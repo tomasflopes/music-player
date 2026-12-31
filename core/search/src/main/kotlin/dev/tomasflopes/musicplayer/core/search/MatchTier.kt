@@ -1,6 +1,6 @@
 package dev.tomasflopes.musicplayer.core.search
 
-@Suppress("MagicNumber")
+@Suppress("MagicNumber") // the ranks only order the tiers
 enum class MatchTier(
     val rank: Int,
 ) {

@@ -10,7 +10,7 @@ import dev.tomasflopes.musicplayer.playback.QueueContent
 import dev.tomasflopes.musicplayer.playback.RefillSignal
 import kotlin.random.Random
 
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions") // every queue operation shares the entries and index
 class PlayQueue(
     strategy: ShuffleStrategy,
     random: Random,

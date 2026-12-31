@@ -1,4 +1,4 @@
-@file:Suppress("TooGenericExceptionCaught")
+@file:Suppress("TooGenericExceptionCaught") // each spike step records whatever fails
 
 package dev.tomasflopes.musicplayer.debug.writespike
 

@@ -27,7 +27,7 @@ import javax.inject.Singleton
 object LaneModule {
     @Provides fun laneConfig() = LaneConfig()
 
-    @Suppress("LongParameterList")
+    @Suppress("LongParameterList") // Hilt dependency list
     @Provides
     @Singleton
     fun lanes(
@@ -45,7 +45,7 @@ object LaneModule {
         config: MixConfig,
     ) = LaneScoreBoard(events, taste, config)
 
-    @Suppress("LongParameterList")
+    @Suppress("LongParameterList") // Hilt dependency list
     @Provides
     fun startLane(
         lanes: Lanes,

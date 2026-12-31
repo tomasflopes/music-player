@@ -31,7 +31,7 @@ class PhoneOnlyReview(
 
     suspend fun reopen(paths: List<String>) = reviews.reopen(paths)
 
-    @Suppress("ReturnCount")
+    @Suppress("ReturnCount") // each block returns early
     suspend fun delete(paths: List<String>): DeleteResult {
         if (syncRunning()) return DeleteResult(blocked = DeleteBlock.SYNC_RUNNING)
         if (writer.access() != WriteAccess.Ready) return DeleteResult(blocked = DeleteBlock.NO_WRITE_ACCESS)
@@ -54,7 +54,7 @@ class PhoneOnlyReview(
         return DeleteResult(deleted, failed, skipped.size, onServer.size)
     }
 
-    @Suppress("TooGenericExceptionCaught", "SwallowedException")
+    @Suppress("TooGenericExceptionCaught", "SwallowedException") // any failure counts as not deleted
     private suspend fun remove(path: String): Boolean =
         try {
             remover.remove(path)

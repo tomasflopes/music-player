@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
-@Suppress("LongParameterList")
+@Suppress("LongParameterList") // one argument per dependency, wired in a Hilt module
 class SoloRefillSource(
     private val settings: SettingsRepository,
     private val vectors: SoundVectorSource,

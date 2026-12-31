@@ -29,7 +29,7 @@ class LibraryScanWorker
                 analysis.request()
                 Result.success()
             } catch (
-                @Suppress("TooGenericExceptionCaught") e: Exception,
+                @Suppress("TooGenericExceptionCaught") e: Exception, // any crash marks the scan failed
             ) {
                 Log.e(TAG, "library scan failed", e)
                 progress.failed()

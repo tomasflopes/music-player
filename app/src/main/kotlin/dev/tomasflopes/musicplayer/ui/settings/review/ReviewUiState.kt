@@ -41,7 +41,7 @@ data class ReviewUiState(
             ).joinToString().ifEmpty { null }
 }
 
-@Suppress("LongParameterList")
+@Suppress("LongParameterList") // one argument per input of the screen state
 fun reviewUi(
     items: List<ReviewItem>,
     songs: List<Song>,

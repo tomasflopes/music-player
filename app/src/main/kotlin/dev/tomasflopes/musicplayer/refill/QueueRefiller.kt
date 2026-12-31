@@ -39,7 +39,7 @@ class QueueRefiller(
         } catch (e: CancellationException) {
             throw e
         } catch (
-            @Suppress("TooGenericExceptionCaught") e: Exception,
+            @Suppress("TooGenericExceptionCaught") e: Exception, // a failed refill must not crash
         ) {
             onFailure(signal, e)
         }

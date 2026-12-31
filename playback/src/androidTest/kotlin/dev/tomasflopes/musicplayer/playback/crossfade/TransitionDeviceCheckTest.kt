@@ -236,7 +236,7 @@ class TransitionDeviceCheckTest {
     private fun <T> onMain(block: () -> T): T {
         var result: Any? = null
         instrumentation.runOnMainSync { result = block() }
-        @Suppress("UNCHECKED_CAST")
+        @Suppress("UNCHECKED_CAST") // result holds what block returned
         return result as T
     }
 

@@ -28,7 +28,7 @@ object DeezerParser {
     fun isPlaceholder(url: String): Boolean =
         url.isBlank() || url.contains(EMPTY_HASH_PATH) || url.contains(EMPTY_IMAGE_HASH)
 
-    @Suppress("SwallowedException")
+    @Suppress("SwallowedException") // bad JSON is a failed answer
     fun parse(body: String): DeezerParse =
         try {
             val root = Json.parseToJsonElement(body).jsonObject

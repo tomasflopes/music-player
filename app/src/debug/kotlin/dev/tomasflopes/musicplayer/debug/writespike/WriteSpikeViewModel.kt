@@ -244,7 +244,7 @@ class WriteSpikeViewModel
                         record("cancelled")
                         throw e
                     } catch (
-                        @Suppress("TooGenericExceptionCaught") e: Exception,
+                        @Suppress("TooGenericExceptionCaught") e: Exception, // a spike run shows any failure
                     ) {
                         record("stopped: ${e.javaClass.name}: ${e.message}")
                     } finally {

@@ -36,7 +36,7 @@ class AnalysisBatchWorker
             } catch (e: CancellationException) {
                 throw e
             } catch (
-                @Suppress("TooGenericExceptionCaught") e: Exception,
+                @Suppress("TooGenericExceptionCaught") e: Exception, // any crash is logged and fails the work
             ) {
                 Log.e(TAG, "analysis batch failed", e)
                 Result.failure()

@@ -29,7 +29,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 // Call on the main thread.
-@Suppress("LongParameterList")
+@Suppress("LongParameterList") // one argument per dependency, wired in a Hilt module
 class SteerQueue(
     private val playback: PlaybackController,
     private val vectors: SoundVectorSource,
@@ -52,7 +52,7 @@ class SteerQueue(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (
-            @Suppress("TooGenericExceptionCaught") e: Exception,
+            @Suppress("TooGenericExceptionCaught") e: Exception, // any failure shows a message
         ) {
             onFailure(e)
             messages.show(FAILED)

@@ -17,7 +17,7 @@ data class ItemFields(
 )
 
 open class MediaItemMapper {
-    @Suppress("UnusedParameter")
+    @Suppress("UnusedParameter") // callers pass the entry, no field comes from it
     fun fieldsOf(
         entry: QueueEntry,
         song: Song,

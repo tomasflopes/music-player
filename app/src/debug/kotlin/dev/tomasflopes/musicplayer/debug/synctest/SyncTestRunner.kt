@@ -44,7 +44,7 @@ data class Target(
 )
 
 @Singleton
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions") // one function per device test step
 class SyncTestRunner
     @Inject
     constructor(

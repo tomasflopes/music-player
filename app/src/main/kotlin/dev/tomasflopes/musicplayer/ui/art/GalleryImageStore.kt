@@ -18,7 +18,7 @@ class GalleryImageStore(
 
     fun file(fileName: String): File = File(directory, fileName)
 
-    @Suppress("SwallowedException")
+    @Suppress("SwallowedException") // an unreadable image answers null
     suspend fun copy(
         artistId: ArtistId,
         source: Uri,

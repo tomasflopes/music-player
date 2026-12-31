@@ -36,7 +36,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions") // all of PlaybackController and the player listener
 internal class MediaControllerPlaybackController(
     context: Context,
     private val queue: PlayQueue,

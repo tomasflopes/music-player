@@ -64,7 +64,7 @@ import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions") // one provider per sync dependency
 object SyncDataModule {
     @Provides
     fun libraryWriter(
@@ -101,7 +101,7 @@ object SyncDataModule {
     ): SongDownloaderFactory = SongDownloaderFactory { source -> SongDownloader(source, writer, indexer) }
 
     @Provides
-    @Suppress("LongParameterList")
+    @Suppress("LongParameterList") // Hilt dependency list
     fun phoneOnlyReview(
         writer: LibraryWriter,
         indexer: MediaIndexer,
@@ -185,7 +185,7 @@ object SyncDataModule {
     fun syncConfig(): SyncConfig = SyncConfig()
 
     @Provides
-    @Suppress("LongParameterList")
+    @Suppress("LongParameterList") // Hilt dependency list
     fun librarySync(
         writer: LibraryWriter,
         inventory: PhoneInventory,

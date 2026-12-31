@@ -3,7 +3,7 @@ package dev.tomasflopes.musicplayer.core.sync
 import dev.tomasflopes.musicplayer.core.sync.DownloadOutcome.Changed
 import kotlin.coroutines.cancellation.CancellationException
 
-@Suppress("LongParameterList", "ReturnCount")
+@Suppress("LongParameterList", "ReturnCount") // one port each; failed steps return early
 class LibrarySync(
     private val writer: LibraryWriter,
     private val inventory: PhoneInventory,
@@ -277,7 +277,7 @@ class LibrarySync(
         private fun respelled(records: List<SyncRecord>): List<String> =
             records.mapNotNull { r -> known[SyncPaths.key(r.path)]?.path?.takeIf { it != r.path } }
 
-        @Suppress("TooGenericExceptionCaught")
+        @Suppress("TooGenericExceptionCaught") // any profile failure goes into the report
         private suspend fun fetchProfiles(onEtag: (String?) -> Unit): Boolean {
             emit(SyncPhase.PROFILES)
             if (manifest.profilerVersion !in readableProfiles) {
@@ -306,7 +306,7 @@ class LibrarySync(
             }
         }
 
-        @Suppress("TooGenericExceptionCaught")
+        @Suppress("TooGenericExceptionCaught") // any profile failure goes into the report
         private suspend fun importProfiles(etag: String?) {
             emit(SyncPhase.IMPORTING)
             tally =

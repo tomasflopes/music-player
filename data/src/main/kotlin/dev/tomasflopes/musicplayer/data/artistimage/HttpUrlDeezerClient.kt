@@ -23,7 +23,7 @@ class HttpUrlDeezerClient(
         limit: Int,
     ): String? = gate.withPermit { withContext(dispatcher) { request(query, limit) } }
 
-    @Suppress("SwallowedException")
+    @Suppress("SwallowedException") // a network failure answers null
     private fun request(
         query: String,
         limit: Int,

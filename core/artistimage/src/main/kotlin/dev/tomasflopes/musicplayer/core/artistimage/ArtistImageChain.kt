@@ -26,7 +26,7 @@ class ArtistImageChain(
         return ArtistImage.Initials(initialsOf(artist.name))
     }
 
-    @Suppress("TooGenericExceptionCaught", "SwallowedException")
+    @Suppress("TooGenericExceptionCaught", "SwallowedException") // a source that throws is a miss
     private suspend fun attempt(
         source: ArtistImageSource,
         artist: ArtistRef,

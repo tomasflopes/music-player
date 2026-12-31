@@ -86,7 +86,7 @@ class SyncWorker
                 withContext(NonCancellable) { status.save(LastRun(now(), report), null) }
                 throw e
             } catch (
-                @Suppress("TooGenericExceptionCaught") e: Exception,
+                @Suppress("TooGenericExceptionCaught") e: Exception, // any crash is saved as the run report
             ) {
                 Log.e(TAG, "sync crashed", e)
                 val crashed = SyncReport.crashed(e)
@@ -149,7 +149,7 @@ class SyncWorker
                     ),
                 )
             } catch (
-                @Suppress("TooGenericExceptionCaught") e: Exception,
+                @Suppress("TooGenericExceptionCaught") e: Exception, // a refusal must not fail the sync
             ) {
                 // Android may refuse a foreground start, for example from the background.
                 Log.w(TAG, "foreground start refused: ${e.javaClass.simpleName}")

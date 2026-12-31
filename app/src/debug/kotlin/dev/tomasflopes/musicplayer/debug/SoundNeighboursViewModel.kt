@@ -47,7 +47,7 @@ data class SoundNeighboursUiState(
     val message: String = "",
 )
 
-@Suppress("LongParameterList")
+@Suppress("LongParameterList") // Hilt dependency list
 @HiltViewModel
 class SoundNeighboursViewModel
     @Inject

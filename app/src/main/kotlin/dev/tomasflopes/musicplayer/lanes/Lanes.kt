@@ -21,7 +21,7 @@ class LaneSnapshot(
     val map: LaneMap,
 )
 
-@Suppress("LongParameterList")
+@Suppress("LongParameterList") // one argument per dependency, wired in a Hilt module
 class Lanes(
     private val vectors: SoundVectorSource,
     private val version: ActiveProfilerVersion,

@@ -39,7 +39,7 @@ class ShortcutPublisher(
         } catch (e: CancellationException) {
             throw e
         } catch (
-            @Suppress("TooGenericExceptionCaught") e: Exception,
+            @Suppress("TooGenericExceptionCaught") e: Exception, // a failed publish must not crash
         ) {
             onFailure(e)
         }

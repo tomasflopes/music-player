@@ -97,7 +97,7 @@ class AnalysisBatchRunner(
             } catch (e: CancellationException) {
                 throw e
             } catch (
-                @Suppress("TooGenericExceptionCaught") e: Exception,
+                @Suppress("TooGenericExceptionCaught") e: Exception, // any decoder failure is recorded
             ) {
                 e
             }

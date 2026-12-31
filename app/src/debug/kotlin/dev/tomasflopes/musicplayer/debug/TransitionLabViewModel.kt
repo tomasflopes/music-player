@@ -59,7 +59,7 @@ data class TransitionLabUiState(
     val tallyLines: List<String> = emptyList(),
 )
 
-@Suppress("LongParameterList")
+@Suppress("LongParameterList") // Hilt dependency list
 @HiltViewModel
 class TransitionLabViewModel
     @Inject

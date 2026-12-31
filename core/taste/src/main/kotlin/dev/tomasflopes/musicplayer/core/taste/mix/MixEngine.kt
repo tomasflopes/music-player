@@ -18,7 +18,7 @@ class MixEngine(
     private val query: MixQuery = AnchorQuery(config),
     private val ordering: BatchOrdering = BatchOrdering.smart(SmartShuffleConfig(config.artistGap)),
 ) {
-    @Suppress("LongParameterList")
+    @Suppress("LongParameterList") // each input of the pick is its own parameter
     fun pick(
         seeds: List<MixSeed>,
         library: List<Song>,
@@ -28,7 +28,7 @@ class MixEngine(
         learning: MixLearning,
     ): List<Song> = build(seeds, library, space, recentlyPlayed, random, learning, opening = true)
 
-    @Suppress("LongParameterList")
+    @Suppress("LongParameterList") // each input of the pick is its own parameter
     fun refill(
         seeds: List<MixSeed>,
         library: List<Song>,
@@ -42,7 +42,7 @@ class MixEngine(
     ): List<Song> =
         build(seeds, library, space, recentlyPlayed, random, learning, false, exclude, precedingArtists, level)
 
-    @Suppress("LongParameterList")
+    @Suppress("LongParameterList") // each input of the pick is its own parameter
     private fun build(
         seeds: List<MixSeed>,
         library: List<Song>,

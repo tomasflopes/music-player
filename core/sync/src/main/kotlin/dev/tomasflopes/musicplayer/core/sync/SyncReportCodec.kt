@@ -137,7 +137,7 @@ object SyncReportCodec {
         )
     }
 
-    @Suppress("TooGenericExceptionCaught", "SwallowedException")
+    @Suppress("TooGenericExceptionCaught", "SwallowedException") // unreadable text reads as null
     private inline fun <T> parse(
         text: String,
         read: (JsonObject) -> T?,
