@@ -8,6 +8,7 @@ data class SuggestionConfig(
     val album: AlbumLinkRule = AlbumLinkRule(),
     val taste: TasteRankRule = TasteRankRule(),
     val dismissed: DismissedRule = DismissedRule(),
+    val sound: SoundRule = SoundRule(),
 ) {
     init {
         require(size >= 1) { "size must be at least 1: $size" }
@@ -55,5 +56,27 @@ data class DismissedRule(
         require(artist.isFinite() && artist >= 0) { "artist must not be negative: $artist" }
         require(album.isFinite() && album >= 0) { "album must not be negative: $album" }
         require(maxCount >= 1) { "maxCount must be at least 1: $maxCount" }
+    }
+}
+
+data class SoundRule(
+    val tasteWeight: Double = 0.35,
+    val scale: Double = 6.0,
+    val closest: Int = 600,
+    val sameRecording: Double = 0.005,
+    val anchors: Int = 40,
+    val loudnessTolerance: Double? = 0.1,
+) {
+    init {
+        require(tasteWeight.isFinite() && tasteWeight >= 0) { "tasteWeight must not be negative: $tasteWeight" }
+        require(scale.isFinite() && scale > 0) { "scale must be positive: $scale" }
+        require(closest >= 1) { "closest must be at least 1: $closest" }
+        require(sameRecording.isFinite() && sameRecording >= 0) {
+            "sameRecording must not be negative: $sameRecording"
+        }
+        require(anchors >= 1) { "anchors must be at least 1: $anchors" }
+        require(loudnessTolerance == null || loudnessTolerance in 0.0..1.0) {
+            "loudnessTolerance must be null or in 0..1: $loudnessTolerance"
+        }
     }
 }
