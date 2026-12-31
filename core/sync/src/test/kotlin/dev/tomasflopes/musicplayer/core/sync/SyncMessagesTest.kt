@@ -16,17 +16,17 @@ class SyncMessagesTest {
     fun `every message has the exact text and action`() {
         check(
             SyncReport(ReportKind.MANIFEST_UNREACHABLE),
-            "Can't reach the mini. Turn on Tailscale and try again.",
+            "Can't reach the server. Turn on Tailscale and try again.",
             SyncAction.OPEN_TAILSCALE,
         )
         check(
             SyncReport(ReportKind.MANIFEST_UNAUTHORIZED),
-            "The mini refused this phone's token. Paste the token again in Library sync.",
+            "The server refused this phone's token. Paste the token again in Library sync.",
             SyncAction.OPEN_SETTINGS,
         )
         check(
             SyncReport(ReportKind.MANIFEST_ERROR, detail = "HTTP 500"),
-            "The mini answered with an error (HTTP 500). Nothing was changed.",
+            "The server answered with an error (HTTP 500). Nothing was changed.",
             SyncAction.RETRY,
         )
         check(
@@ -53,23 +53,23 @@ class SyncMessagesTest {
         check(SyncReport(ReportKind.NO_MUSIC_ROOT), "Choose your music folder first.", SyncAction.OPEN_SETTINGS)
         check(
             SyncReport(ReportKind.NOT_CONFIGURED),
-            "Add the mini's address and this phone's token in Library sync.",
+            "Add the server's address and this phone's token in Library sync.",
             SyncAction.OPEN_SETTINGS,
         )
         check(SyncReport(ReportKind.DISABLED), "Library sync is off.", SyncAction.NONE)
         check(
             SyncReport(ReportKind.REFUSED_EMPTY),
-            "The mini's song list is empty, so nothing was changed.",
+            "The server's song list is empty, so nothing was changed.",
             SyncAction.NONE,
         )
         check(
             SyncReport(ReportKind.REFUSED_SHRUNK, published = 10, lastSynced = 20),
-            "The mini lists 10 songs, fewer than 90 % of the 20 from the last sync. Nothing was changed.",
+            "The server lists 10 songs, fewer than 90 % of the 20 from the last sync. Nothing was changed.",
             SyncAction.ALLOW_SHRINK,
         )
         check(
             SyncReport(ReportKind.REFUSED_COLLIDE),
-            "Two songs on the mini differ only in upper and lower case. Rename one on the mini.",
+            "Two songs on the server differ only in upper and lower case. Rename one on the server.",
             SyncAction.NONE,
         )
         check(

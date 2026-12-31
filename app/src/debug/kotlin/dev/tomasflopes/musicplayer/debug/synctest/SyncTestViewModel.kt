@@ -34,7 +34,6 @@ import java.text.DateFormat
 import java.util.Date
 import javax.inject.Inject
 
-private const val DEFAULT_MINI = "https://name.tailnet.ts.net:8443"
 private const val STOP_MS = 5_000L
 private const val READ_WRITE = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 
@@ -52,7 +51,7 @@ data class WorkerUi(
 
 data class SyncTestUiState(
     val target: TargetKind = TargetKind.FAKE,
-    val miniUrl: String = DEFAULT_MINI,
+    val serverUrl: String = "",
     val token: String = "",
     val access: String = "",
     val needsGrant: Boolean = false,
@@ -87,11 +86,18 @@ class SyncTestViewModel
         private val mutable = MutableStateFlow(SyncTestUiState(report = files.lastRun(), token = files.tokenStatus()))
         val state: StateFlow<SyncTestUiState> = mutable.asStateFlow()
         private var job: Job? = null
-        private val target get() = mutable.value.let { Target(it.target, it.miniUrl.trim()) }
+        private val target get() = mutable.value.let { Target(it.target, it.serverUrl.trim()) }
+
+        init {
+            viewModelScope.launch {
+                val saved = syncSettings.settings.first().baseUrl ?: return@launch
+                mutable.update { if (it.serverUrl.isEmpty()) it.copy(serverUrl = saved) else it }
+            }
+        }
 
         fun choose(kind: TargetKind) = mutable.update { it.copy(target = kind) }
 
-        fun miniUrl(url: String) = mutable.update { it.copy(miniUrl = url) }
+        fun serverUrl(url: String) = mutable.update { it.copy(serverUrl = url) }
 
         fun refresh() {
             viewModelScope.launch(Dispatchers.IO) {
@@ -167,7 +173,7 @@ class SyncTestViewModel
                     ) {
                         address.getOrNull()?.baseUrl
                     } else {
-                        target.miniUrl
+                        target.serverUrl
                     },
                 )
                 // The network rule is left as the owner set it (default Wi-Fi only); the switch below changes it.

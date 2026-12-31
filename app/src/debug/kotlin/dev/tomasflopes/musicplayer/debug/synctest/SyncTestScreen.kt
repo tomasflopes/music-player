@@ -23,7 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 
-/** Debug → Sync test: download, resume and delete against the fake server or the mini, in Music/zz-sync-spike. */
+/** Debug → Sync test: download, resume and delete against a fake or the real server, in Music/zz-sync-spike. */
 @Composable
 fun SyncTestScreen(
     viewModel: SyncTestViewModel,
@@ -45,14 +45,14 @@ fun SyncTestScreen(
                     FilterChip(
                         selected = it == state.target,
                         onClick = { viewModel.choose(it) },
-                        label = { Text(if (it == TargetKind.FAKE) "Fake server" else "Mini") },
+                        label = { Text(if (it == TargetKind.FAKE) "Fake server" else "Server") },
                     )
                 }
             }
-            if (state.target == TargetKind.MINI) {
+            if (state.target == TargetKind.SERVER) {
                 OutlinedTextField(
-                    value = state.miniUrl,
-                    onValueChange = viewModel::miniUrl,
+                    value = state.serverUrl,
+                    onValueChange = viewModel::serverUrl,
                     label = { Text("Address") },
                     modifier = Modifier.fillMaxWidth(),
                 )

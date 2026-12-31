@@ -48,11 +48,11 @@ import dev.tomasflopes.musicplayer.ui.components.SettingsDivider
 import dev.tomasflopes.musicplayer.ui.settings.review.ReviewViewModel
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-private const val EXPLANATION = "Copies new and changed songs from the mini to this phone. It never deletes a song."
+private const val EXPLANATION = "Copies new and changed songs from the server to this phone. It never deletes a song."
 private const val ADDRESS_ERROR = "Enter an address like https://name.tailnet.ts.net:8443"
 private const val TOKEN_ERROR = "That doesn't look like a token."
 
-/** Library sync (ADR 0135): the switch, where the mini is, the token, the network rule and the runs. */
+/** Library sync (ADR 0135): the switch, where the server is, the token, the network rule and the runs. */
 @Composable
 fun LibrarySyncScreen(
     onBack: () -> Unit,
@@ -76,7 +76,7 @@ fun LibrarySyncScreen(
         state?.let { ui ->
             SettingsCard(null) { EnableRow(ui, viewModel::setEnabled) }
             if (ui.enabled) {
-                SettingsCard("Mini") { ServerSettings(ui, viewModel, replacing) { replacing = it } }
+                SettingsCard("Server") { ServerSettings(ui, viewModel, replacing) { replacing = it } }
                 QuestionCard(ui.question, viewModel::answer)
                 WriteAndNotice(ui) { viewModel.allowWrite { picker.launch(folderDocument(it)) } }
                 SettingsCard("Sync") {

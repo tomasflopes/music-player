@@ -120,10 +120,10 @@ class PhoneOnlyReviewTest {
     }
 
     @Test
-    fun `a song the mini has under another case is kept and leaves the list`() {
+    fun `a song the server has under another case is kept and leaves the list`() {
         onPhone("A/Song.mp3")
         records += SyncRecord("a/song.MP3", 1, 1, 1, 1, false, false)
-        assertEquals(DeleteResult(onMini = 1), delete("A/Song.mp3"))
+        assertEquals(DeleteResult(onServer = 1), delete("A/Song.mp3"))
         assertEquals(setOf("A/Song.mp3"), files())
         assertEquals(emptySet<String>(), pending())
         assertEquals(0, scans)

@@ -148,7 +148,7 @@ private fun questionUi(pending: PendingDecision): QuestionUi =
             val report =
                 SyncReport(ReportKind.REFUSED_SHRUNK, published = pending.published, lastSynced = pending.lastSynced)
             QuestionUi(
-                "The mini has fewer songs",
+                "The server has fewer songs",
                 SyncMessages.of(report).text +
                     "\nIf you removed them on purpose, sync anyway. The songs stay on this phone.",
                 "Sync anyway",
@@ -175,7 +175,7 @@ private fun confirmUi(pending: PendingDecision.Confirm): QuestionUi {
             SyncMessages.of(report).text,
             "Downloads ${formatBytes(s.bytesToFetch)}.".takeIf { s.bytesToFetch > 0 },
             "Nothing is deleted from this phone.".takeIf { first },
-            "${s.toReplace} songs on this phone will be replaced with the mini's version.".takeIf { many },
+            "${s.toReplace} songs on this phone will be replaced with the server's version.".takeIf { many },
         )
     return QuestionUi(
         if (many && !first) "Many songs changed" else "First sync",
@@ -191,7 +191,7 @@ private fun progressUi(p: SyncProgress?): ProgressUi {
         when (p?.phase) {
             null -> "Starting"
             SyncPhase.RECOVERING -> "Checking earlier downloads"
-            SyncPhase.PLANNING -> "Comparing with the mini"
+            SyncPhase.PLANNING -> "Comparing with the server"
             SyncPhase.DOWNLOADING ->
                 "${p.done} of ${p.total} songs, ${formatBytes(p.bytesDone)} of ${formatBytes(p.bytesTotal)}"
             SyncPhase.PROFILES -> "Getting sound profiles"

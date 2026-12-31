@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
-# Backs up the app's data (listening history, playlists, mixes, settings) from the phone to the mini.
-# Nothing is kept on this computer.
-#
-#   scripts/backup-phone.sh        phone plugged in, no music playing, Tailscale on on this computer
-#
-# The release build can't be read, so a debug build is installed over it (install -r, data kept) and the very same
-# release APK is put back at the end, also when a step fails. The app is stopped first and Android keeps it stopped,
-# so the debug build never runs and never migrates the database.
+# Backs up the app's data (listening history, playlists, mixes, settings) from the phone to the server (ADR 0142).
+# Set PHONE_SERIAL, BACKUP_HOST and BACKUP_DIR in the environment or scripts/local.env (see local.env.example).
+# usage: scripts/backup-phone.sh, with the phone plugged in, no music playing and the server reachable.
 set -euo pipefail
 
-SERIAL=${PHONE_SERIAL:-YOUR_PHONE_SERIAL}
-MINI=${MINI_HOST:-mini}
+here_dir=$(cd "$(dirname "$0")" && pwd)
+env_file=$here_dir/local.env
+[ -f "$env_file" ] || env_file=$(git -C "$here_dir" rev-parse --path-format=absolute --git-common-dir)/../scripts/local.env
+given=$(export -p | grep -E ' (PHONE_SERIAL|BACKUP_HOST|BACKUP_DIR)=' || true)
+if [ -f "$env_file" ]; then . "$env_file"; fi
+eval "$given"
+for name in PHONE_SERIAL BACKUP_HOST BACKUP_DIR; do
+    [ -n "${!name:-}" ] || { echo "FAILED: $name is not set; see scripts/local.env.example" >&2; exit 1; }
+done
+SERIAL=$PHONE_SERIAL
+HOST=$BACKUP_HOST
 PKG=dev.tomasflopes.musicplayer
-DIR=backups/music-player # in the home folder of the mini
+DIR=$BACKUP_DIR # relative to the home folder on the server
 NAME=phone-$(date +%Y-%m-%d_%H%M%S).tar
 cd "$(dirname "$0")/.."
 export PATH="$PATH:$HOME/Library/Android/sdk/platform-tools"
@@ -20,7 +24,7 @@ phone() { adb -s "$SERIAL" "$@"; }
 fail() { echo "FAILED: $*" >&2; exit 1; }
 
 [ "$(phone get-state 2>/dev/null)" = device ] || fail "phone $SERIAL is not connected"
-ssh -o ConnectTimeout=10 "$MINI" "umask 077; mkdir -p $DIR" || fail "can't reach the mini (Tailscale on?)"
+ssh -o ConnectTimeout=10 "$HOST" "umask 077; mkdir -p $DIR" || fail "can't reach the server (Tailscale on?)"
 sessions=$(phone shell dumpsys media_session)
 if [[ $sessions == *state=PLAYING* ]]; then fail "music is playing; pause it first"; fi
 
@@ -65,13 +69,13 @@ if [ -f "$TMP/installed.apk" ]; then
 fi
 [ -z "$(phone shell pidof $PKG || true)" ] || fail "the app started by itself; run this again"
 
-echo "Copying to the mini..."
+echo "Copying to the server..."
 sum=$(phone exec-out run-as $PKG sha256sum databases/music.db | cut -c1-64)
 phone exec-out run-as $PKG tar cf - databases files shared_prefs no_backup |
-    ssh "$MINI" "umask 077; cat > $DIR/$NAME.part"
+    ssh "$HOST" "umask 077; cat > $DIR/$NAME.part"
 [ -z "$(phone shell pidof $PKG || true)" ] || fail "the app started during the copy; run this again"
 
-ssh "$MINI" "python3 - $DIR $NAME $sum" <<'PY' || fail "the backup did not pass its checks; left on the mini as $NAME.part"
+ssh "$HOST" "python3 - $DIR $NAME $sum" <<'PY' || fail "the backup did not pass its checks; left on the server as $NAME.part"
 import hashlib, os, sqlite3, sys, tarfile, tempfile
 folder, name, wanted = sys.argv[1:]
 folder = os.path.expanduser("~/" + folder)
@@ -107,7 +111,7 @@ if new["digest"] != wanted or new["integrity"] != "ok" or new["plays"] == 0:
 older = sorted(f for f in os.listdir(folder) if f.startswith("phone-") and f.endswith(".tar"))
 before = read(os.path.join(folder, older[-1]))["plays"] if older else 0
 os.rename(part, os.path.join(folder, name))
-print("Saved ~/%s on the mini (%.0f MB)" % (os.path.relpath(os.path.join(folder, name), os.path.expanduser("~")),
+print("Saved ~/%s on the server (%.0f MB)" % (os.path.relpath(os.path.join(folder, name), os.path.expanduser("~")),
                                             os.path.getsize(os.path.join(folder, name)) / 1e6))
 print("%(plays)d plays, %(songs)d songs, %(playlists)d playlists, %(mixes)d mixes, database version %(version)d" % new)
 if new["plays"] < before:

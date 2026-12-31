@@ -15,14 +15,14 @@ object SyncMessages {
     fun of(r: SyncReport): SyncMessage =
         when (r.kind) {
             ReportKind.MANIFEST_UNREACHABLE ->
-                SyncMessage("Can't reach the mini. Turn on Tailscale and try again.", SyncAction.OPEN_TAILSCALE)
+                SyncMessage("Can't reach the server. Turn on Tailscale and try again.", SyncAction.OPEN_TAILSCALE)
             ReportKind.MANIFEST_UNAUTHORIZED ->
                 SyncMessage(
-                    "The mini refused this phone's token. Paste the token again in Library sync.",
+                    "The server refused this phone's token. Paste the token again in Library sync.",
                     SyncAction.OPEN_SETTINGS,
                 )
             ReportKind.MANIFEST_ERROR ->
-                SyncMessage("The mini answered with an error (${r.detail}). Nothing was changed.", SyncAction.RETRY)
+                SyncMessage("The server answered with an error (${r.detail}). Nothing was changed.", SyncAction.RETRY)
             ReportKind.NEEDS_WIFI ->
                 SyncMessage("Sync is set to Wi-Fi only. Connect to Wi-Fi and try again.", SyncAction.NONE)
             ReportKind.NO_NETWORK -> SyncMessage("No network connection. Connect and try again.", SyncAction.NONE)
@@ -43,22 +43,26 @@ object SyncMessages {
                 )
             ReportKind.NO_MUSIC_ROOT -> SyncMessage("Choose your music folder first.", SyncAction.OPEN_SETTINGS)
             ReportKind.NOT_CONFIGURED ->
-                SyncMessage("Add the mini's address and this phone's token in Library sync.", SyncAction.OPEN_SETTINGS)
+                SyncMessage(
+                    "Add the server's address and this phone's token in Library sync.",
+                    SyncAction.OPEN_SETTINGS,
+                )
             ReportKind.DISABLED -> SyncMessage("Library sync is off.", SyncAction.NONE)
             ReportKind.REFUSED_EMPTY ->
                 SyncMessage(
-                    "The mini's song list is empty, so nothing was changed.",
+                    "The server's song list is empty, so nothing was changed.",
                     SyncAction.NONE,
                 )
             ReportKind.REFUSED_SHRUNK ->
                 SyncMessage(
-                    "The mini lists ${r.published} songs, fewer than 90 % of the ${r.lastSynced} from the last sync. " +
+                    "The server lists ${r.published} songs, fewer than 90 % of the ${r.lastSynced} " +
+                        "from the last sync. " +
                         "Nothing was changed.",
                     SyncAction.ALLOW_SHRINK,
                 )
             ReportKind.REFUSED_COLLIDE ->
                 SyncMessage(
-                    "Two songs on the mini differ only in upper and lower case. Rename one on the mini.",
+                    "Two songs on the server differ only in upper and lower case. Rename one on the server.",
                     SyncAction.NONE,
                 )
             ReportKind.NEEDS_CONFIRMATION ->

@@ -19,7 +19,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 
 class LibrarySyncUiStateTest {
-    private val on = SyncSettings(enabled = true, baseUrl = "https://mini")
+    private val on = SyncSettings(enabled = true, baseUrl = "https://server")
     private val now = Instant.parse("2026-12-23T12:00:00Z")
     private val last =
         LastRun(Instant.parse("2026-12-23T08:14:00Z").toEpochMilli(), SyncReport(ReportKind.COMPLETED, new = 12))
@@ -60,7 +60,7 @@ class LibrarySyncUiStateTest {
         val texts =
             mapOf(
                 SyncPhase.RECOVERING to "Checking earlier downloads",
-                SyncPhase.PLANNING to "Comparing with the mini",
+                SyncPhase.PLANNING to "Comparing with the server",
                 SyncPhase.PROFILES to "Getting sound profiles",
                 SyncPhase.SCANNING to "Updating the library",
                 SyncPhase.IMPORTING to "Importing sound profiles",
@@ -87,7 +87,7 @@ class LibrarySyncUiStateTest {
     fun `each question has its title, text and button`() {
         val head = "1 already here, 2 to download, 201 to replace, 4 only on this phone.\nDownloads 1.2 GB."
         val keep = "Nothing is deleted from this phone."
-        val replace = "201 songs on this phone will be replaced with the mini's version."
+        val replace = "201 songs on this phone will be replaced with the server's version."
         assertEquals(
             QuestionUi("First sync", "$head\n$keep", "Start sync", "k", false),
             card(ConfirmReason.FIRST_SYNC),
@@ -103,8 +103,8 @@ class LibrarySyncUiStateTest {
         val shrink = ui(status = SyncStatus(pending = PendingDecision.AllowShrink(10, 20, "s"))).question
         assertEquals(
             QuestionUi(
-                "The mini has fewer songs",
-                "The mini lists 10 songs, fewer than 90 % of the 20 from the last sync. Nothing was changed.\n" +
+                "The server has fewer songs",
+                "The server lists 10 songs, fewer than 90 % of the 20 from the last sync. Nothing was changed.\n" +
                     "If you removed them on purpose, sync anyway. The songs stay on this phone.",
                 "Sync anyway",
                 "s",

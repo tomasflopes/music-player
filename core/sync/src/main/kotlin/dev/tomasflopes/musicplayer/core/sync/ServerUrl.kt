@@ -3,7 +3,7 @@ package dev.tomasflopes.musicplayer.core.sync
 import java.net.URI
 import java.net.URISyntaxException
 
-/** What a mini's address may be. The screen normalises with it and the HTTP source uses the same loopback rule. */
+/** What a server's address may be. The screen normalises with it and the HTTP source uses the same loopback rule. */
 object ServerUrl {
     private val LOOPBACK_V4 = Regex("127(\\.\\d{1,3}){3}")
     private const val MAX_PORT = 65_535

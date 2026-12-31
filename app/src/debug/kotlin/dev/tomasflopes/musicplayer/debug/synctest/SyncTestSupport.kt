@@ -114,7 +114,7 @@ class FakeLibrary : AutoCloseable {
         server.publish()
     }
 
-    /** Same size, other bytes, a later time: the file on the mini changed after the manifest was read. */
+    /** Same size, other bytes, a later time: the file on the server changed after the manifest was read. */
     fun change(path: String) {
         val old = songs.getValue(path)
         server.put(path, ByteArray(old.bytes.size) { (old.bytes[it] + 1).toByte() }, old.modifiedMs + CHANGE_MS)

@@ -10,7 +10,7 @@ Date: 2026-11-14 · Status: accepted
 
 **Measured (2026-11-15).** 60 fixed-seed songs (seed 20261114), medians / p95 per song.
 - Mac, 1 thread: full decode 181 / 249 ms; seek-decode 144 / 154 ms; FFT 2048/512 88 / 95 ms; FFT 1024/512 41 / 45 ms. 10 threads: 60 songs in 8.4 s wall (full decode median 644 ms under load). Sample rates over 499 files: 44.1 kHz 59.3 %, 48 kHz 40.3 %, 22.05 kHz 0.4 %.
-- Phone (Galaxy S24, debug build, 1 thread, `largeHeap` on): 59 of 60 songs timed, wall 1124.7 s. Full decode 14,020.9 / 24,661.5 ms; seek-decode of three 20 s windows 4,132.2 / 4,856.6 ms; FFT 2048/512 320.8 / 353.0 ms; FFT 1024/512 151.7 / 165.2 ms. Sample rates over 500 files: 44.1 kHz 55.6 %, 48 kHz 44.4 %. Estimate for 16,000 songs on the phone, 1 thread: full decode + FFT 2048/512 63 h 44 min; seek-decode + FFT 2048/512 19 h 47 min.
+- Phone (debug build, 1 thread, `largeHeap` on): 59 of 60 songs timed, wall 1124.7 s. Full decode 14,020.9 / 24,661.5 ms; seek-decode of three 20 s windows 4,132.2 / 4,856.6 ms; FFT 2048/512 320.8 / 353.0 ms; FFT 1024/512 151.7 / 165.2 ms. Sample rates over 500 files: 44.1 kHz 55.6 %, 48 kHz 44.4 %. Estimate for 16,000 songs on the phone, 1 thread: full decode + FFT 2048/512 63 h 44 min; seek-decode + FFT 2048/512 19 h 47 min.
 - One song failed with `OutOfMemoryError` (a ~273 MB whole-song buffer, refused twice at a 512 MB growth limit). Before `largeHeap` and the sized buffer, the run died at song 15 (256 MB limit; allocations of 128 MB, 69-98 MB and 133 MB).
 
 **Outcome of the rules.**

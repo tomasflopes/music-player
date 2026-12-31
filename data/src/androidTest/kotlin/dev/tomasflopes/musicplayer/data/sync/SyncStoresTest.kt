@@ -99,9 +99,9 @@ class SyncStoresTest {
             val settings = DataStoreSyncSettingsStore(store)
             assertEquals(SyncSettings(enabled = false, baseUrl = null, wifiOnly = true), settings.settings.first())
             settings.setEnabled(true)
-            settings.setBaseUrl(" https://mini ")
+            settings.setBaseUrl(" https://server ")
             settings.setWifiOnly(false)
-            assertEquals(SyncSettings(true, "https://mini", false), settings.settings.first())
+            assertEquals(SyncSettings(true, "https://server", false), settings.settings.first())
             settings.setBaseUrl(null)
             assertNull(settings.settings.first().baseUrl)
         }

@@ -18,7 +18,7 @@ interface SyncSettingsStore {
     suspend fun setWifiOnly(wifiOnly: Boolean)
 }
 
-/** The mini's bearer token. Implementations keep it encrypted; it is never shown or logged. */
+/** The server's bearer token. Implementations keep it encrypted; it is never shown or logged. */
 interface SyncTokenStore {
     val hasToken: Flow<Boolean>
 

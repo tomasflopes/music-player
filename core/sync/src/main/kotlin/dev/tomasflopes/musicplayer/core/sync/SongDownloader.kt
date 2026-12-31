@@ -12,7 +12,7 @@ sealed interface DownloadOutcome {
         val index: IndexResult,
     ) : DownloadOutcome
 
-    /** The file on the mini no longer matches the manifest. Nothing was committed; the next publish fixes it. */
+    /** The file on the server no longer matches the manifest. Nothing was committed; the next publish fixes it. */
     data object Changed : DownloadOutcome
 
     /** The phone cannot store this name, or the size was wrong. The partial is gone. */

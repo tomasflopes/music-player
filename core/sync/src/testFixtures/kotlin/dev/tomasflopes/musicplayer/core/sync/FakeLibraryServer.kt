@@ -22,7 +22,7 @@ data class ServedRequest(
 )
 
 /**
- * The mini's static server as measured on 2026-12-18 (ADR 0125), on MockWebServer: bearer token, ETag and 304, Range
+ * The static server as measured on 2026-12-18 (ADR 0125), on MockWebServer: bearer token, ETag and 304, Range
  * and 206, `If-Range` by date or ETag, 416, 401 and 404 with empty bodies, `Last-Modified` from each file, no
  * compression, 0-byte files, percent-encoded paths that resolve in NFC and NFD. It serves an in-memory library.
  * Tests, instrumented tests and the debug screen share it (ADR 0127).

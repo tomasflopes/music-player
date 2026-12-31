@@ -27,7 +27,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.TimeUnit
 
-/** [LibrarySource] over HTTP against the mini's static server (ADRs 0125, 0127). */
+/** [LibrarySource] over HTTP against the static server (ADRs 0125, 0127). */
 class HttpLibrarySource(
     private val address: ServerAddress,
     client: OkHttpClient,

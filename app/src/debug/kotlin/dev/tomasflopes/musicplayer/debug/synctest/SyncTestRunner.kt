@@ -36,11 +36,11 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.TimeSource
 
-enum class TargetKind { FAKE, MINI }
+enum class TargetKind { FAKE, SERVER }
 
 data class Target(
     val kind: TargetKind,
-    val miniUrl: String,
+    val serverUrl: String,
 )
 
 /**
@@ -80,13 +80,13 @@ class SyncTestRunner
 
         suspend fun writeAccess(): WriteAccess = writer.access()
 
-        private fun baseUrl(t: Target) = if (t.kind == TargetKind.FAKE) fake().server.baseUrl else t.miniUrl
+        private fun baseUrl(t: Target) = if (t.kind == TargetKind.FAKE) fake().server.baseUrl else t.serverUrl
 
         fun address(t: Target): ServerAddress =
             if (t.kind == TargetKind.FAKE) {
                 ServerAddress(fake().server.baseUrl, fake().server.token)
             } else {
-                ServerAddress(t.miniUrl, checkNotNull(files.token()) { "no token file: push files/sync-test/token" })
+                ServerAddress(t.serverUrl, checkNotNull(files.token()) { "no token file: push files/sync-test/token" })
             }
 
         private suspend fun session(t: Target): Session {

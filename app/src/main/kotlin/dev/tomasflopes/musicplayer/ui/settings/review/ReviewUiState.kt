@@ -88,10 +88,10 @@ fun deleteDialog(rows: List<ReviewRow>): ReviewDialog {
             },
         text =
             if (one) {
-                "It isn't on the mini, so this may be the only copy. This can't be undone. " +
+                "It isn't on the server, so this may be the only copy. This can't be undone. " +
                     "Its plays stay in your stats."
             } else {
-                "They aren't on the mini, so these may be the only copies. This can't be undone. " +
+                "They aren't on the server, so these may be the only copies. This can't be undone. " +
                     "Their plays stay in your stats."
             },
         button = "Delete",
@@ -120,11 +120,11 @@ fun deletedNotice(result: DeleteResult): String? =
             listOfNotNull(
                 result.deleted.takeIf { it > 0 }?.let { "Deleted $it ${if (it == 1) "song" else "songs"}." },
                 result.failed.takeIf { it > 0 }?.let { "$it couldn't be deleted." },
-                result.onMini.takeIf { it > 0 }?.let {
+                result.onServer.takeIf { it > 0 }?.let {
                     if (it == 1) {
-                        "1 is on the mini now, so it was kept."
+                        "1 is on the server now, so it was kept."
                     } else {
-                        "$it are on the mini now, so they were kept."
+                        "$it are on the server now, so they were kept."
                     }
                 },
             ).joinToString(" ").ifEmpty { null }

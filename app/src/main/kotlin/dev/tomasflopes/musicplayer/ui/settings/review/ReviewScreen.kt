@@ -58,7 +58,7 @@ import dev.tomasflopes.musicplayer.ui.selection.SelectionState
 import dev.tomasflopes.musicplayer.ui.theme.ArtSize
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-private const val INTRO = "These songs aren't on the mini. They keep playing until you decide."
+private const val INTRO = "These songs aren't on the server. They keep playing until you decide."
 private const val SELECTED_ALPHA = 0.18f
 private val CardCorner = 18.dp
 
@@ -185,7 +185,7 @@ private fun ReviewList(
     }
 }
 
-/** The second line is the path: a song renamed on the mini has the same title twice. */
+/** The second line is the path: a song renamed on the server has the same title twice. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ReviewSongRow(

@@ -170,7 +170,7 @@ class SyncWorker
             return Notification
                 .Builder(context, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.stat_sys_download)
-                .setContentTitle("Syncing with the mini")
+                .setContentTitle("Syncing with the server")
                 .setContentText(progress?.let { "${it.done} of ${it.total}" })
                 .setOngoing(true)
                 .addAction(

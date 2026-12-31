@@ -72,7 +72,7 @@ class LibraryWriterCandidate(
         val partials = writer.partials()
         val mine =
             partials.firstOrNull { it.path == path } ?: return listOf("partials: ${partials.size}, none for the song")
-        // The mini's manifest would carry the version the partial was named with.
+        // The server's manifest would carry the version the partial was named with.
         val manifest = Manifest(0, 1, "Music", listOf(ManifestFile(path, size, mine.version, 0)))
         val steps = PartialRecovery.plan(partials, manifest)
         val lines =

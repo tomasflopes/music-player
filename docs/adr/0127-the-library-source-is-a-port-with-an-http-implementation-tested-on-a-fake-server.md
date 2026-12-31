@@ -2,7 +2,7 @@
 
 Date: 2026-12-18 · Status: proposed · Extends 0028, 0117, 0125, 0126
 
-**Context.** Sync reads `manifest.json`, `profiles.jsonl` and songs from the mini (ADR 0125) and must resume a cut download, tell failures apart for the messages of ADR 0126, and be testable without the mini or a phone.
+**Context.** Sync reads `manifest.json`, `profiles.jsonl` and songs from the server (ADR 0125) and must resume a cut download, tell failures apart for the messages of ADR 0126, and be testable without the server or a phone.
 
 **Decision.** `:core:sync` holds the `LibrarySource` port (manifest, profiles, song from a byte offset), `SourceResult` and `SourceFailure` (unreachable, unauthorized, not found, range not satisfiable, status, interrupted, bad manifest), and `SongDownloader`, which writes through `LibraryWriter`. `HttpLibrarySource` in `:app` (the only module the network guard lets use OkHttp, ADR 0028) implements it with OkHttp: bearer token, `If-None-Match`, `Range` with `If-Range` set to the HTTP date of the manifest's `modified_ms`, path segments percent-encoded by `HttpUrl`. `FakeLibraryServer` (MockWebServer, as measured in ADR 0125) is a test fixture shared by JVM tests, instrumented tests and the debug screen. `LibrarySourceContract` runs on `FakeLibrarySource` and on `HttpLibrarySource`.
 

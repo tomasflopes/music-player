@@ -8,12 +8,12 @@ import kotlin.coroutines.coroutineContext
 
 enum class DeleteBlock { SYNC_RUNNING, NO_WRITE_ACCESS, OTHER_FOLDER }
 
-/** How many songs went each way. [skipped] were not pending any more; [onMini] are published after all. */
+/** How many songs went each way. [skipped] were not pending any more; [onServer] are published after all. */
 data class DeleteResult(
     val deleted: Int = 0,
     val failed: Int = 0,
     val skipped: Int = 0,
-    val onMini: Int = 0,
+    val onServer: Int = 0,
     val blocked: DeleteBlock? = null,
 )
 
@@ -42,8 +42,8 @@ class PhoneOnlyReview(
         val pending = reviews.pending()
         val (chosen, skipped) = paths.partition { it in pending }
         val published = synced.all().mapTo(HashSet()) { SyncPaths.key(it.path) }
-        val (onMini, phoneOnly) = chosen.partition { SyncPaths.key(it) in published }
-        if (onMini.isNotEmpty()) reviews.forget(onMini)
+        val (onServer, phoneOnly) = chosen.partition { SyncPaths.key(it) in published }
+        if (onServer.isNotEmpty()) reviews.forget(onServer)
         var deleted = 0
         var failed = 0
         try {
@@ -55,7 +55,7 @@ class PhoneOnlyReview(
         } finally {
             if (deleted > 0) refresh.request()
         }
-        return DeleteResult(deleted, failed, skipped.size, onMini.size)
+        return DeleteResult(deleted, failed, skipped.size, onServer.size)
     }
 
     @Suppress("TooGenericExceptionCaught", "SwallowedException")

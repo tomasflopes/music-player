@@ -1,6 +1,6 @@
 package dev.tomasflopes.musicplayer.debug.labels
 
-/** One item of a session with its answer. [path] and [size] are how the mini finds the file. */
+/** One item of a session with its answer. [path] and [size] are how the server finds the file. */
 data class LabelItem(
     val songId: Long,
     val path: String,

@@ -115,7 +115,7 @@ class SyncWorkerTest {
 
     private fun configure(
         enabled: Boolean = true,
-        url: String? = "https://mini",
+        url: String? = "https://server",
         wifiOnly: Boolean = true,
     ) = runBlocking {
         settings.setEnabled(enabled)

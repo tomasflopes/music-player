@@ -63,13 +63,13 @@ class ReviewUiStateTest {
         val one = deleteDialog(ui().pending.take(1))
         assertEquals("Delete \"Twice\" from this phone?", one.title)
         assertEquals(
-            "It isn't on the mini, so this may be the only copy. This can't be undone. Its plays stay in your stats.",
+            "It isn't on the server, so this may be the only copy. This can't be undone. Its plays stay in your stats.",
             one.text,
         )
         val two = deleteDialog(ui().pending)
         assertEquals("Delete 2 songs from this phone?", two.title)
         assertEquals(
-            "They aren't on the mini, so these may be the only copies. This can't be undone. " +
+            "They aren't on the server, so these may be the only copies. This can't be undone. " +
                 "Their plays stay in your stats.",
             two.text,
         )
@@ -82,10 +82,10 @@ class ReviewUiStateTest {
         assertEquals("Deleted 3 songs.", deletedNotice(DeleteResult(deleted = 3)))
         assertEquals("Deleted 1 song.", deletedNotice(DeleteResult(deleted = 1)))
         assertEquals("Deleted 2 songs. 1 couldn't be deleted.", deletedNotice(DeleteResult(deleted = 2, failed = 1)))
-        assertEquals("1 is on the mini now, so it was kept.", deletedNotice(DeleteResult(onMini = 1)))
+        assertEquals("1 is on the server now, so it was kept.", deletedNotice(DeleteResult(onServer = 1)))
         assertEquals(
-            "Deleted 1 song. 2 are on the mini now, so they were kept.",
-            deletedNotice(DeleteResult(deleted = 1, onMini = 2)),
+            "Deleted 1 song. 2 are on the server now, so they were kept.",
+            deletedNotice(DeleteResult(deleted = 1, onServer = 2)),
         )
         assertNull(deletedNotice(DeleteResult(skipped = 1)))
         assertEquals("Wait for the sync to finish.", deletedNotice(DeleteResult(blocked = DeleteBlock.SYNC_RUNNING)))

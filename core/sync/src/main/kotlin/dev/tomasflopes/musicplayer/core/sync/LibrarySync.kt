@@ -210,7 +210,7 @@ class LibrarySync(
                         dateApplied = old?.dateApplied ?: false,
                     )
                 }
-            // A case-only rename on the mini is the same song: drop the old spelling's record (SQLite keys are exact).
+            // A case-only rename on the server is the same song: drop the old spelling's record (exact SQLite keys).
             store.forget(respelled(records))
             store.record(records)
             records.forEach { known[SyncPaths.key(it.path)] = it }

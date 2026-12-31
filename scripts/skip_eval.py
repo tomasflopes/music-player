@@ -3,7 +3,7 @@
 
 Read only. Takes a phone backup (.tar with databases/) or a music.db and prints totals, never song names.
 
-  python3 scripts/skip_eval.py ~/Backups/music-player/phone-2026-12-23/app-data-v8-before-release.tar
+  python3 scripts/skip_eval.py backups/phone-2026-01-01_120000.tar
   python3 scripts/skip_eval.py <backup> --since 2027-01-10     only plays from that day on (after a change)
 
 A skip here is a song left before half of it was heard. Runs of 3 or more skips under 15 s, starting at most 60 s

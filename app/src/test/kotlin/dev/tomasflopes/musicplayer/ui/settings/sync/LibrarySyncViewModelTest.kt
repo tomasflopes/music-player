@@ -84,10 +84,10 @@ class LibrarySyncViewModelTest {
     fun `only a good address is saved, normalised`() =
         runTest {
             val model = viewModel()
-            assertFalse(model.saveAddress("http://mini"))
+            assertFalse(model.saveAddress("http://server"))
             assertNull(model.ui().address)
-            assertTrue(model.saveAddress(" mini:8443/ "))
-            assertEquals("https://mini:8443", model.ui().address)
+            assertTrue(model.saveAddress(" server:8443/ "))
+            assertEquals("https://server:8443", model.ui().address)
         }
 
     @Test
@@ -125,12 +125,12 @@ class LibrarySyncViewModelTest {
     fun `switching off and on keeps the saved values`() =
         runTest {
             val model = viewModel()
-            model.saveAddress("mini")
+            model.saveAddress("server")
             model.setWifiOnly(false)
             model.setEnabled(false)
             assertEquals("Off", model.ui().rowValue)
             model.setEnabled(true)
-            assertEquals("https://mini", model.ui().address)
+            assertEquals("https://server", model.ui().address)
             assertFalse(model.ui().wifiOnly)
         }
 

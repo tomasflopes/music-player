@@ -96,7 +96,7 @@ class SyncPlannerTest {
     }
 
     @Test
-    fun `a kept song is not listed for review and goes stale once the mini has it`() {
+    fun `a kept song is not listed for review and goes stale once the server has it`() {
         val local = listOf(LocalFile("mine.mp3", 10L))
 
         val before = plan(listOf(song("a.mp3")), local, kept = setOf("mine.mp3"))
@@ -110,7 +110,7 @@ class SyncPlannerTest {
     }
 
     @Test
-    fun `synced paths the mini no longer lists are forgotten`() {
+    fun `synced paths the server no longer lists are forgotten`() {
         val last = listOf(synced("z.mp3"), synced("A.mp3"), synced("b.mp3"))
         val result = decide(listOf(song("a.mp3")), synced = last, allowShrink = true) as Plan
 
@@ -118,7 +118,7 @@ class SyncPlannerTest {
     }
 
     @Test
-    fun `a rename on the mini is one download and one phone only`() {
+    fun `a rename on the server is one download and one phone only`() {
         val result = plan(listOf(song("new.mp3")), listOf(LocalFile("old.mp3", 10L)), listOf(synced("old.mp3")))
 
         assertEquals(listOf(song("new.mp3")), result.downloads)
