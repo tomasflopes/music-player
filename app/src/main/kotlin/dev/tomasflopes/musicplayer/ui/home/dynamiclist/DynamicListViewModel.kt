@@ -8,9 +8,9 @@ import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.SongRef
 import dev.tomasflopes.musicplayer.core.model.lists.DynamicListProvider
 import dev.tomasflopes.musicplayer.core.model.ref
-import dev.tomasflopes.musicplayer.playback.PlayRequest
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.ui.WhileSubscribed
+import dev.tomasflopes.musicplayer.ui.playFrom
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,8 +71,7 @@ class DynamicListViewModel
             picked: Boolean,
         ) {
             val ready = state.value as? DynamicListUiState.Ready ?: return
-            if (startIndex !in ready.songs.indices) return
-            playback.play(PlayRequest(ready.songs.map { it.ref }, startIndex, shuffle, ready.playSource, picked))
+            playback.playFrom(ready.songs, startIndex, shuffle, ready.playSource, picked)
         }
 
         private fun render(id: String?): Flow<DynamicListUiState> {

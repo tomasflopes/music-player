@@ -6,11 +6,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.lists.DynamicListProvider
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
-import dev.tomasflopes.musicplayer.core.model.ref
 import dev.tomasflopes.musicplayer.core.taste.lists.RecentlyAddedProvider
-import dev.tomasflopes.musicplayer.playback.PlayRequest
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.ui.WhileSubscribed
+import dev.tomasflopes.musicplayer.ui.playFrom
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
@@ -51,9 +50,7 @@ class JustAddedViewModel
             shuffle: Boolean,
             picked: Boolean,
         ) {
-            val songs = state.value?.songs.orEmpty()
             val source = list?.playSource ?: return
-            if (index !in songs.indices) return
-            playback.play(PlayRequest(songs.map { it.ref }, index, shuffle, source, picked))
+            playback.playFrom(state.value?.songs.orEmpty(), index, shuffle, source, picked)
         }
     }

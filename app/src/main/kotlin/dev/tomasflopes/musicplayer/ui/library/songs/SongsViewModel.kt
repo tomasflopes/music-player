@@ -7,11 +7,11 @@ import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.ref
-import dev.tomasflopes.musicplayer.playback.PlayRequest
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.ui.WhileSubscribed
 import dev.tomasflopes.musicplayer.ui.library.IndexedList
 import dev.tomasflopes.musicplayer.ui.library.indexed
+import dev.tomasflopes.musicplayer.ui.playFrom
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
@@ -31,8 +31,7 @@ class SongsViewModel
 
         fun onSongClick(index: Int) {
             val shown = songs.value?.items ?: return
-            if (index !in shown.indices) return
-            playback.play(PlayRequest(shown.map { it.ref }, index, shuffle = false, PlaySource.SONGS, picked = true))
+            playback.playFrom(shown, index, shuffle = false, PlaySource.SONGS, picked = true)
         }
 
         fun onPlayNext(song: Song) = playback.playNext(listOf(song.ref))

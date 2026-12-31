@@ -11,11 +11,11 @@ import dev.tomasflopes.musicplayer.core.model.ports.AlbumReader
 import dev.tomasflopes.musicplayer.core.model.ports.ArtistReader
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.ref
-import dev.tomasflopes.musicplayer.playback.PlayRequest
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.ui.WhileSubscribed
 import dev.tomasflopes.musicplayer.ui.library.albums.AlbumListItem
 import dev.tomasflopes.musicplayer.ui.library.albums.withCovers
+import dev.tomasflopes.musicplayer.ui.playFrom
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,14 +52,14 @@ class ArtistViewModel
         fun onShuffle() {
             val ready = state.value as? ArtistUiState.Ready ?: return
             val songs = artistShuffleSongs(ready.songs, ready.featuredOn)
-            send(songs, 0, shuffle = true, PlaySource.ARTIST_SHUFFLE, picked = false)
+            playback.playFrom(songs, 0, shuffle = true, PlaySource.ARTIST_SHUFFLE, picked = false)
         }
 
         fun onSongClick(index: Int) = playOwn(startIndex = index, shuffle = false, picked = true)
 
         fun onFeaturedClick(index: Int) {
             val ready = state.value as? ArtistUiState.Ready ?: return
-            send(ready.featuredOn, index, shuffle = false, PlaySource.ARTIST, picked = true)
+            playback.playFrom(ready.featuredOn, index, shuffle = false, PlaySource.ARTIST, picked = true)
         }
 
         fun onPlayNext(song: Song) = playback.playNext(listOf(song.ref))
@@ -73,18 +73,7 @@ class ArtistViewModel
         ) {
             val ready = state.value as? ArtistUiState.Ready ?: return
             val source = PlaySource.ARTIST.withShuffle(shuffle)
-            send(ready.songs, startIndex, shuffle, source, picked)
-        }
-
-        private fun send(
-            songs: List<Song>,
-            startIndex: Int,
-            shuffle: Boolean,
-            source: PlaySource,
-            picked: Boolean,
-        ) {
-            if (startIndex !in songs.indices) return
-            playback.play(PlayRequest(songs.map { it.ref }, startIndex, shuffle, source, picked))
+            playback.playFrom(ready.songs, startIndex, shuffle, source, picked)
         }
 
         private fun render(id: ArtistId): Flow<ArtistUiState> =

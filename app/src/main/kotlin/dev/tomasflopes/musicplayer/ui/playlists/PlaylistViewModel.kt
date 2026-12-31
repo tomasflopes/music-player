@@ -10,11 +10,10 @@ import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistId
 import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistReader
 import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistStore
 import dev.tomasflopes.musicplayer.core.model.playlists.RenamePlaylist
-import dev.tomasflopes.musicplayer.core.model.ref
 import dev.tomasflopes.musicplayer.core.model.undo.UndoSlot
-import dev.tomasflopes.musicplayer.playback.PlayRequest
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.ui.WhileSubscribed
+import dev.tomasflopes.musicplayer.ui.playFrom
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,9 +74,7 @@ class PlaylistViewModel
             picked: Boolean,
         ) {
             val ready = state.value as? PlaylistUiState.Ready ?: return
-            if (index !in ready.songs.indices) return
-            val songs = ready.songs.map { it.ref }
-            playback.play(PlayRequest(songs, index, shuffle, PlaySource.PLAYLIST, picked, ready.id.value))
+            playback.playFrom(ready.songs, index, shuffle, PlaySource.PLAYLIST, picked, ready.id.value)
         }
 
         suspend fun rename(name: String): Boolean {
