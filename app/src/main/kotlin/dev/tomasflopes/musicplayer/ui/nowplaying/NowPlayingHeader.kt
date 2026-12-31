@@ -2,7 +2,6 @@ package dev.tomasflopes.musicplayer.ui.nowplaying
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.core.model.Song
@@ -45,7 +42,6 @@ import dev.tomasflopes.musicplayer.playback.PlaybackPosition
 import dev.tomasflopes.musicplayer.playback.PlaybackState
 import dev.tomasflopes.musicplayer.playback.queue.RepeatMode
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
-import dev.tomasflopes.musicplayer.ui.components.subtitle
 import dev.tomasflopes.musicplayer.ui.playlists.AddTarget
 import dev.tomasflopes.musicplayer.ui.playlists.AddToPlaylistSheet
 import dev.tomasflopes.musicplayer.ui.sound.SoundSheet
@@ -60,9 +56,8 @@ private val PlayIconSize = 40.dp
 private val SkipIconSize = 32.dp
 private val AddButtonSize = 48.dp
 private const val QUIET_CONTAINER_ALPHA = 0.12f
-private const val TITLE_LINES = 2
 
-/** The large cover, the song's tags (a tap shows its sound), the seek bar, the transport and what else to do. */
+/** The large cover, the song's tags (they lead to their pages), the seek bar, the transport and what else to do. */
 @Composable
 internal fun NowPlayingHeader(
     state: PlaybackState,
@@ -78,11 +73,11 @@ internal fun NowPlayingHeader(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Cover(song, coverSide, state.isPlaying)
-        Row(Modifier.padding(top = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-            SongText(song, onShowSound = { showingSound = true }, Modifier.weight(1f))
+        Row(Modifier.padding(top = Spacing.xxxs), verticalAlignment = Alignment.CenterVertically) {
+            SongText(song, Modifier.weight(1f))
             AddToPlaylistButton(song.id)
         }
-        SeekBar(position, actions.onSeek, Modifier.padding(top = Spacing.xxs))
+        SeekBar(position, actions.onSeek)
         TransportRow(state, actions)
         SteerControl(actions.onSteer)
         QuietActions(
@@ -113,29 +108,6 @@ private fun Cover(
         onTint = true,
         shape = CoverShape,
     )
-}
-
-@Composable
-private fun SongText(
-    song: Song,
-    onShowSound: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier.clickable(onClickLabel = "Show sound", onClick = onShowSound).padding(end = Spacing.xs)) {
-        Text(
-            text = song.title,
-            style = MaterialTheme.typography.headlineMedium,
-            maxLines = TITLE_LINES,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = song.subtitle(),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
 }
 
 /** "+" (design 7.12): opens the add sheet for the playing song, so even in Shuffle all it is one tap away. */

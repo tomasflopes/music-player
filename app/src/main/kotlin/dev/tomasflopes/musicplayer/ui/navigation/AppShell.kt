@@ -133,7 +133,14 @@ private fun Tabs(onPickFolder: () -> Unit) {
         // A new editor already open gives way to this one, so it is filled with these songs.
         navController.navigate(NewMixRoute.create(seeds)) { popUpTo(NewMixRoute.PATTERN) { inclusive = true } }
     }
-    CompositionLocalProvider(LocalNewMix provides openNewMix) {
+    val openPage: (SongPage) -> Unit = { page ->
+        nowPlayingOpen = false
+        val shown = navController.currentBackStackEntry
+        if (!page.isShowing(shown?.destination?.route, shown?.arguments?.getLong(page.argument))) {
+            navController.navigate(page.route)
+        }
+    }
+    CompositionLocalProvider(LocalNewMix provides openNewMix, LocalOpenPage provides openPage) {
         Scaffold(
             snackbarHost = { UndoSnackbarHost(enabled = !nowPlayingOpen) },
             bottomBar = {
