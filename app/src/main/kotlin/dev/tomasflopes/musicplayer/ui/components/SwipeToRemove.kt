@@ -25,7 +25,7 @@ fun SwipeToRemove(
     val latestRemove by rememberUpdatedState(onRemove)
     var removals by remember { mutableIntStateOf(0) }
 
-    @Suppress("DEPRECATION") // replaced in the next commit
+    @Suppress("DEPRECATION") // onDismiss only removes after the slide ends, and removes an undone row again
     val swipe =
         rememberSwipeToDismissBoxState(
             confirmValueChange = {
