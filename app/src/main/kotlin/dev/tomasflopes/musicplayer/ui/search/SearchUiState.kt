@@ -62,3 +62,10 @@ sealed interface SearchUiState {
         val items: List<SearchItem>,
     ) : SearchUiState
 }
+
+internal fun SearchUiState.shownSongs(): List<Song> =
+    when (this) {
+        is SearchUiState.Results -> sections.songs.map { it.song }
+        is SearchUiState.SeeAll -> items.filterIsInstance<SongItem>().map { it.song }
+        else -> emptyList()
+    }

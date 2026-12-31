@@ -1,10 +1,8 @@
-package dev.tomasflopes.musicplayer.ui.search
+package dev.tomasflopes.musicplayer.ui.components
 
 import androidx.compose.runtime.Composable
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
-import dev.tomasflopes.musicplayer.ui.components.SongMenuButton
-import dev.tomasflopes.musicplayer.ui.components.SongRow
 import dev.tomasflopes.musicplayer.ui.selection.SelectionState
 
 @Composable
@@ -29,10 +27,3 @@ internal fun SelectableSongRow(
         },
     )
 }
-
-internal fun SearchUiState.shownSongs(): List<Song> =
-    when (this) {
-        is SearchUiState.Results -> sections.songs.map { it.song }
-        is SearchUiState.SeeAll -> items.filterIsInstance<SongItem>().map { it.song }
-        else -> emptyList()
-    }

@@ -54,6 +54,7 @@ import dev.tomasflopes.musicplayer.ui.components.MarkedCover
 import dev.tomasflopes.musicplayer.ui.components.ScreenTitle
 import dev.tomasflopes.musicplayer.ui.components.SearchField
 import dev.tomasflopes.musicplayer.ui.components.SectionHeader
+import dev.tomasflopes.musicplayer.ui.components.SelectableSongRow
 import dev.tomasflopes.musicplayer.ui.components.SongMenuButton
 import dev.tomasflopes.musicplayer.ui.components.TopButton
 import dev.tomasflopes.musicplayer.ui.components.TopPictureSize
