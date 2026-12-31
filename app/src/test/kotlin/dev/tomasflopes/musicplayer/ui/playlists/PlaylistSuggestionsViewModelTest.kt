@@ -3,12 +3,14 @@ package dev.tomasflopes.musicplayer.ui.playlists
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongArtists
 import dev.tomasflopes.musicplayer.core.model.SongId
+import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.playlists.AddSongsToPlaylist
 import dev.tomasflopes.musicplayer.core.model.playlists.InMemoryDismissals
 import dev.tomasflopes.musicplayer.core.model.playlists.InMemoryPlaylists
 import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistId
 import dev.tomasflopes.musicplayer.core.model.ports.SongArtistSource
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
+import dev.tomasflopes.musicplayer.core.model.ref
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import dev.tomasflopes.musicplayer.core.taste.score.ArtistScore
 import dev.tomasflopes.musicplayer.core.taste.score.ScoreBoard
@@ -21,8 +23,10 @@ import dev.tomasflopes.musicplayer.core.taste.suggest.SoundSuggestionRanker
 import dev.tomasflopes.musicplayer.core.taste.suggest.SuggestionPlace
 import dev.tomasflopes.musicplayer.core.taste.suggest.SuggestionRanker
 import dev.tomasflopes.musicplayer.core.taste.suggest.TasteScoreFilter
+import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
 import dev.tomasflopes.musicplayer.fakes.testSong
+import dev.tomasflopes.musicplayer.playback.PlayRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -49,6 +53,7 @@ class PlaylistSuggestionsViewModelTest {
     private val playlists = InMemoryPlaylists(songs)
     private val dismissals = InMemoryDismissals()
     private val clock = Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC)
+    private val playback = FakePlaybackController()
 
     @BeforeEach
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -90,6 +95,7 @@ class PlaylistSuggestionsViewModelTest {
             AddSongsToPlaylist(playlists, clock),
             dismissals,
             clock,
+            playback,
         )
 
     private suspend fun playlistWith(vararg ids: Long): PlaylistId {
@@ -219,5 +225,47 @@ class PlaylistSuggestionsViewModelTest {
             viewModel.onDismiss(songs[0])
 
             assertEquals(emptyList<Long>(), viewModel.shown())
+        }
+
+    @Test
+    fun `a tap plays the shown suggestions from that song on, in order`() =
+        runTest {
+            val id = playlistWith(1, 2)
+            val viewModel = viewModel()
+            watch(viewModel)
+            viewModel.open(id, SuggestionPlace.PLAYLIST_PAGE)
+
+            viewModel.onPlay(songs[3])
+
+            val refs = listOf(songs[3].ref, songs[4].ref, songs[5].ref)
+            assertEquals(
+                listOf(PlayRequest(refs, 0, shuffle = false, PlaySource.SONGS, picked = true)),
+                playback.requests,
+            )
+        }
+
+    @Test
+    fun `a tap on a song that is no longer suggested plays nothing`() =
+        runTest {
+            val id = playlistWith(1, 2)
+            val viewModel = viewModel()
+            watch(viewModel)
+            viewModel.open(id, SuggestionPlace.PLAYLIST_PAGE)
+
+            viewModel.onPlay(songs[0])
+
+            assertEquals(emptyList<PlayRequest>(), playback.requests)
+        }
+
+    @Test
+    fun `the song menu queues the song`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onPlayNext(songs[2])
+            viewModel.onAddToQueue(songs[3])
+
+            assertEquals(listOf(listOf(songs[2].ref)), playback.playNextCalls)
+            assertEquals(listOf(listOf(songs[3].ref)), playback.addToQueueCalls)
         }
 }

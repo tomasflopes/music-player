@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,7 +28,7 @@ private const val SELECTED_ALPHA = 0.18f
 @Composable
 fun SongRow(
     song: Song,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
     leading: @Composable (PlayingMark?) -> Unit = { MarkedCover(it, ArtSize.row) { AlbumArt(song, ArtSize.row) } },
@@ -36,15 +37,28 @@ fun SongRow(
     selected: Boolean = false,
     verticalPadding: Dp = Spacing.xxs,
     showsPlaying: Boolean = true,
+    onClickLabel: String? = null,
+    onLongClickLabel: String? = null,
 ) {
     val mark = if (showsPlaying) playingMark(song.id) else null
+    val tap =
+        if (onClick == null) {
+            Modifier.semantics(mergeDescendants = true) {}
+        } else {
+            Modifier.combinedClickable(
+                onClick = onClick,
+                onClickLabel = onClickLabel,
+                onLongClick = onLongClick,
+                onLongClickLabel = onLongClickLabel,
+            )
+        }
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .background(
                     if (selected) MaterialTheme.colorScheme.primary.copy(alpha = SELECTED_ALPHA) else Color.Transparent,
-                ).combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                ).then(tap)
                 .padding(horizontal = Spacing.s, vertical = verticalPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {

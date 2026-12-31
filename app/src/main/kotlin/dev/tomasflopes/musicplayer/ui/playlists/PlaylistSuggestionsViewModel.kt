@@ -4,11 +4,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tomasflopes.musicplayer.core.model.Song
+import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.playlists.AddSongsToPlaylist
 import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistDismissals
 import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistId
+import dev.tomasflopes.musicplayer.core.model.ref
 import dev.tomasflopes.musicplayer.core.taste.suggest.PlaylistSuggestions
 import dev.tomasflopes.musicplayer.core.taste.suggest.SuggestionPlace
+import dev.tomasflopes.musicplayer.playback.PlayRequest
+import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.ui.WhileSubscribed
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +33,7 @@ class PlaylistSuggestionsViewModel
         private val addSongs: AddSongsToPlaylist,
         private val dismissals: PlaylistDismissals,
         private val clock: Clock,
+        private val playback: PlaybackController,
     ) : ViewModel() {
         private data class Target(
             val id: PlaylistId,
@@ -49,6 +54,16 @@ class PlaylistSuggestionsViewModel
         ) {
             target.value = Target(id, place)
         }
+
+        fun onPlay(song: Song) {
+            val from = songs.value.dropWhile { it.id != song.id }
+            if (from.isEmpty()) return
+            playback.play(PlayRequest(from.map { it.ref }, 0, shuffle = false, PlaySource.SONGS, picked = true))
+        }
+
+        fun onPlayNext(song: Song) = playback.playNext(listOf(song.ref))
+
+        fun onAddToQueue(song: Song) = playback.addToQueue(listOf(song.ref))
 
         fun onAdd(song: Song) {
             val shown = target.value ?: return

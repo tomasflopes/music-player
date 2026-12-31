@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -221,6 +222,16 @@ private fun SongList(
                 Text("Add songs", modifier = Modifier.padding(start = Spacing.xxs))
             }
         }
-        suggestionsBlock(suggested, suggestionsViewModel::onAdd, suggestionsViewModel::onDismiss)
+        playableSuggestions(suggested, suggestionsViewModel)
     }
 }
+
+private fun LazyListScope.playableSuggestions(
+    songs: List<Song>,
+    viewModel: PlaylistSuggestionsViewModel,
+) = suggestionsBlock(
+    songs,
+    viewModel::onAdd,
+    viewModel::onDismiss,
+    SuggestionPlayback(viewModel::onPlay, viewModel::onPlayNext, viewModel::onAddToQueue),
+)
