@@ -330,6 +330,7 @@ class FakeDynamicListProvider(
     override val playSource: PlaySource = PlaySource.MIX,
     songs: List<Song> = emptyList(),
     override val showWhenEmpty: Boolean = true,
+    override val helperOrder: Int? = null,
 ) : DynamicListProvider {
     val list = MutableStateFlow(songs)
 

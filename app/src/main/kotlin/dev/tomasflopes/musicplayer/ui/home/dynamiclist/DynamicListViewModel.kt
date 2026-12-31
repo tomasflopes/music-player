@@ -7,9 +7,7 @@ import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.SongRef
 import dev.tomasflopes.musicplayer.core.model.lists.DynamicListProvider
-import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.core.model.ref
-import dev.tomasflopes.musicplayer.core.taste.lists.RecentlyAddedProvider
 import dev.tomasflopes.musicplayer.playback.PlayRequest
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.ui.WhileSubscribed
@@ -30,7 +28,6 @@ class DynamicListViewModel
     constructor(
         private val playback: PlaybackController,
         providers: Set<@JvmSuppressWildcards DynamicListProvider>,
-        private val settings: SettingsRepository,
     ) : ViewModel() {
         private val providersById = providers.associateBy { it.id }
         private val listId = MutableStateFlow<String?>(null)
@@ -88,10 +85,7 @@ class DynamicListViewModel
         }
 
         private fun ready(provider: DynamicListProvider): Flow<DynamicListUiState> =
-            combine(provider.songs(), windowDays(provider)) { songs, days ->
+            combine(provider.songs(), provider.windowDays()) { songs, days ->
                 DynamicListUiState.Ready(provider.title, songs, provider.playSource, days, provider.showsPlaces)
             }
-
-        private fun windowDays(provider: DynamicListProvider): Flow<Int?> =
-            if (provider.id == RecentlyAddedProvider.ID) settings.recentlyAddedDays else flowOf(null)
     }

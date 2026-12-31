@@ -12,6 +12,21 @@ abstract class DynamicListProviderContract {
 
     open val showsPlaces = false
 
+    open val helperOrder: Int? = null
+
+    open val windowDays: Int? = null
+
+    @Test
+    fun `is offered by the helper only in its own place`() {
+        assertEquals(helperOrder, provider().helperOrder)
+    }
+
+    @Test
+    fun `says how many days it covers only if it has a window`() =
+        runTest {
+            assertEquals(windowDays, provider().windowDays().first())
+        }
+
     @Test
     fun `only a ranked list numbers its songs`() {
         assertEquals(showsPlaces, provider().showsPlaces)

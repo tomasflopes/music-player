@@ -27,6 +27,8 @@ class RecentlyAddedProvider(
             .distinctUntilChanged()
             .flatMapLatest { days -> songs.observeAddedSince(clock.instant().epochSecond - days * SECONDS_PER_DAY) }
 
+    override fun windowDays(): Flow<Int?> = settings.recentlyAddedDays
+
     companion object {
         const val ID = "recently_added"
         private const val SECONDS_PER_DAY = 86_400L

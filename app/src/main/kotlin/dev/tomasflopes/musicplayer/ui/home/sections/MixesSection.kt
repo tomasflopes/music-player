@@ -19,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.tomasflopes.musicplayer.core.taste.lists.RewindProvider
 import dev.tomasflopes.musicplayer.ui.components.SectionHeader
 import dev.tomasflopes.musicplayer.ui.home.HomeSection
 import dev.tomasflopes.musicplayer.ui.home.dynamiclist.DynamicListRoute
@@ -28,7 +27,7 @@ import dev.tomasflopes.musicplayer.ui.mixes.FirstMixTile
 import dev.tomasflopes.musicplayer.ui.mixes.MixTile
 import dev.tomasflopes.musicplayer.ui.mixes.MixesViewModel
 import dev.tomasflopes.musicplayer.ui.mixes.NewMixRoute
-import dev.tomasflopes.musicplayer.ui.mixes.RewindTile
+import dev.tomasflopes.musicplayer.ui.mixes.QuickTileLayout
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import javax.inject.Inject
 
@@ -36,7 +35,9 @@ private const val COLUMNS = 2
 
 class MixesSection
     @Inject
-    constructor() : HomeSection {
+    constructor(
+        private val looks: Set<@JvmSuppressWildcards ListTileLook>,
+    ) : HomeSection {
         override val id = "mixes"
         override val order = 20
 
@@ -48,7 +49,7 @@ class MixesSection
             val cards by lists.cards.collectAsStateWithLifecycle()
             val items = mixes ?: return
             var expanded by rememberSaveable { mutableStateOf(false) }
-            val tiles = quickTiles(cards.firstOrNull { it.id == RewindProvider.ID }, items)
+            val tiles = quickTiles(smallTiles(cards, looks), items)
             val newMix = { onNavigate(NewMixRoute.create()) }
             Column {
                 SectionHeader(
@@ -83,11 +84,12 @@ private fun QuickTileGrid(
                 pair.forEach { tile ->
                     val modifier = Modifier.weight(1f).fillMaxHeight()
                     when (tile) {
-                        is QuickTile.Rewind ->
-                            RewindTile(
+                        is QuickTile.OfList ->
+                            QuickTileLayout(
                                 name = tile.card.title,
                                 onClick = { onNavigate(DynamicListRoute.create(tile.card.id)) },
                                 modifier = modifier,
+                                leading = { tile.look.Leading() },
                             )
                         is QuickTile.OfMix ->
                             MixTile(

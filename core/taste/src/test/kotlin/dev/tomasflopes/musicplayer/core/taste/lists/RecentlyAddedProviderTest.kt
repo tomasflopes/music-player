@@ -22,6 +22,8 @@ class RecentlyAddedProviderTest : DynamicListProviderContract() {
 
     override fun provider(): DynamicListProvider = RecentlyAddedProvider(reader, settings, clock)
 
+    override val windowDays = 20
+
     @Test
     fun `window is days times 86400 seconds back from now`() =
         runTest {

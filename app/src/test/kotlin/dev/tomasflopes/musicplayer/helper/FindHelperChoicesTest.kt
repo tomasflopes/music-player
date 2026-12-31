@@ -35,17 +35,18 @@ class FindHelperChoicesTest {
         title: String,
         order: Int,
         source: PlaySource,
-    ) = FakeDynamicListProvider(id, order, title, source, listOf(testSong(1)))
+        helperOrder: Int? = null,
+    ) = FakeDynamicListProvider(id, order, title, source, listOf(testSong(1)), helperOrder = helperOrder)
 
     @Test
     fun `only Discover and then Rewind are offered, however the lists are given`() =
         runTest {
             val providers =
                 setOf(
-                    list("rewind", "Rewind", 30, PlaySource.REWIND),
+                    list("rewind", "Rewind", 30, PlaySource.REWIND, helperOrder = 1),
                     list("top_100", "Top 100", 10, PlaySource.TOP100),
                     list("recently_added", "Recently added", 0, PlaySource.RECENTLY_ADDED),
-                    list("discover", "Discover", 20, PlaySource.DISCOVER),
+                    list("discover", "Discover", 20, PlaySource.DISCOVER, helperOrder = 0),
                 )
             val find = FindHelperChoices(mixes, { emptyList() }, providers, songs, HelperChoices())
 

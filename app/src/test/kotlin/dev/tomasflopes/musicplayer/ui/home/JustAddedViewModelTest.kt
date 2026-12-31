@@ -53,7 +53,7 @@ class JustAddedViewModelTest {
         runTest {
             val settings = FakeSettingsRepository()
             val home = JustAddedViewModel(setOf(provider), settings, playback)
-            val screen = DynamicListViewModel(playback, setOf(provider), settings)
+            val screen = DynamicListViewModel(playback, setOf(provider))
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { home.state.collect {} }
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { screen.state.collect {} }
             screen.open(RecentlyAddedProvider.ID)

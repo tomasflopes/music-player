@@ -63,6 +63,8 @@ class DiscoverProviderTest : DynamicListProviderContract() {
 
     override fun provider(): DynamicListProvider = providerOf()
 
+    override val helperOrder = 0
+
     @Test
     fun `identity on Home, next to Top 100`() {
         val provider = providerOf()

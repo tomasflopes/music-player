@@ -63,6 +63,7 @@ class LookingForViewModelTest {
             title = "Discover",
             playSource = PlaySource.DISCOVER,
             songs = listOf(testSong(1)),
+            helperOrder = 0,
         )
     private val mixes =
         object : MixReader {

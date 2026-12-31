@@ -30,6 +30,7 @@ class DiscoverProvider(
     override val title = "Discover"
     override val order = 20
     override val playSource = PlaySource.DISCOVER
+    override val helperOrder = 0
 
     override fun songs(): Flow<List<Song>> = days.during(::picks).flowOn(computeOn).distinctUntilChanged()
 

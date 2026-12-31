@@ -23,6 +23,8 @@ import java.time.ZoneOffset
 import kotlin.coroutines.EmptyCoroutineContext
 
 class RewindProviderTest : DynamicListProviderContract() {
+    override val helperOrder = 1
+
     private val day = 86_400_000L
     private val now = 1_000 * day
     private val cutoff = now - 60 * day

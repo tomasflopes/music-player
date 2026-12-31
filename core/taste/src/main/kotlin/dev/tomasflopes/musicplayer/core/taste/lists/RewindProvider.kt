@@ -34,6 +34,7 @@ class RewindProvider(
     override val order = 30
     override val playSource = PlaySource.REWIND
     override val showWhenEmpty = false
+    override val helperOrder = 1
 
     override fun songs(): Flow<List<Song>> = days.during(::picks).flowOn(computeOn).distinctUntilChanged()
 

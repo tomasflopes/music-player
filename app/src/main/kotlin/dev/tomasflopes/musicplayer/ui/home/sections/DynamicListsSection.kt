@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.tomasflopes.musicplayer.core.taste.lists.RewindProvider
 import dev.tomasflopes.musicplayer.ui.components.WholeWordsText
 import dev.tomasflopes.musicplayer.ui.home.HomeSection
 import dev.tomasflopes.musicplayer.ui.home.dynamiclist.DynamicListRoute
@@ -44,7 +43,7 @@ class DynamicListsSection
         override fun Content(onNavigate: (String) -> Unit) {
             val viewModel: DynamicListsViewModel = hiltViewModel()
             val cards by viewModel.cards.collectAsStateWithLifecycle()
-            val tiles = inTileOrder(cards.filterNot { it.id == RewindProvider.ID }, looks)
+            val tiles = largeTiles(cards, looks)
             if (tiles.isEmpty()) return
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.s).height(IntrinsicSize.Min),
@@ -65,7 +64,7 @@ class DynamicListsSection
 @Composable
 private fun ListTile(
     card: DynamicListCard,
-    look: ListTileLook,
+    look: LargeTileLook,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {

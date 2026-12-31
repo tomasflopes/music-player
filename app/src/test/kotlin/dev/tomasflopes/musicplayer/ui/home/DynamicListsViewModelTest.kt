@@ -27,8 +27,11 @@ import dev.tomasflopes.musicplayer.ui.home.sections.DynamicListCard
 import dev.tomasflopes.musicplayer.ui.home.sections.DynamicListsViewModel
 import dev.tomasflopes.musicplayer.ui.home.sections.ListTileLook
 import dev.tomasflopes.musicplayer.ui.home.sections.PlainTileLook
+import dev.tomasflopes.musicplayer.ui.home.sections.RewindTileLook
 import dev.tomasflopes.musicplayer.ui.home.sections.TopHundredTileLook
+import dev.tomasflopes.musicplayer.ui.home.sections.largeTiles
 import dev.tomasflopes.musicplayer.ui.home.sections.lookFor
+import dev.tomasflopes.musicplayer.ui.home.sections.smallTiles
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -261,6 +264,16 @@ class DynamicListsViewModelTest {
 
         assertTrue(lookFor("something_new", looks) is PlainTileLook)
         assertEquals(looks.single(), lookFor(TopHundredProvider.ID, looks))
+    }
+
+    @Test
+    fun `a list with a small look leaves the large row for the quick tiles`() {
+        val looks = setOf(TopHundredTileLook(), RewindTileLook())
+        val cards =
+            listOf("rewind", "something_new", "top_100").map { DynamicListCard(it, it, 1, emptyList()) }
+
+        assertEquals(listOf("top_100", "something_new"), largeTiles(cards, looks).map { it.id })
+        assertEquals(listOf("rewind"), smallTiles(cards, looks).map { it.card.id })
     }
 
     @Test

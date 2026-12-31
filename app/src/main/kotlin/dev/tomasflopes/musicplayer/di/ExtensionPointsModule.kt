@@ -21,6 +21,7 @@ import dev.tomasflopes.musicplayer.ui.home.sections.ListTileLook
 import dev.tomasflopes.musicplayer.ui.home.sections.MixesSection
 import dev.tomasflopes.musicplayer.ui.home.sections.PlaylistsSection
 import dev.tomasflopes.musicplayer.ui.home.sections.RecentlyAddedTileLook
+import dev.tomasflopes.musicplayer.ui.home.sections.RewindTileLook
 import dev.tomasflopes.musicplayer.ui.home.sections.TopHundredTileLook
 import dev.tomasflopes.musicplayer.ui.settings.CrossfadeSettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.ExtendSingleSongsSettingsEntry
@@ -46,6 +47,10 @@ abstract class ExtensionPointsModule {
     @Binds
     @IntoSet
     abstract fun recentlyAddedTileLook(look: RecentlyAddedTileLook): ListTileLook
+
+    @Binds
+    @IntoSet
+    abstract fun rewindTileLook(look: RewindTileLook): ListTileLook
 
     @Binds
     @IntoSet

@@ -1,12 +1,18 @@
 package dev.tomasflopes.musicplayer.ui.home.sections
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FastRewind
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -17,15 +23,20 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverProvider
 import dev.tomasflopes.musicplayer.core.taste.lists.RecentlyAddedProvider
+import dev.tomasflopes.musicplayer.core.taste.lists.RewindProvider
 import dev.tomasflopes.musicplayer.core.taste.lists.TopHundredProvider
 import dev.tomasflopes.musicplayer.ui.art.rememberCoverTint
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
+import dev.tomasflopes.musicplayer.ui.mixes.QuickTileHeight
+import dev.tomasflopes.musicplayer.ui.theme.Palette
 import javax.inject.Inject
 import kotlin.math.min
 
-interface ListTileLook {
+sealed interface ListTileLook {
     val listId: String
+}
 
+interface LargeTileLook : ListTileLook {
     val position: Int
 
     @Composable
@@ -40,15 +51,32 @@ interface ListTileLook {
     fun Art(card: DynamicListCard)
 }
 
+interface SmallTileLook : ListTileLook {
+    @Composable
+    fun Leading()
+}
+
 internal fun lookFor(
     listId: String,
     looks: Set<ListTileLook>,
-): ListTileLook = looks.firstOrNull { it.listId == listId } ?: PlainTileLook(listId)
+): LargeTileLook = looks.filterIsInstance<LargeTileLook>().firstOrNull { it.listId == listId } ?: PlainTileLook(listId)
 
-internal fun inTileOrder(
+private fun smallLookFor(
+    listId: String,
+    looks: Set<ListTileLook>,
+): SmallTileLook? = looks.filterIsInstance<SmallTileLook>().firstOrNull { it.listId == listId }
+
+internal fun largeTiles(
     cards: List<DynamicListCard>,
     looks: Set<ListTileLook>,
-): List<DynamicListCard> = cards.sortedBy { lookFor(it.id, looks).position }
+): List<DynamicListCard> =
+    cards.filter { smallLookFor(it.id, looks) == null }.sortedBy { lookFor(it.id, looks).position }
+
+internal fun smallTiles(
+    cards: List<DynamicListCard>,
+    looks: Set<ListTileLook>,
+): List<QuickTile.OfList> =
+    cards.mapNotNull { card -> smallLookFor(card.id, looks)?.let { QuickTile.OfList(card, it) } }
 
 private fun DynamicListCard.songsCaption(): String = songCount?.let(::songCountLabel).orEmpty()
 
@@ -57,7 +85,7 @@ private val FrontCover = 66.dp
 
 internal class PlainTileLook(
     override val listId: String,
-) : ListTileLook {
+) : LargeTileLook {
     override val position = Int.MAX_VALUE
 
     @Composable
@@ -80,7 +108,7 @@ private val HundredHeight = 72.dp
 
 class TopHundredTileLook
     @Inject
-    constructor() : ListTileLook {
+    constructor() : LargeTileLook {
         override val listId = TopHundredProvider.ID
         override val position = 0
 
@@ -116,7 +144,7 @@ private val RingWidth = 2.dp
 
 class DiscoverTileLook
     @Inject
-    constructor() : ListTileLook {
+    constructor() : LargeTileLook {
         override val listId = DiscoverProvider.ID
         override val position = 1
 
@@ -146,7 +174,7 @@ private val BackCoverStart = 47.dp
 
 class RecentlyAddedTileLook
     @Inject
-    constructor() : ListTileLook {
+    constructor() : LargeTileLook {
         override val listId = RecentlyAddedProvider.ID
         override val position = 2
 
@@ -167,6 +195,19 @@ class RecentlyAddedTileLook
                 card.covers.firstOrNull()?.let {
                     AlbumArt(it, FrontCover, Modifier.offset(TileArtPadding, TileArtPadding), onTint = true)
                 }
+            }
+        }
+    }
+
+class RewindTileLook
+    @Inject
+    constructor() : SmallTileLook {
+        override val listId = RewindProvider.ID
+
+        @Composable
+        override fun Leading() {
+            Box(Modifier.size(QuickTileHeight).background(Palette.bone), contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.FastRewind, contentDescription = null, tint = Palette.onBone)
             }
         }
     }

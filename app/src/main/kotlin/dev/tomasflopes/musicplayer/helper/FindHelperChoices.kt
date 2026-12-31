@@ -8,8 +8,6 @@ import dev.tomasflopes.musicplayer.core.taste.helper.HelperChoice
 import dev.tomasflopes.musicplayer.core.taste.helper.HelperChoices
 import dev.tomasflopes.musicplayer.core.taste.helper.HelperContext
 import dev.tomasflopes.musicplayer.core.taste.helper.HelperList
-import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverProvider
-import dev.tomasflopes.musicplayer.core.taste.lists.RewindProvider
 import dev.tomasflopes.musicplayer.playback.PlaybackState
 import kotlinx.coroutines.flow.first
 
@@ -33,11 +31,8 @@ class FindHelperChoices(
         )
 
     private suspend fun lists(): List<HelperList> =
-        OFFERED_LISTS
-            .mapNotNull { id -> providers.firstOrNull { it.id == id } }
+        providers
+            .filter { it.helperOrder != null }
+            .sortedWith(compareBy<DynamicListProvider> { it.helperOrder }.thenBy { it.id })
             .map { HelperList(it.id, it.title, it.playSource, it.songs().first().isNotEmpty()) }
-
-    private companion object {
-        val OFFERED_LISTS = listOf(DiscoverProvider.ID, RewindProvider.ID)
-    }
 }

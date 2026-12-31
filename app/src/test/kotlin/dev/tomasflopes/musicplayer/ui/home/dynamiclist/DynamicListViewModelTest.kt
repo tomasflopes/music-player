@@ -46,7 +46,6 @@ class DynamicListViewModelTest {
         DynamicListViewModel(
             playback,
             setOf<DynamicListProvider>(RecentlyAddedProvider(library, settings, clock)) + extra,
-            settings,
         )
 
     private fun TestScope.open(
@@ -286,7 +285,6 @@ class DynamicListViewModelTest {
                 DynamicListViewModel(
                     playback,
                     setOf(ranked, RecentlyAddedProvider(library, settings, clock)),
-                    settings,
                 )
 
             assertTrue(open(viewModel, "ranked").ready().showsPlaces)

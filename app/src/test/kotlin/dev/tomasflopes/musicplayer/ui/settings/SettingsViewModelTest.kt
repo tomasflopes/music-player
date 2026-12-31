@@ -138,7 +138,6 @@ class SettingsViewModelTest {
                 DynamicListViewModel(
                     FakePlaybackController(),
                     setOf<DynamicListProvider>(RecentlyAddedProvider(FakeSongReader(), settings, Clock.systemUTC())),
-                    settings,
                 )
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { listScreen.state.collect {} }
             listScreen.open(RecentlyAddedProvider.ID)

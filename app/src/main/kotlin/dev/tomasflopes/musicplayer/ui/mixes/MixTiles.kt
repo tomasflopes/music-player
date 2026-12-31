@@ -9,11 +9,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -25,10 +23,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
 import dev.tomasflopes.musicplayer.ui.components.WholeWordsText
-import dev.tomasflopes.musicplayer.ui.theme.Palette
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-private val TileHeight = 60.dp
+internal val QuickTileHeight = 60.dp
 
 @Composable
 fun MixTile(
@@ -43,25 +40,7 @@ fun MixTile(
         onLongClick = onEdit,
         longClickLabel = "Edit mix",
         modifier = modifier,
-        leading = { AlbumArt(item.cover, TileHeight) },
-    )
-}
-
-@Composable
-fun RewindTile(
-    name: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    QuickTileLayout(
-        name = name,
-        onClick = onClick,
-        modifier = modifier,
-        leading = {
-            Box(Modifier.size(TileHeight).background(Palette.bone), contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.FastRewind, contentDescription = null, tint = Palette.onBone)
-            }
-        },
+        leading = { AlbumArt(item.cover, QuickTileHeight) },
     )
 }
 
@@ -91,7 +70,7 @@ fun FirstMixTile(
 }
 
 @Composable
-private fun QuickTileLayout(
+internal fun QuickTileLayout(
     name: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -102,14 +81,14 @@ private fun QuickTileLayout(
     Row(
         modifier =
             modifier
-                .heightIn(min = TileHeight)
+                .heightIn(min = QuickTileHeight)
                 .clip(MaterialTheme.shapes.medium)
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = longClickLabel),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Start,
     ) {
-        Box(Modifier.width(TileHeight).fillMaxHeight(), contentAlignment = Alignment.Center) { leading() }
+        Box(Modifier.width(QuickTileHeight).fillMaxHeight(), contentAlignment = Alignment.Center) { leading() }
         Box(Modifier.weight(1f).padding(horizontal = Spacing.xs)) {
             WholeWordsText(name, MaterialTheme.typography.titleSmall, maxLines = 2)
         }
