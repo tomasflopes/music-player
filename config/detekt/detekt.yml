@@ -4,7 +4,7 @@ naming:
 style:
   MagicNumber:
     ignoreAnnotated: ['Composable']
-    excludes: ['**/config/**', '**/test/**', '**/testFixtures/**', '**/androidTest/**']
+    excludes: ['**/config/**', '**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/sharedTest/**']
     ignorePropertyDeclaration: true
     ignoreExtensionFunctions: true
 complexity:

@@ -7,6 +7,16 @@ plugins {
 android {
     namespace = "dev.tomasflopes.musicplayer.playback"
     sourceSets.getByName("androidTest").assets.srcDir(rootProject.file("testdata/transitions"))
+    listOf("test", "androidTest").forEach {
+        sourceSets
+            .getByName(it)
+            .kotlin.directories
+            .add("src/sharedTest/kotlin")
+    }
+}
+
+detekt {
+    source.from("src/sharedTest/kotlin")
 }
 
 dependencies {
