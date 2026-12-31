@@ -27,7 +27,20 @@ enum class PlaySource(
         when (this) {
             ARTIST, ARTIST_SHUFFLE -> if (on) ARTIST_SHUFFLE else ARTIST
             SONGS, SHUFFLE_ALL -> if (on) SHUFFLE_ALL else SONGS
-            else -> this
+            SEARCH,
+            ALBUM,
+            FOLDER,
+            RECENTLY_ADDED,
+            MIX,
+            RADIO,
+            DISCOVER,
+            REWIND,
+            TOP100,
+            PLAYLIST,
+            QUEUE,
+            LANE,
+            STATS,
+            -> this
         }
 
     companion object {

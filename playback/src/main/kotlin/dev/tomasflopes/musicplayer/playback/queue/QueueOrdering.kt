@@ -12,10 +12,27 @@ internal class QueueOrdering(
     private val recentlyAdded: ShuffleStrategy = strategy,
 ) {
     private fun strategyFor(source: PlaySource?): ShuffleStrategy =
-        when {
-            source?.withShuffle(true) == PlaySource.ARTIST_SHUFFLE -> artistShuffle
-            source == PlaySource.RECENTLY_ADDED -> recentlyAdded
-            else -> strategy
+        when (source) {
+            PlaySource.ARTIST,
+            PlaySource.ARTIST_SHUFFLE,
+            -> artistShuffle
+            PlaySource.RECENTLY_ADDED -> recentlyAdded
+            null,
+            PlaySource.SHUFFLE_ALL,
+            PlaySource.SEARCH,
+            PlaySource.ALBUM,
+            PlaySource.FOLDER,
+            PlaySource.MIX,
+            PlaySource.RADIO,
+            PlaySource.DISCOVER,
+            PlaySource.REWIND,
+            PlaySource.TOP100,
+            PlaySource.PLAYLIST,
+            PlaySource.QUEUE,
+            PlaySource.SONGS,
+            PlaySource.LANE,
+            PlaySource.STATS,
+            -> strategy
         }
 
     fun reorder(

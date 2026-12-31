@@ -94,7 +94,7 @@ class TasteScorer(
     private fun appChosenShare(
         event: PlayEvent,
         contribution: Double,
-    ): Double = if (contribution < 0 && event.source in APP_CHOSEN_SOURCES) contribution * skipShare else contribution
+    ): Double = if (contribution < 0 && event.source.isChosenByApp()) contribution * skipShare else contribution
 
     private class Tally(
         var positive: Double = 0.0,

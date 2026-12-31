@@ -46,11 +46,28 @@ class SignalRules(
             PlayOutcome.NEUTRAL -> 0.0
         }
 
-    private fun completionCounts(event: PlayEvent): Boolean = event.shuffle || event.source in COMPLETION_COUNTS_FOR
-
-    private companion object {
-        val COMPLETION_COUNTS_FOR = APP_CHOSEN_SOURCES
-    }
+    private fun completionCounts(event: PlayEvent): Boolean = event.shuffle || event.source.isChosenByApp()
 }
 
-internal val APP_CHOSEN_SOURCES: Set<PlaySource> = setOf(PlaySource.MIX, PlaySource.RADIO, PlaySource.LANE)
+internal fun PlaySource.isChosenByApp(): Boolean =
+    when (this) {
+        PlaySource.MIX,
+        PlaySource.RADIO,
+        PlaySource.LANE,
+        -> true
+        PlaySource.SHUFFLE_ALL,
+        PlaySource.ARTIST_SHUFFLE,
+        PlaySource.SEARCH,
+        PlaySource.ALBUM,
+        PlaySource.FOLDER,
+        PlaySource.RECENTLY_ADDED,
+        PlaySource.DISCOVER,
+        PlaySource.REWIND,
+        PlaySource.TOP100,
+        PlaySource.PLAYLIST,
+        PlaySource.QUEUE,
+        PlaySource.SONGS,
+        PlaySource.ARTIST,
+        PlaySource.STATS,
+        -> false
+    }

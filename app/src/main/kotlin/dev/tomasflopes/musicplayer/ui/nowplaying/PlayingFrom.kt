@@ -3,20 +3,7 @@ package dev.tomasflopes.musicplayer.ui.nowplaying
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 
-private val FixedNames =
-    mapOf(
-        PlaySource.TOP100 to "Top 100",
-        PlaySource.STATS to "Your top songs",
-        PlaySource.DISCOVER to "Discover",
-        PlaySource.REWIND to "Rewind",
-        PlaySource.RECENTLY_ADDED to "Recently added",
-        PlaySource.RADIO to "Radio",
-        PlaySource.SEARCH to "Search",
-        PlaySource.SONGS to "All songs",
-        PlaySource.SHUFFLE_ALL to "All songs",
-        PlaySource.QUEUE to "Your queue",
-    )
-
+@Suppress("CyclomaticComplexMethod") // one arm per play source, so a new one does not compile without a name
 internal fun playingFrom(
     source: PlaySource?,
     song: Song?,
@@ -26,16 +13,16 @@ internal fun playingFrom(
         PlaySource.MIX -> names.mix ?: "Mix"
         PlaySource.LANE -> names.lane ?: "Today's mix"
         PlaySource.PLAYLIST -> names.playlist ?: "Playlist"
-        else -> FixedNames[source] ?: songsName(source, song)
-    }
-
-private fun songsName(
-    source: PlaySource?,
-    song: Song?,
-): String =
-    when (source) {
         PlaySource.ARTIST, PlaySource.ARTIST_SHUFFLE -> song?.artistName ?: "Artist"
         PlaySource.ALBUM -> song?.albumTitle?.takeIf { it.isNotBlank() } ?: "Album"
         PlaySource.FOLDER -> song?.folderPath?.trimEnd('/')?.substringAfterLast('/') ?: "Folder"
-        else -> "Your queue"
+        PlaySource.TOP100 -> "Top 100"
+        PlaySource.STATS -> "Your top songs"
+        PlaySource.DISCOVER -> "Discover"
+        PlaySource.REWIND -> "Rewind"
+        PlaySource.RECENTLY_ADDED -> "Recently added"
+        PlaySource.RADIO -> "Radio"
+        PlaySource.SEARCH -> "Search"
+        PlaySource.SONGS, PlaySource.SHUFFLE_ALL -> "All songs"
+        PlaySource.QUEUE, null -> "Your queue"
     }

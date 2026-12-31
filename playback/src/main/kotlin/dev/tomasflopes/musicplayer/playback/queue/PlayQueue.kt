@@ -237,7 +237,7 @@ class PlayQueue(
         return when {
             last == null || repeatMode != RepeatMode.OFF -> null
             last.seed != null -> last.seed
-            last.source == PlaySource.DISCOVER -> RefillSeed.Discover
+            last.source.refillsAsDiscover() -> RefillSeed.Discover
             shuffled -> RefillSeed.Shuffle
             else -> null
         }
@@ -436,3 +436,25 @@ class PlayQueue(
         const val LAST_ARTISTS = 4
     }
 }
+
+private fun PlaySource.refillsAsDiscover(): Boolean =
+    when (this) {
+        PlaySource.DISCOVER -> true
+        PlaySource.SHUFFLE_ALL,
+        PlaySource.ARTIST_SHUFFLE,
+        PlaySource.SEARCH,
+        PlaySource.ALBUM,
+        PlaySource.FOLDER,
+        PlaySource.RECENTLY_ADDED,
+        PlaySource.MIX,
+        PlaySource.RADIO,
+        PlaySource.REWIND,
+        PlaySource.TOP100,
+        PlaySource.PLAYLIST,
+        PlaySource.QUEUE,
+        PlaySource.SONGS,
+        PlaySource.ARTIST,
+        PlaySource.LANE,
+        PlaySource.STATS,
+        -> false
+    }
