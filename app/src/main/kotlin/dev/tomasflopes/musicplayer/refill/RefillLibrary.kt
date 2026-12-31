@@ -9,8 +9,6 @@ import dev.tomasflopes.musicplayer.playback.RefillSignal
 import kotlinx.coroutines.flow.first
 import java.time.Clock
 
-private const val MS_PER_DAY = 86_400_000L
-
 // Call from Dispatchers.Default only.
 class RefillLibrary(
     private val songs: SongReader,
@@ -21,8 +19,7 @@ class RefillLibrary(
 
     suspend fun library(): List<Song> = songs.observeSongs().first()
 
-    suspend fun recentlyPlayed(recentDays: Int): Set<SongId> =
-        played.observePlayedIdsSince(clock.millis() - recentDays * MS_PER_DAY).first()
+    suspend fun recentlyPlayed(recentDays: Int): Set<SongId> = played.playedInLastDays(recentDays, clock)
 
     fun queued(
         signal: RefillSignal,

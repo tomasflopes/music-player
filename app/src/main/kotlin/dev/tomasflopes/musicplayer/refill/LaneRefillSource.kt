@@ -12,7 +12,6 @@ import dev.tomasflopes.musicplayer.lanes.asMixSeeds
 import dev.tomasflopes.musicplayer.playback.RefillSignal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.random.Random
 
 class LaneRefillSource(
     private val lanes: Lanes,
@@ -43,7 +42,7 @@ class LaneRefillSource(
                     library = if (signal.steering == null) laneSongs else snapshot.library,
                     space = snapshot.space,
                     recentlyPlayed = library.recentlyPlayed(config.recentDays),
-                    random = config.seed?.let { Random(it) } ?: Random.Default,
+                    random = randomFrom(config.seed),
                     exclude = library.queued(signal, snapshot.library),
                     precedingArtists = signal.lastArtists,
                     learning = scores.of(laneSongs.mapTo(HashSet()) { it.id }, library.now()),

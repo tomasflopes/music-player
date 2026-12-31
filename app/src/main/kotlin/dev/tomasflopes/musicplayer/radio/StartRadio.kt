@@ -8,6 +8,8 @@ import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.taste.config.RadioConfig
 import dev.tomasflopes.musicplayer.core.taste.lists.RadioPolicy
 import dev.tomasflopes.musicplayer.playback.PlaybackController
+import dev.tomasflopes.musicplayer.refill.playedInLastDays
+import dev.tomasflopes.musicplayer.refill.randomFrom
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -33,8 +35,8 @@ class StartRadio(
         val space = vectors.space()
         if (space.indexOf(seed.id.value) < 0) return emptyList()
         val library = songs.observeSongs().first()
-        val recent = recentlyPlayed(played, clock, config)
-        val random = radioRandom(config)
+        val recent = played.playedInLastDays(config.recentDays, clock)
+        val random = randomFrom(config.seed)
         return withContext(Dispatchers.Default) { policy.pick(seed, library, space, recent, random) }
     }
 

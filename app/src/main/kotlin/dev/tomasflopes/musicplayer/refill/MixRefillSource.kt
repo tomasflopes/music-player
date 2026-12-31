@@ -13,7 +13,6 @@ import dev.tomasflopes.musicplayer.core.taste.mix.MixScoreBoard
 import dev.tomasflopes.musicplayer.playback.RefillSignal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.random.Random
 
 class MixRefillSource(
     private val mixes: MixReader,
@@ -42,7 +41,7 @@ class MixRefillSource(
                     library = songs,
                     space = vectors.space(),
                     recentlyPlayed = library.recentlyPlayed(config.recentDays),
-                    random = config.seed?.let { Random(it) } ?: Random.Default,
+                    random = randomFrom(config.seed),
                     exclude = library.queued(signal, songs),
                     precedingArtists = signal.lastArtists,
                     learning = learning,

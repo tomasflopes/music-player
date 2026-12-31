@@ -1,7 +1,6 @@
 package dev.tomasflopes.musicplayer.mix
 
 import dev.tomasflopes.musicplayer.core.model.Song
-import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.mixes.MixId
 import dev.tomasflopes.musicplayer.core.model.mixes.MixReader
@@ -15,13 +14,12 @@ import dev.tomasflopes.musicplayer.core.taste.mix.MixScoreBoard
 import dev.tomasflopes.musicplayer.playback.PlayRequest
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.radio.ShortMessages
+import dev.tomasflopes.musicplayer.refill.playedInLastDays
+import dev.tomasflopes.musicplayer.refill.randomFrom
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.time.Clock
-import kotlin.random.Random
-
-private const val MS_PER_DAY = 86_400_000L
 
 class StartMix(
     private val mixes: MixReader,
@@ -39,8 +37,8 @@ class StartMix(
         val mix = mixes.mix(id) ?: return
         val space = vectors.space()
         val library = songs.observeSongs().first()
-        val recent = recentlyPlayed()
-        val random = config.seed?.let { Random(it) } ?: Random.Default
+        val recent = played.playedInLastDays(config.recentDays, clock)
+        val random = randomFrom(config.seed)
         val batch =
             withContext(Dispatchers.Default) {
                 val learning = scores.of(id, clock.millis())
@@ -48,9 +46,6 @@ class StartMix(
             }
         if (batch.isEmpty()) messages.show(NO_PROFILE) else playback.play(mixRequest(batch, id))
     }
-
-    private suspend fun recentlyPlayed(): Set<SongId> =
-        played.observePlayedIdsSince(clock.millis() - config.recentDays * MS_PER_DAY).first()
 
     companion object {
         const val NO_PROFILE = "No sound profile for this mix yet"

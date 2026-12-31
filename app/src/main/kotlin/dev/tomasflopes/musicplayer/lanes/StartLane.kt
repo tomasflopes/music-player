@@ -13,9 +13,9 @@ import dev.tomasflopes.musicplayer.playback.PlayRequest
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.radio.ShortMessages
 import dev.tomasflopes.musicplayer.refill.RefillLibrary
+import dev.tomasflopes.musicplayer.refill.randomFrom
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.random.Random
 
 internal fun List<Song>.asMixSeeds() = map { MixSeed(MixSeedKind.SONG, it.id.value) }
 
@@ -40,7 +40,7 @@ class StartLane(
                     library = songs,
                     space = snapshot.space,
                     recentlyPlayed = library.recentlyPlayed(config.recentDays),
-                    random = config.seed?.let { Random(it) } ?: Random.Default,
+                    random = randomFrom(config.seed),
                     learning = scores.of(songs.mapTo(HashSet()) { it.id }, library.now()),
                 )
             }

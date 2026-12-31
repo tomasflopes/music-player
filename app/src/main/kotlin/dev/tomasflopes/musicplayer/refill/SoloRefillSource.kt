@@ -11,7 +11,6 @@ import dev.tomasflopes.musicplayer.playback.RefillSignal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import kotlin.random.Random
 
 @Suppress("LongParameterList") // one argument per dependency, wired in a Hilt module
 class SoloRefillSource(
@@ -42,7 +41,7 @@ class SoloRefillSource(
                     library = songs,
                     space = space,
                     recentlyPlayed = library.recentlyPlayed(radio.recentDays),
-                    random = radio.seed?.let { Random(it) } ?: Random.Default,
+                    random = randomFrom(radio.seed),
                     exclude = library.queued(signal, songs),
                     precedingArtists = signal.lastArtists,
                     level = signal.steering?.level,
