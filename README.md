@@ -1,96 +1,102 @@
 # Music Player
 
-A personal, offline Android music player for a large MP3 library (the one network use is artist photos, ADR 0028). It replaces Vinyl for daily use and
-adds taste-aware mixes, Wrapped-style stats and better search over time.
+An offline Android player for a large MP3 library that you own. It learns from what you play and skip.
 
-- Product design and decisions: the **Music Player** project on claude.ai (`design/2026-11-13-music-player-design.md`).
-- How the code is built: the **Engineering Guidelines** doc in the same project; `CONTRIBUTING.md` summarises it.
-- Why things are the way they are: [`docs/adr/`](docs/adr).
+What makes it different:
 
-Status: **phase 1 (an MP3 player that replaces Vinyl) is done** and tagged `phase-1`. It has Home with Shuffle all and
-Recently added, Library (Folders, Artists, Albums, Songs with an A-Z rail), album and artist pages (with "Featured on"),
-search, Now Playing with the queue, notification and car controls, Settings (music folder and the Recently added
-window), and the listening log in the background. The owner ran the acceptance list of Task 32 on a phone next to
-Vinyl and it passed.
+- Everything it learns comes from an append-only listening log on the phone. No account, no service, no streaming.
+- Songs are analysed for how they sound, so mixes, radio and transitions work on any library, tagged or not.
+- A library on your own server can be synced to the phone. Sync adds and updates; it never deletes a song.
 
-**Artist photos (branch `feature/artist-images`, not merged):** artist rows, avatars and the artist page show a Deezer
-photo when the name matches, else a collage of the artist's album covers, else letters on an orange tile. "Change photo"
-on the artist page picks another Deezer candidate, a gallery image, the generated image, or automatic. Settings >
-Artist photos from the internet is Off / Wi-Fi only (default) / Always; Off makes no request. ADRs 0028-0030.
+## What it does
 
-**Phase 2, first slice (branch `phase2/top-100`, not merged):** a **Top 100** card on Home that follows current taste.
-Every track the player moves to now gets its own listening-log row (next, previous, auto-advance, queue jump), and
-`:core:taste` scores songs from the log: signed weights, softening of browsing bursts, completed plays forgiving
-earlier skips, and a 30-day half-life, all in one `TasteConfig`. Scores are computed on demand behind a `ScoreBoard`
-port (ADR 0023). Not built yet: smart shuffle, playlists, sound analysis, mixes.
+- **Home:** Shuffle all, Top 100, Discover, Rewind and Recently added, daily sound mixes, your mixes, just added songs
+  and playlists.
+- **Library and search:** artists, albums, songs and playlists, album and artist pages with featured songs, search that
+  ignores case, accents and symbols.
+- **Playing:** queue with play next and add to queue, smart shuffle, a queue that keeps playing and can be steered
+  (calmer, harder, more like this), crossfade or a DJ-style beat match, notification and car controls, app shortcuts.
+- **Radio and mixes:** radio from a song or an artist; mixes from a few seed songs that learn from skips.
+- **Playlists:** quick add, reorder, undo, suggestions.
+- **Stats:** minutes, top artists and songs, discoveries and listening times by month and year, and a story of a
+  finished period.
+- **Library sync:** copies new and changed songs from your server ([what it must offer](docs/library-server.md)).
+- **Network:** used for two things only, artist photos and library sync. Each can be switched off.
 
-**Post-test polish (branch `fix/post-test-polish`, not merged):** Search opens with the keyboard up, round A-Z bubble next to the rail, a tappable top-result card, songs show the file-name artist when the tag differs (ADR 0026), and artist shuffle includes "Featured on" songs (ADR 0027).
+## Requirements
 
-Not recorded: the speed measurements against the budget and a `deviceCheck` run (Task 31 in
-`docs/plans/2026-11-13-phase-1-mp3-player.md`), and any run of the phase 2 slice (see section 4 of
-`docs/plans/2026-11-14-phase-2-top-100.md`). Known gap, found by reading the code and not yet confirmed on the
-phone: after the app process is gone, headset and car buttons do not resume playback because the queue is not
-persisted (ADR 0015). Log rows written by phase 1 builds have unreliable listened times (ADR 0025).
+- A phone with Android 17 (API 37).
+- To build: macOS, JDK 21 (`brew install openjdk@21`), Android Studio 2026.2 or newer, and `ffmpeg`.
 
-## Setup (macOS)
+## Setup
 
-1. Install JDK 21 (`brew install openjdk@21`) and Android Studio (Rabbit 2 / 2026.2 or newer; `compileSdk` 37 needs it).
-2. First Studio launch: let the wizard install the Android SDK. Then in **SDK Manager** add **Android 17 (API 37)**,
-   the **arm64** Android 17 system image, **Platform-Tools** and **Emulator**.
-3. Clone, then run `scripts/setup.sh`. It enables the pre-push hook and lists anything still missing.
-4. In Studio: **Device Manager > Create Device**, pick the Android 17 image, then open this folder and press Run.
-
-Real phone (Android 17, USB debugging) is only needed for car Bluetooth, the full 16k library and on-device
-analysis speed.
+1. In Android Studio's **SDK Manager** install **Android 17 (API 37)**, its **arm64** system image, **Platform-Tools**
+   and **Emulator**.
+2. Clone and run `scripts/setup.sh`. It enables the pre-push hook and lists what is still missing.
+3. In **Device Manager** create a device with the Android 17 image, then run the app from Studio.
 
 ## Everyday commands
 
 ```sh
-./gradlew check                 # ktlint + detekt + unit tests, all modules
+./gradlew check                 # ktlint, detekt and unit tests, all modules
 ./gradlew :core:model:check     # one module
 ./gradlew ktlintFormat          # fix formatting
-./gradlew :app:installDebug     # install on the running emulator / phone
-ANDROID_SERIAL=emulator-5554 ./gradlew deviceCheck   # Room, MediaStore and playback tests on the emulator
+./gradlew :app:installDebug     # install on the running emulator or phone
+ANDROID_SERIAL=emulator-5554 ./gradlew deviceCheck   # instrumented tests
 ```
 
-`deviceCheck` runs every module's instrumented tests and is **not** part of `check` or the pre-push hook
-(ADR 0009). It runs on every connected device unless `ANDROID_SERIAL` picks one, so set it when the phone
-is plugged in too. Besides the Room, scanner and playback tests it runs two UI flows in `:app`
-(`OnboardingFlowTest`, `ShuffleAllFlowTest`). They need the sample library below on the device, they save the
-sample folder as the music folder while they run (the previous folder is put back and rescanned afterwards), and
-a scan of the sample folder retires every song outside it until the next scan. **Run them on the emulator only.**
+`deviceCheck` is not part of `check` or the pre-push hook. It runs on every connected device unless `ANDROID_SERIAL`
+picks one. Its UI tests change the music folder while they run: **run it on the emulator only**, with the sample
+library on it.
 
 ## Sample library
 
-A generated set of silent MP3s with real tags: albums with discs and tracks, albums without track numbers, search
-traps, every ID3 version, covers, symbols, and a file outside the music folder on purpose.
+Silent MP3s with real tags: discs and tracks, albums without numbers, search traps, every ID3 version and covers.
 
 ```sh
-./gradlew :core:tags:generateSamples   # writes core/tags/build/samples/ (Music/ and Recordings/)
-scripts/push-samples.sh                # generates, pushes to /sdcard/ of the connected device, triggers a media scan
+./gradlew :core:tags:generateSamples   # writes core/tags/build/samples/
+scripts/push-samples.sh                # generates, copies to the device and starts a media scan
 ```
 
-`push-samples.sh` writes to the device `adb` selects; set `ANDROID_SERIAL` when more than one is connected. Then pick `/sdcard/Music/Sample` as the music folder in the app.
+Then pick `/sdcard/Music/Sample` as the music folder.
 
-There is no cloud CI. `./gradlew check` runs before every push through the `.githooks/pre-push` hook.
+## Scripts
 
-`scripts/skip_eval.py <backup.tar | music.db> [--since YYYY-MM-DD]` reports which picks get skipped (ADR 0139).
+| Script | What it does |
+| --- | --- |
+| `setup.sh` | enables the git hooks and checks the machine |
+| `check-env.sh` | lists what the machine still needs |
+| `push-samples.sh` | puts the sample library on a device |
+| `gen-test-mp3s.sh`, `gen-transition-mp3s.sh` | rebuild the committed test audio |
+| `write-spike-files.sh` | test files for the debug "Write test" screen |
+| `analyse` | writes sound profiles for a music folder, for import on the phone |
+| `similar` | lists the songs that sound closest to one |
+| `backup-phone.sh` | backs up the app's data to a server; set up `local.env` first |
+| `skip_eval.py` | reports which picks get skipped, from a backup |
+| `talk_check.py` | checks the talking-outro rule against sound profiles |
+| `beat_grid_eval.py`, `embedding_eval.py` | offline experiments on beat grids and audio models |
+| `check-private.sh` | stops a push that holds private details |
 
-`scripts/backup-phone.sh` saves the app's data from the plugged-in phone to the mini (ADR 0142).
-It reads a copy of the phone backup and prints totals without song names. Never commit a backup or its output.
+## Modules
 
-## Layout
+| Module | Holds |
+| --- | --- |
+| `:app` | activity, navigation, Hilt wiring, Compose screens, ViewModels, HTTP |
+| `:data` | Room, MediaStore scanner, DataStore, repositories, sync worker |
+| `:playback` | media session service, ExoPlayer, queue, transitions |
+| `:core:model` | domain types and rules |
+| `:core:taste` | scoring, lists, shuffle, mixes, radio, stats |
+| `:core:search` | normalising, match tiers, ranking |
+| `:core:analysis` | sound-profile DSP, shared by the phone and the analyser |
+| `:core:artistimage` | artist image sources and their chain |
+| `:core:tags` | ID3 reader and the sample library generator |
+| `:core:sync` | manifest, sync planning, the library source |
+| `:tools:analyser` | command line tool: analyse a library and publish it |
+| `build-logic/` | convention plugins |
 
-| Module | Kind | Holds |
-| --- | --- | --- |
-| `:app` | Android app | Activity, navigation, Hilt wiring, Compose screens, ViewModels |
-| `:core:model` | pure Kotlin | domain types |
-| `:core:taste` | pure Kotlin | signal weights, decay, Top 100, smart shuffle, mix engine |
-| `:core:search` | pure Kotlin | normalising, match tiers, ranking, featured-artist parsing |
-| `:core:analysis` | pure Kotlin | sound-profile DSP (shared by the phone and the Mac analyser) |
-| `:core:artistimage` | pure Kotlin | artist image sources and their chain, Deezer reply parsing, overrides, resolver |
-| `:data` | Android library | Room, MediaStore scanner, DataStore, repositories |
-| `:playback` | Android library | `MediaSessionService`, ExoPlayer, queue |
-| `build-logic/` | Gradle | convention plugins: one place for SDK levels, JDK, ktlint and detekt |
+`:core:*` is pure Kotlin and never depends on Android.
 
-`:core:*` never depends on Android.
+## Decisions
+
+[`docs/adr/INDEX.md`](docs/adr/INDEX.md) lists every decision. [`CONTRIBUTING.md`](CONTRIBUTING.md) says how to add a
+feature.

@@ -7,11 +7,8 @@ Personal offline Android MP3 player. Kotlin, Compose, Media3, Room, Hilt.
 Read in order, stopping when sufficient:
 
 1. `docs/adr/INDEX.md` --- find relevant decisions; read only relevant ADRs.
-2. `design/2026-11-13-music-player-design.md` --- product spec; §10 defines
-   scope and takes precedence over the brief.
-3. [Engineering Guidelines](https://claude.ai/artifact/LVxDCUR9B7pcfTBhmvrBva) ---
-   architecture, extension points (§2.4), open decisions (§4).
-4. `claude/PROJECT_BRIEF.md` --- history, only when needed.
+2. `CONTRIBUTING.md` --- rules and how to add a feature.
+3. The brief of the session --- scope of the work.
 
 Never read entire documents when targeted searches or sections suffice.
 
@@ -30,11 +27,11 @@ Never read entire documents when targeted searches or sections suffice.
 ## Engineering rules
 
 - Every engineering decision requires an ADR in `docs/adr/`, following
-  Guidelines §3.7 (10--15 lines).
-- Never edit accepted ADRs. Supersede them and update the index.
+  the existing ones (10--15 lines).
+- Never edit accepted ADRs. Supersede them and update the index (exception: ADR 0175).
 - Contract-test every interface implementation.
 - `./gradlew check` runs locally on Mac. No cloud CI.
-- Follow the current phase in design §10. No out-of-scope features.
+- Stay within the brief's scope. No out-of-scope features.
 
 ## Implementation
 

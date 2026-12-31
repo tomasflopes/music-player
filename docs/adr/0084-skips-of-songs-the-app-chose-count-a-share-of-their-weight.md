@@ -2,7 +2,7 @@
 
 Date: 2026-11-21 · Status: proposed
 
-**Context.** A skip in a mix or a radio is weaker evidence than a skip in a list the owner built: the app picked the song, and the owner may be skipping to move on, not to reject it. Design §7.4 and the mix plan (decision 11) call for the global effect of mix skips to be ×0.3; radio rows have no `mix_id`, so they are keyed on the source. Mix learning (slice 3, ADR 0085) also needs a way to score a mix's own rows at full weight.
+**Context.** A skip in a mix or a radio is weaker evidence than a skip in a list the owner built: the app picked the song, and the owner may be skipping to move on, not to reject it. Design §7.4 calls for the global effect of mix skips to be ×0.3; radio rows have no `mix_id`, so they are keyed on the source. Mix learning (ADR 0085) also needs a way to score a mix's own rows at full weight.
 
 **Decision.**
 - `TasteConfig.skipShare` (default 0.3, validated finite and in 0..1). In `TasteScorer.scoreSongs` it multiplies the end weight of a row **only when that weight is negative** and the row's source is in the app-chose-it set, after the sign is known and before `Tally.add`. The start bonus, positives and everything else are untouched.

@@ -9,9 +9,10 @@ Solo project, written so a future feature is "add code in one place".
 - Every tunable number (skip weights, half-life, exploration ratio, batch sizes) lives in one config object, never inline.
 - The listening log (`play_event`, `search_event`) is append-only. Scores, Top 100 and Wrapped are derived and rebuildable from it.
 - Room: every schema change has a migration and a migration test. Never `fallbackToDestructiveMigration`.
-- The app is offline except artist photos (ADR 0028): `INTERNET` and `ACCESS_NETWORK_STATE` are the only network
-  permissions, OkHttp and Coil's network fetcher are allowed in `:app` only, and every request goes through the
-  `OnlinePolicy` (the "Artist photos from the internet" setting). Nothing else may use the network.
+- The network is used for two things only, artist photos and library sync (ADRs 0028, 0130). `INTERNET` and
+  `ACCESS_NETWORK_STATE` are the only network permissions; OkHttp and Coil's network fetcher are allowed in `:app`
+  only. Every photo request goes through the `OnlinePolicy` ("Artist photos from the internet"); sync runs only on
+  "Sync now". Nothing else may use the network.
 - Versions live only in `gradle/libs.versions.toml`.
 
 ## Before you push
@@ -21,8 +22,8 @@ Solo project, written so a future feature is "add code in one place".
 ## How to add a feature
 
 Every extension point is a small interface. A new behaviour is a new implementation, one binding line and a test
-that extends the interface's contract. Home, Settings and the queue read the Hilt sets and never name a member, so
-nothing else changes. A decision behind a new extension point still gets an ADR (see `docs/adr/INDEX.md`).
+that extends the interface's contract. The screens and the queue read the Hilt sets and never name a member, so nothing
+else changes. A decision behind a new extension point still gets an ADR (see `docs/adr/INDEX.md`).
 
 ### Add a dynamic list (Top 100, Discover, Rewind)
 
@@ -37,6 +38,8 @@ nothing else changes. A decision behind a new extension point still gets an ADR 
 - **Test:** a class extending `DynamicListProviderContract` (`core/taste/src/test/.../lists/`) that implements
   `provider()`; see `RecentlyAddedProviderTest`. The "Last N days" caption appears only for the list whose id is
   `RecentlyAddedProvider.ID`; the number itself is edited in Settings.
+- **Tile:** a list without a `ListTileLook` (`:app`, `ui/home/sections/ListTileLooks.kt`) gets a plain one. For its
+  own look, implement it and bind it `@IntoSet` in `ExtensionPointsModule`; `position` orders the tiles.
 
 ### Add a search field or tier
 
@@ -53,10 +56,11 @@ nothing else changes. A decision behind a new extension point still gets an ADR 
 
 ### Add a Home section
 
-- **Interface:** `HomeSection` in `:app` (`ui/home/HomeSection.kt`): `id`, `order` and
-  `@Composable Content(onNavigate)`. Shuffle all is order 0, the dynamic lists row is 10.
+- **Interface:** `HomeSection` in `:app` (`ui/home/HomeSection.kt`): unique `id`, `order` (lower first) and
+  `@Composable Content(onNavigate)`. The dynamic lists are order 10, lanes 15, mixes 20, just added 25,
+  playlists 30.
 - **Implement** a class with `@Inject constructor()` in `ui/home/sections/`, with its own `@HiltViewModel` (see
-  `ShuffleAllSection`, `DynamicListsSection`).
+  `PlaylistsSection`, `DynamicListsSection`).
 - **Binding line:** in `ExtensionPointsModule`:
   `@Binds @IntoSet abstract fun mySection(section: MySection): HomeSection`.
 - **Test:** there is no contract test for `HomeSection` (it is a composable). Test its ViewModel the way
@@ -64,21 +68,22 @@ nothing else changes. A decision behind a new extension point still gets an ADR 
 
 ### Add a Settings entry
 
-- **Interface:** `SettingsEntry` in `:app` (`ui/settings/SettingsEntry.kt`): `id`, `order` and
-  `@Composable Content()`, drawn below the built-in rows (ADR 0019). Use `SettingRow` for a row that looks like
+- **Interface:** `SettingsEntry` in `:app` (`ui/settings/SettingsEntry.kt`): `id`, `group`, `order` and
+  `@Composable Content(onNavigate)`, drawn below the group's built-in rows (ADRs 0019, 0172). Use `SettingRow` for a row that looks like
   the others.
 - **Implement** a class with `@Inject constructor()`; keep its state in its own ViewModel.
 - **Binding line:** `@Binds @IntoSet abstract fun myEntry(entry: MyEntry): SettingsEntry` in `ExtensionPointsModule`
   for every build, or in a module under `app/src/debug` for a debug-only entry (see `DebugModule`; `main` must
   not name debug classes).
-- **Test:** no contract test exists. `SettingsViewModelTest` shows how entries are ordered (`FakeSettingsEntry`);
-  test your entry's own ViewModel beside it.
+- **Test:** no contract test exists. `SettingsSectionsTest` and `SettingsViewModelTest` show how entries are grouped and
+  ordered (`FakeSettingsEntry`); test your entry's own ViewModel beside it.
 
 ### Swap the shuffle strategy
 
 - **Interface:** `ShuffleStrategy` in `:core:taste` (`shuffle/`): `order(items, random)`, which must not change
-  `items`. Keep `PlainShuffle` when adding another, so both can be compared.
-- **Binding line:** `fun shuffleStrategy(): ShuffleStrategy = PlainShuffle()` in `PlaybackModule` (`:playback`).
+  `items`, and `orderAfter(preceding, items, random)` for songs that play next. Keep `PlainShuffle` when adding
+  another, so both can be compared.
+- **Binding line:** `fun shuffleStrategy(): ShuffleStrategy = SmartShuffle(SmartShuffleConfig())` in `PlaybackModule` (`:playback`).
   Change the right-hand side.
 - **Test:** a class extending `ShuffleStrategyContract` (`core/taste/src/test/.../shuffle/`) that implements
   `strategy()`; see `PlainShuffleTest`.
@@ -91,6 +96,39 @@ nothing else changes. A decision behind a new extension point still gets an ADR 
   `OnlinePolicy` first.
 - **Binding line:** one `@Provides @IntoSet` in `ArtistImageModule` (`:app`).
 - **Test:** a class extending `ArtistImageSourceContract` (`core/artistimage/src/test/.../`); see `DeezerSourceTest`.
+
+### Add a playlist suggestion rule
+
+- **Interface:** `SuggestionFilter` in `:core:taste` (`suggest/`): a unique `id` (filters apply in id order),
+  `isRelevanceCheck` and `points(candidate, context)`. Points are finite, the same for the same input, and it never
+  throws. A relevance check gives no negative points, and none for an empty playlist; a filter that only ranks can
+  never make a song appear on its own.
+- **Binding line:** one `@Provides @IntoSet` in `SuggestionModule` (`:app`).
+- **Test:** a class extending `SuggestionFilterContract`.
+
+### Add a transition technique
+
+- **Interface:** `TransitionTechnique` in `:core:model` (`transition/`): `name`, `priority` (lower asked first; the
+  crossfade is last and always answers), `plan(request)` returning null when it does not apply, and `whyNot` for the
+  debug tally. Pure: no player, no clock. A technique never looks at another one.
+- **Binding line:** one `@Provides @IntoSet` in `PlaybackModule` (`:playback`).
+- **Test:** a class extending `TransitionTechniqueContract` (`core/model/src/testFixtures`).
+
+### Add a kind of refill
+
+- **Interface:** `RefillSource` in `:app` (`refill/`): `handles(seed)`, `lowWater` (refill when this many songs that
+  were not added by hand are left), `enabled()` (read at each refill) and `batch(signal)`, which does its work on
+  `Dispatchers.Default`.
+- **Binding line:** one `@Provides @IntoSet` in `RefillModule` (`:app`).
+- **Test:** there is no contract test; follow `SoloRefillSourceTest`.
+
+### Add a Stats card or a story page
+
+- **Interface:** `WrappedCard` (`:app`, `ui/stats/`) or `StoryPage` (`ui/story/`): unique `id`, `order` (lower
+  first), `hasContent(data)` (false leaves it out) and `Content`. A story page draws behind the system bars and
+  keeps to `safe`; `onLight` says its top is light.
+- **Binding line:** one `@Binds @IntoSet` in `StatsModule` or `StoryModule`.
+- **Test:** `WrappedCardsTest`, `StoryRulesTest`.
 
 ### Change the schema
 

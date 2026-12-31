@@ -1,6 +1,6 @@
 # 0101: The bass filter sits last in the sink chain and ramps a dry/wet mix per sample
 
-Date: 2026-11-23 · Status: proposed · Owner decision 1 of slice 3 · Extends 0100
+Date: 2026-11-23 · Status: proposed · Owner decision · Extends 0100
 
 **Context.** The bass swap needs a filter in each player's audio path and a way to move its gain without a click. Media3's `DefaultAudioSink` runs custom processors before its silence skipper and `SonicAudioProcessor` (speed), so a plain `setAudioProcessors` would put the filter before the time-stretch. Changing biquad coefficients every block was simulated first (44.1 kHz, 20 ms ramp, 64-frame blocks, a 40 to 150 Hz tone at 0.5): going from -24 dB to 0 dB made sample-to-sample jumps of 0.07 to 0.12, about 25 times the tone's own slope, although the dB ramp itself was smooth.
 

@@ -1,6 +1,6 @@
 # 0011: Basic UI shell: one Library screen, one ViewModel, mini-player
 
-Date: 2026-11-13 · Status: accepted
+Date: 2026-11-13 · Status: superseded by 0016
 
 **Context.** Phase 1 has scanning, the library readers and playback, but the launcher activity only shows a title. The owner wants something usable on the phone now, before the real navigation (design §10) exists.
 

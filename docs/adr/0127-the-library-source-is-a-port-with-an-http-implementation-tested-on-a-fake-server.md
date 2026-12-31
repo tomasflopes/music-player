@@ -10,6 +10,6 @@ Date: 2026-12-18 · Status: proposed · Extends 0028, 0117, 0125, 0126
 
 **Network rules.** Only a failed call (DNS, connect, TLS, a timeout before the response) is `Unreachable`; a broken body is `Interrupted`; any other exception from the caller, such as a full disk or a lost grant, propagates unchanged. Redirects are never followed (a 3xx is `HttpStatus`), and `HttpLibrarySource` refuses to exist unless the URL is `https` or `http` to loopback (the fake server). Timeouts: manifest call 15 s, connect 5 s, read 30 s, no call limit on songs.
 
-**Wiring.** `:app` provides the `@Singleton` sync `OkHttpClient` (no cache, separate from Coil's) and `LibrarySourceFactory`. `:data` provides `MediaIndexer`, `PhoneSongRemover` and a `SongDownloaderFactory`, because a downloader needs the source of one sync: slice 4 calls `create(source)`.
+**Wiring.** `:app` provides the `@Singleton` sync `OkHttpClient` (no cache, separate from Coil's) and `LibrarySourceFactory`. `:data` provides `MediaIndexer`, `PhoneSongRemover` and a `SongDownloaderFactory`, because a downloader needs the source of one sync: the sync worker calls `create(source)`.
 
 **Consequences.** The song sync is a second network use besides artist photos, still only in `:app`, only on "Sync now" (ADR 0126). MockWebServer ships in `:core:sync` test fixtures only, never in a release dependency. A second source (for example a share) must pass the same contract. Token handling stays in `ServerAddress`, which hides it from `toString`.

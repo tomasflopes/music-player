@@ -1,7 +1,7 @@
 package dev.tomasflopes.musicplayer.core.taste.config
 
 /**
- * The numbers behind the solo-song extension (design docs/plans/2026-11-20-refill-design.md, ADR 0080): a single song
+ * The numbers behind the solo-song extension (ADR 0080): a single song
  * chosen from Search is followed by a batch of songs that sound like it, refilled the same way when it runs low.
  */
 data class SoloExtensionConfig(

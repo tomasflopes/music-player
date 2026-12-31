@@ -2,7 +2,7 @@
 
 Date: 2026-11-13 · Status: accepted
 
-**Context.** `MediaStoreObserver` was built and provided by Hilt, but nothing called `start()`, so the library was only rescanned by hand. The phase plan already rules that it starts from the Application.
+**Context.** `MediaStoreObserver` was built and provided by Hilt, but nothing called `start()`, so the library was only rescanned by hand. It was already ruled that it starts from the Application.
 
 **Decision.** `MusicPlayerApp.onCreate` calls `start()` once, after Hilt injection. It asks for a scan on app start (when a music root is set), on a debounced MediaStore change and when the music root changes. The scan itself still goes through `LibraryScanController`, so the observer holds no scan logic.
 
