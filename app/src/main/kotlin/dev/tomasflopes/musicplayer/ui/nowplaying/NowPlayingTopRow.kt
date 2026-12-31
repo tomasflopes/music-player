@@ -26,10 +26,9 @@ internal fun NowPlayingTopRow(
     from: String?,
     onClose: () -> Unit,
     onShowQueue: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = RowHeight).padding(horizontal = Spacing.xs),
+        modifier = Modifier.fillMaxWidth().heightIn(min = RowHeight).padding(horizontal = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClose) { Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Close") }

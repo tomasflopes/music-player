@@ -1,5 +1,6 @@
 package dev.tomasflopes.musicplayer.shortcut
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutInfo
@@ -12,6 +13,7 @@ import dev.tomasflopes.musicplayer.core.taste.helper.HelperChoice
 class AndroidShortcutSink(
     private val context: Context,
 ) : ShortcutSink {
+    @SuppressLint("ReportShortcutUsage") // reporting use would change what the launcher suggests
     override fun publish(shortcuts: List<HelperChoice>): Boolean {
         val manager = context.getSystemService(ShortcutManager::class.java) ?: return false
         val infos =

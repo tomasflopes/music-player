@@ -18,6 +18,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -68,6 +71,7 @@ class TopArtistPage
             val song = data.wrapped.artistCover
             val tint = rememberCoverTint(song)
             val scroll = rememberScrollState()
+            val scrolled by remember(scroll) { derivedStateOf { scroll.value > 0 } }
             val header = safe.calculateTopPadding()
             BoxWithConstraints(Modifier.fillMaxSize().background(tint)) {
                 val width = maxWidth
@@ -91,7 +95,7 @@ class TopArtistPage
                     }
                 }
                 val scrim =
-                    if (scroll.value > 0) {
+                    if (scrolled) {
                         Brush.verticalGradient(listOf(tint, tint))
                     } else {
                         val dark = Color.Black.copy(alpha = SCRIM)
@@ -104,7 +108,7 @@ class TopArtistPage
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .height(if (scroll.value > 0) header else header + ScrimFade)
+                        .height(if (scrolled) header else header + ScrimFade)
                         .background(scrim),
                 )
             }

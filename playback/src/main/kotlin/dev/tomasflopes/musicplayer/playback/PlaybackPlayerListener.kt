@@ -19,6 +19,7 @@ internal class PlaybackPlayerListener(
         when (reason) {
             Player.MEDIA_ITEM_TRANSITION_REASON_AUTO -> serial { onAutoAdvance() }
             Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT -> serial { onRepeat() }
+            Player.MEDIA_ITEM_TRANSITION_REASON_SEEK, Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED -> Unit
         }
     }
 

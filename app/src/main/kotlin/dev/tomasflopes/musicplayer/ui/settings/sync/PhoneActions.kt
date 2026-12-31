@@ -2,7 +2,7 @@ package dev.tomasflopes.musicplayer.ui.settings.sync
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -28,7 +28,7 @@ class ContentResolverWriteGrant
     ) : WriteGrant {
         override fun take(treeUri: String): Boolean =
             try {
-                context.contentResolver.takePersistableUriPermission(Uri.parse(treeUri), READ_WRITE)
+                context.contentResolver.takePersistableUriPermission(treeUri.toUri(), READ_WRITE)
                 true
             } catch (ignored: SecurityException) {
                 false

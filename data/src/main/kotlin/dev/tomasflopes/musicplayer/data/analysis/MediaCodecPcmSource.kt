@@ -5,7 +5,7 @@ import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
-import android.net.Uri
+import androidx.core.net.toUri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.tomasflopes.musicplayer.core.analysis.PcmBuffer
 import dev.tomasflopes.musicplayer.core.analysis.PcmChunkSink
@@ -96,7 +96,7 @@ class MediaCodecPcmSource
             val extractor = MediaExtractor()
             try {
                 if (location.startsWith(CONTENT_SCHEME)) {
-                    extractor.setDataSource(context, Uri.parse(location), null)
+                    extractor.setDataSource(context, location.toUri(), null)
                 } else {
                     extractor.setDataSource(location)
                 }

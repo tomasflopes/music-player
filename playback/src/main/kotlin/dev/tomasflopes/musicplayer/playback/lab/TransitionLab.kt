@@ -1,9 +1,9 @@
 package dev.tomasflopes.musicplayer.playback.lab
 
 import android.content.Context
-import android.net.Uri
 import android.os.SystemClock
 import androidx.annotation.OptIn
+import androidx.core.net.toUri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -232,7 +232,7 @@ class TransitionLab(
                 fallback = CrossfadeDecision.Fade(FALLBACK_FADE_MS),
             )
 
-        private fun item(song: Song) = MediaItem.fromUri(Uri.parse(song.contentUri))
+        private fun item(song: Song) = MediaItem.fromUri(song.contentUri.toUri())
 
         private suspend fun sample() {
             while (scope.isActive) {

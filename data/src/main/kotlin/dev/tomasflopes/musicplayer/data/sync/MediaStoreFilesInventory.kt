@@ -6,6 +6,7 @@ import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.MediaStore
 import android.provider.MediaStore.Files.FileColumns
+import androidx.core.net.toUri
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.core.sync.LocalFile
 import dev.tomasflopes.musicplayer.core.sync.PhoneInventory
@@ -22,7 +23,7 @@ class MediaStoreFilesInventory(
     override suspend fun list(): List<LocalFile> =
         withContext(Dispatchers.IO) {
             val root = settings.musicRoot.first() ?: return@withContext emptyList()
-            val tree = Uri.parse(root.treeUri)
+            val tree = root.treeUri.toUri()
             val treeId = DocumentsContract.getTreeDocumentId(tree)
             val selection =
                 "${FileColumns.RELATIVE_PATH} LIKE ? ESCAPE '\\' AND ${FileColumns.DISPLAY_NAME} LIKE '%.mp3' " +

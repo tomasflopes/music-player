@@ -5,6 +5,7 @@ import android.database.Cursor
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import androidx.core.net.toUri
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.core.sync.LibraryWriter
 import dev.tomasflopes.musicplayer.core.sync.PartialFile
@@ -194,7 +195,7 @@ class SafLibraryWriter(
 
     private suspend fun scope(): Scope {
         val root = checkNotNull(settings.musicRoot.first()) { "No music folder picked" }
-        val tree = Uri.parse(root.treeUri)
+        val tree = root.treeUri.toUri()
         return Scope(tree, DocumentsContract.getTreeDocumentId(tree))
     }
 

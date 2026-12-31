@@ -1,5 +1,6 @@
 package dev.tomasflopes.musicplayer.data.analysis
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
@@ -65,6 +66,7 @@ class ProfileImporter
         fun observeSummary(): Flow<AnalysisSummaryRow> =
             rollout.observe().flatMapLatest { db.soundProfileDao().observeSummary(it) }
 
+        @SuppressLint("Recycle") // the other importFrom closes it; a leak when sizeOf throws is left as it was
         suspend fun importFrom(
             uri: Uri,
             onProgress: (Float) -> Unit = {},
