@@ -1,5 +1,7 @@
 package dev.tomasflopes.musicplayer.ui.stats.cards
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -24,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.core.taste.stats.PeriodStats
 import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
 import dev.tomasflopes.musicplayer.ui.components.FitText
+import dev.tomasflopes.musicplayer.ui.stats.LocalChartGrowth
 import dev.tomasflopes.musicplayer.ui.stats.StatsActions
 import dev.tomasflopes.musicplayer.ui.stats.WrappedCard
 import dev.tomasflopes.musicplayer.ui.stats.WrappedData
@@ -40,6 +45,7 @@ import java.util.Locale
 import javax.inject.Inject
 
 private const val MS_PER_MINUTE = 60_000L
+private const val GROW_MS = 400
 private val BarArea = 132.dp
 private val BarCorner = 3.dp
 private val MONTH_LETTERS = Month.entries.map { it.getDisplayName(TextStyle.NARROW, Locale.ENGLISH) }
@@ -61,6 +67,12 @@ class MinutesListenedCard
             modifier: Modifier,
         ) {
             val stats = data.stats
+            val growth = LocalChartGrowth.current
+            val period = stats.period.key
+            val grown = remember(period) { Animatable(if (growth.hasGrown(period)) 1f else 0f) }
+            LaunchedEffect(grown) {
+                if (growth.claim(period)) grown.animateTo(1f, tween(GROW_MS)) else grown.snapTo(1f)
+            }
             Column(modifier.fillMaxWidth()) {
                 FitText(numberText(stats.minutesListened), max = 100.dp, min = 56.dp)
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -71,7 +83,7 @@ class MinutesListenedCard
                     )
                     Comparison(data, Modifier.alignByBaseline())
                 }
-                Bars(stats, Modifier.padding(top = Spacing.m))
+                Bars(stats, { grown.value }, Modifier.padding(top = Spacing.m))
                 Text(
                     text =
                         listOfNotNull(
@@ -114,6 +126,7 @@ private fun Comparison(
 @Composable
 private fun Bars(
     stats: PeriodStats,
+    grown: () -> Float,
     modifier: Modifier = Modifier,
 ) {
     val measurer = rememberTextMeasurer()
@@ -144,7 +157,7 @@ private fun Bars(
         val most = bars.maxOrNull()?.takeIf { it > 0 } ?: return@Canvas
         bars.forEachIndexed { index, ms ->
             if (ms > 0) {
-                val tall = maxOf(BarCorner.toPx(), BarArea.toPx() * ms / most)
+                val tall = maxOf(BarCorner.toPx(), BarArea.toPx() * ms / most) * grown()
                 drawRoundRect(
                     color = if (index == busiest) peakColor else barColor,
                     topLeft = Offset(index * slot + (slot - width) / 2, bottom - tall),

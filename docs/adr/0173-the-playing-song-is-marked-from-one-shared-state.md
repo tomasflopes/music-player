@@ -10,3 +10,5 @@ plays, as a `State` in a `CompositionLocal`. Rows derive their own mark: orange 
 
 **Consequences.** Callers cannot forget the mark, position ticks never reach lists, and a song change recomposes only
 the two rows concerned. A `playingId` parameter through every screen was rejected: every list would recompose.
+
+**Later.** The bars now move while the song plays, to show it is running; they only redraw, never recompose, and stop when paused, covered or off screen.

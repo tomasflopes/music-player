@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,6 +50,8 @@ fun StatsScreen(
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
+    val growth = rememberSaveable(saver = ChartGrowth.Saver) { ChartGrowth() }
+    LaunchedEffect(period.key) { growth.opened(period.key) }
     var handledReset by rememberSaveable { mutableIntStateOf(resetRequest.intValue) }
     LaunchedEffect(resetRequest.intValue) {
         if (resetRequest.intValue != handledReset) {
@@ -87,14 +90,24 @@ fun StatsScreen(
         val visible = if (data.isEmpty) emptyList() else viewModel.cards.filter { it.hasContent(data) }
         if (visible.isEmpty()) {
             item(key = "empty") {
-                val name = periodName(data.stats.period, current.value.year)
-                Text(
-                    "Nothing played in $name" + if (data.running) " yet." else ".",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                NothingPlayed(data, current.value.year)
             }
         }
-        items(visible, key = { it.id }) { card -> card.Content(data, actions, Modifier) }
+        items(visible, key = { it.id }) { card ->
+            CompositionLocalProvider(LocalChartGrowth provides growth) { card.Content(data, actions, Modifier) }
+        }
     }
+}
+
+@Composable
+private fun NothingPlayed(
+    data: WrappedData,
+    currentYear: Int,
+) {
+    val name = periodName(data.stats.period, currentYear)
+    Text(
+        "Nothing played in $name" + if (data.running) " yet." else ".",
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }

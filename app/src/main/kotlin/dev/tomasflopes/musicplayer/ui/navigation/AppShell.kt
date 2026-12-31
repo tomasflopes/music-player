@@ -35,6 +35,7 @@ import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistId
+import dev.tomasflopes.musicplayer.ui.components.LocalMarksMove
 import dev.tomasflopes.musicplayer.ui.components.UndoSnackbarHost
 import dev.tomasflopes.musicplayer.ui.home.HomeScreen
 import dev.tomasflopes.musicplayer.ui.home.dynamiclist.DynamicListRoute
@@ -160,15 +161,28 @@ private fun Tabs(onPickFolder: () -> Unit) {
                     end = padding.calculateEndPadding(direction),
                     bottom = padding.calculateBottomPadding(),
                 )
-            NavHost(
-                navController = navController,
-                startDestination = TopLevelDestination.HOME.route,
-                // Consumed, so a screen that makes room for the keyboard does not count the bottom bar twice.
-                modifier = Modifier.padding(belowStatusBar).consumeWindowInsets(belowStatusBar),
-            ) {
-                appDestinations(navController, searchFocusRequest, statsResetRequest, onPickFolder)
+            CompositionLocalProvider(LocalMarksMove provides !nowPlayingOpen) {
+                Pages(navController, belowStatusBar, searchFocusRequest, statsResetRequest, onPickFolder)
             }
         }
+    }
+}
+
+@Composable
+private fun Pages(
+    navController: NavHostController,
+    room: PaddingValues,
+    searchFocusRequest: IntState,
+    statsResetRequest: IntState,
+    onPickFolder: () -> Unit,
+) {
+    NavHost(
+        navController = navController,
+        startDestination = TopLevelDestination.HOME.route,
+        // Consumed, so a screen that makes room for the keyboard does not count the bottom bar twice.
+        modifier = Modifier.padding(room).consumeWindowInsets(room),
+    ) {
+        appDestinations(navController, searchFocusRequest, statsResetRequest, onPickFolder)
     }
 }
 

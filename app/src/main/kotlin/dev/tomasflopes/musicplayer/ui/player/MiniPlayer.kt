@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
@@ -35,6 +33,7 @@ import dev.tomasflopes.musicplayer.playback.queue.RepeatMode
 import dev.tomasflopes.musicplayer.ui.art.quietOnTint
 import dev.tomasflopes.musicplayer.ui.art.rememberCoverTint
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
+import dev.tomasflopes.musicplayer.ui.components.PlayPauseIcon
 import dev.tomasflopes.musicplayer.ui.theme.ArtSize
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import kotlinx.coroutines.flow.Flow
@@ -138,13 +137,7 @@ private fun Controls(
     IconButton(onPrevious, enabled = state.hasPrevious) {
         Icon(Icons.Default.SkipPrevious, contentDescription = "Previous")
     }
-    IconButton(onPlayPause) {
-        if (state.isPlaying) {
-            Icon(Icons.Default.Pause, contentDescription = "Pause")
-        } else {
-            Icon(Icons.Default.PlayArrow, contentDescription = "Play")
-        }
-    }
+    IconButton(onPlayPause) { PlayPauseIcon(state.isPlaying) }
     IconButton(onNext, enabled = state.hasNext || state.repeatMode != RepeatMode.OFF) {
         Icon(Icons.Default.SkipNext, contentDescription = "Next")
     }

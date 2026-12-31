@@ -3,6 +3,7 @@ package dev.tomasflopes.musicplayer.ui.nowplaying
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,8 +13,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Shuffle
@@ -41,7 +40,9 @@ import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.playback.PlaybackPosition
 import dev.tomasflopes.musicplayer.playback.PlaybackState
 import dev.tomasflopes.musicplayer.playback.queue.RepeatMode
+import dev.tomasflopes.musicplayer.ui.art.coverKey
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
+import dev.tomasflopes.musicplayer.ui.components.PlayPauseIcon
 import dev.tomasflopes.musicplayer.ui.playlists.AddTarget
 import dev.tomasflopes.musicplayer.ui.playlists.AddToPlaylistSheet
 import dev.tomasflopes.musicplayer.ui.sound.SoundSheet
@@ -74,7 +75,9 @@ internal fun NowPlayingHeader(
     ) {
         Cover(song, coverSide, state.isPlaying)
         Row(Modifier.padding(top = Spacing.xxxs), verticalAlignment = Alignment.CenterVertically) {
-            SongText(song, Modifier.weight(1f))
+            SongCrossfade(song, changesWhen = { it.id }, modifier = Modifier.weight(1f)) {
+                SongText(it, Modifier.fillMaxWidth())
+            }
             AddToPlaylistButton(song.id)
         }
         SeekBar(position, actions.onSeek)
@@ -95,19 +98,18 @@ private fun Cover(
     playing: Boolean,
 ) {
     val scale by animateFloatAsState(if (playing) 1f else PAUSED_SCALE, spring(), label = "cover scale")
-    AlbumArt(
-        song = song,
-        size = side,
-        modifier =
-            Modifier
-                .padding(top = Spacing.xxs)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                }.shadow(CoverShadow, CoverShape),
-        onTint = true,
-        shape = CoverShape,
-    )
+    Box(
+        Modifier
+            .padding(top = Spacing.xxs)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }.shadow(CoverShadow, CoverShape),
+    ) {
+        SongCrossfade(song, changesWhen = { it.coverKey(sizePx = 0) }) {
+            AlbumArt(it, side, onTint = true, shape = CoverShape)
+        }
+    }
 }
 
 /** "+" (design 7.12): opens the add sheet for the playing song, so even in Shuffle all it is one tap away. */
@@ -164,9 +166,8 @@ private fun PlayPauseButton(
     isPlaying: Boolean,
     onClick: () -> Unit,
 ) {
-    val (icon, description) = if (isPlaying) Icons.Default.Pause to "Pause" else Icons.Default.PlayArrow to "Play"
     FilledIconButton(onClick, modifier = Modifier.size(PlayButtonSize), shape = CircleShape) {
-        Icon(icon, contentDescription = description, modifier = Modifier.size(PlayIconSize))
+        PlayPauseIcon(isPlaying, PlayIconSize)
     }
 }
 
