@@ -47,6 +47,53 @@ class PlaySourceTest {
     }
 
     @Test
+    fun `every source has its label with shuffle on and off`() {
+        val on =
+            mapOf(
+                PlaySource.SHUFFLE_ALL to PlaySource.SHUFFLE_ALL,
+                PlaySource.ARTIST_SHUFFLE to PlaySource.ARTIST_SHUFFLE,
+                PlaySource.SEARCH to PlaySource.SEARCH,
+                PlaySource.ALBUM to PlaySource.ALBUM,
+                PlaySource.FOLDER to PlaySource.FOLDER,
+                PlaySource.RECENTLY_ADDED to PlaySource.RECENTLY_ADDED,
+                PlaySource.MIX to PlaySource.MIX,
+                PlaySource.RADIO to PlaySource.RADIO,
+                PlaySource.DISCOVER to PlaySource.DISCOVER,
+                PlaySource.REWIND to PlaySource.REWIND,
+                PlaySource.TOP100 to PlaySource.TOP100,
+                PlaySource.PLAYLIST to PlaySource.PLAYLIST,
+                PlaySource.QUEUE to PlaySource.QUEUE,
+                PlaySource.SONGS to PlaySource.SHUFFLE_ALL,
+                PlaySource.ARTIST to PlaySource.ARTIST_SHUFFLE,
+                PlaySource.LANE to PlaySource.LANE,
+                PlaySource.STATS to PlaySource.STATS,
+            )
+        val off =
+            mapOf(
+                PlaySource.SHUFFLE_ALL to PlaySource.SONGS,
+                PlaySource.ARTIST_SHUFFLE to PlaySource.ARTIST,
+                PlaySource.SEARCH to PlaySource.SEARCH,
+                PlaySource.ALBUM to PlaySource.ALBUM,
+                PlaySource.FOLDER to PlaySource.FOLDER,
+                PlaySource.RECENTLY_ADDED to PlaySource.RECENTLY_ADDED,
+                PlaySource.MIX to PlaySource.MIX,
+                PlaySource.RADIO to PlaySource.RADIO,
+                PlaySource.DISCOVER to PlaySource.DISCOVER,
+                PlaySource.REWIND to PlaySource.REWIND,
+                PlaySource.TOP100 to PlaySource.TOP100,
+                PlaySource.PLAYLIST to PlaySource.PLAYLIST,
+                PlaySource.QUEUE to PlaySource.QUEUE,
+                PlaySource.SONGS to PlaySource.SONGS,
+                PlaySource.ARTIST to PlaySource.ARTIST,
+                PlaySource.LANE to PlaySource.LANE,
+                PlaySource.STATS to PlaySource.STATS,
+            )
+
+        assertEquals(on, PlaySource.entries.associateWith { it.withShuffle(true) })
+        assertEquals(off, PlaySource.entries.associateWith { it.withShuffle(false) })
+    }
+
+    @Test
     fun `ended-by and started-by wire values are the log's`() {
         assertEquals(listOf("completed", "skipped", "stopped"), EndedBy.entries.map { it.wire })
         assertEquals(listOf("picked", "auto", "nav"), StartedBy.entries.map { it.wire })

@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class PlayingFromTest {
-    private val song = testSong(1, artistName = "Ada Finch")
+    private val song = testSong(1, artistName = "Ada Finch").copy(albumTitle = "Harbour", folderPath = "Music/Sets/")
 
     @Test
     fun `every source has its name`() {
@@ -17,8 +17,8 @@ class PlayingFromTest {
                 PlaySource.SHUFFLE_ALL to "All songs",
                 PlaySource.ARTIST_SHUFFLE to "Ada Finch",
                 PlaySource.SEARCH to "Search",
-                PlaySource.ALBUM to song.albumTitle.orEmpty().ifBlank { "Album" },
-                PlaySource.FOLDER to song.folderPath.trimEnd('/').substringAfterLast('/'),
+                PlaySource.ALBUM to "Harbour",
+                PlaySource.FOLDER to "Sets",
                 PlaySource.RECENTLY_ADDED to "Recently added",
                 PlaySource.MIX to "Late desk",
                 PlaySource.RADIO to "Radio",
