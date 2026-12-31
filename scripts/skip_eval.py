@@ -1,14 +1,7 @@
 #!/usr/bin/env python3
-"""Replays the real play log against the stored sound profiles (ADR 0139): which picks get skipped, and why.
-
-Read only. Takes a phone backup (.tar with databases/) or a music.db and prints totals, never song names.
-
-  python3 scripts/skip_eval.py backups/phone-2026-01-01_120000.tar
-  python3 scripts/skip_eval.py <backup> --since 2027-01-10     only plays from that day on (after a change)
-
-A skip here is a song left before half of it was heard. Runs of 3 or more skips under 15 s, starting at most 60 s
-apart, are browsing (design 7.4) and are left out. A radio's seed is the last picked radio or search song before it.
-Standard library only.
+"""Which radio picks get skipped, from the play log and sound profiles (ADR 0139). Read only, prints no song names.
+  python3 scripts/skip_eval.py <backup.tar | music.db> [--since YYYY-MM-DD]
+A skip is a song left before half; browsing runs (design 7.4) are left out. Standard library only.
 """
 import argparse
 import datetime

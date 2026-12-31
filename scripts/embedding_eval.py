@@ -1,18 +1,8 @@
 #!/usr/bin/env python3
-"""Does a pretrained audio model (Discogs-EffNet) predict skipped radio picks better than the loudness gap?
-
-Read only. Prints numbers, never song, artist or file names. Picks, skips and ranges come from skip_eval.py.
-
-  python embedding_eval.py list  BACKUP --files FILES.txt        songs needed, as paths to copy from the library
-  python embedding_eval.py embed BACKUP --songs DIR --models DIR --cache CACHE.npz
-  python embedding_eval.py score BACKUP --models DIR --cache CACHE.npz
-  python embedding_eval.py time  BACKUP --songs DIR --models DIR     decode, mel and model time per song
-
-BACKUP is a phone backup .tar or a music.db. DIR holds the copied songs under their library paths.
---skip-eval names the folder of skip_eval.py (default: next to this script). CACHE and FILES.txt describe the
-owner's library: keep them in a temporary folder and delete them afterwards.
-Models (https://essentia.upf.edu/models/): discogs-effnet-bsdynamic-1.onnx and the *-discogs-effnet-1 heads
-with their .json files. Needs essentia, onnxruntime and numpy.
+"""Do Discogs-EffNet embeddings predict skipped radio picks better than the loudness gap? Prints no names.
+  python embedding_eval.py list|embed|score|time BACKUP [--files F] [--songs DIR] [--models DIR] [--cache C.npz]
+Models: https://essentia.upf.edu/models/ (discogs-effnet-bsdynamic-1.onnx and heads). Needs essentia, onnxruntime, numpy.
+--files and --cache describe your library: keep them in a temporary folder and delete them afterwards.
 """
 import argparse
 import json

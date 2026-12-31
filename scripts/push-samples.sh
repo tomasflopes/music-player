@@ -1,6 +1,7 @@
 #!/bin/sh
-# Generates the sample MP3 library and copies it to the connected emulator or phone, then asks Android to
-# index it. Touches a device, so ask the owner before the first run. Pick /sdcard/Music/Sample in the app.
+# Generates the sample library, copies it to the connected device and starts a media scan.
+# Then pick /sdcard/Music/Sample in the app.
+# usage: ANDROID_SERIAL=<serial> scripts/push-samples.sh
 set -eu
 cd "$(dirname "$0")/.."
 

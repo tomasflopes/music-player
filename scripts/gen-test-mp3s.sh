@@ -1,7 +1,7 @@
 #!/bin/sh
-# Regenerates testdata/analysis/: licence-free MP3s (synthesised signals only) and reference.tsv (ADR 0053).
-# The reference is measured on the lossless source of each file, not on a decoder, so both decoders are judged
-# against the same truth. Needs ffmpeg with libmp3lame and python3. Output is committed; rerun only to change it.
+# Regenerates testdata/analysis/ (synthesised MP3s and reference.tsv, ADR 0053); the output is committed.
+# The reference is measured on the lossless source. Needs ffmpeg with libmp3lame and python3.
+# usage: scripts/gen-test-mp3s.sh [out folder]
 set -eu
 cd "$(dirname "$0")/.."
 OUT="${1:-testdata/analysis}"

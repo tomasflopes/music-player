@@ -1,6 +1,6 @@
 #!/bin/sh
-# Profiles every MP3 under a music folder into one JSON Lines file (ADR 0003, 0065). Resumable: after Ctrl-C, run the
-# same command again. Songs that fail to decode are listed at the end and retried on the next run.
+# Writes the sound profile of every MP3 under a folder to one JSON Lines file (ADR 0003, 0065).
+# Resumable: run the same command again. Failed songs are listed and retried.
 # usage: scripts/analyse <music folder> [profiles.jsonl] [--threads N]
 set -eu
 cd "$(dirname "$0")/.."

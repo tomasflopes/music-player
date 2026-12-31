@@ -1,5 +1,6 @@
 #!/bin/sh
-# Read-only report of what the dev machine still needs. Exit 1 if anything is missing.
+# Lists what the development machine still needs; changes nothing. Exit 1 if anything is missing.
+# usage: scripts/check-env.sh
 cd "$(dirname "$0")/.."
 missing=0
 ok()   { printf '  [ok]      %s\n' "$1"; }

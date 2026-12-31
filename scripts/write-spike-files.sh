@@ -1,7 +1,7 @@
 #!/bin/sh
-# Test files for the debug "Write test" screen (phase 9 spike). Writes only to build/write-spike/ on the Mac and to
-# /sdcard/Music/zz-sync-spike on the device. Needs ffmpeg with libmp3lame and python3.
-# Usage: scripts/write-spike-files.sh <serial> make|push|clean|verify
+# Test files for the debug "Write test" screen, in build/write-spike/ and /sdcard/Music/zz-sync-spike.
+# Needs ffmpeg with libmp3lame and python3.
+# usage: scripts/write-spike-files.sh <serial> make|push|clean|verify
 set -eu
 cd "$(dirname "$0")/.."
 

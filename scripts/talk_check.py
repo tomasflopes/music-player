@@ -1,15 +1,8 @@
 #!/usr/bin/env python3
-"""Checks the talking-outro heuristic of phase 7 slice 4 (ADR 0104) against a profiles export.
-
-The rule is the one in core/model TalkDetector, number for number: the tail (outro start to music end, the music end
-capped at the song's duration) is talk when it lasts at least 8000 ms and its mean stored energy (RMS per second) is
-at most 0.5 of the mean of the body (intro end to outro start). A second's bin belongs to a range when the middle of
-that second lies in it. Nothing is written to the export; it is only read.
-
-  python3 scripts/talk_check.py MusicPhoneProfiles.jsonl --match "Plutonio - Deja Vu"
-  python3 scripts/talk_check.py MusicPhoneProfiles.jsonl --csv /tmp/talk.csv
-
-Standard library only. Python 3.8 or later.
+"""Checks the talking-outro rule of TalkDetector (ADR 0104) against a profiles export. Read only.
+  python3 scripts/talk_check.py profiles.jsonl --match "Artist - Title"
+  python3 scripts/talk_check.py profiles.jsonl --csv talk.csv
+Standard library only.
 """
 import argparse
 import csv
@@ -26,7 +19,7 @@ TALK_ENERGY_RATIO = 0.5
 
 
 def fold(text):
-    """Lower case without accents, so 'Deja Vu' finds 'Déjà Vu'."""
+    """Lower case without accents, so 'Cafe' finds 'Café'."""
     decomposed = unicodedata.normalize("NFD", text)
     return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
 

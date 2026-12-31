@@ -1,7 +1,7 @@
 #!/bin/sh
-# Regenerates testdata/transitions/: 40 s click tracks at 90 and 92 BPM for the transition deviceCheck (ADR 0092).
-# Licence-free (synthesised); kept apart from testdata/analysis so the profiler golden files stay as they are.
-# Needs ffmpeg with libmp3lame. Output is committed; rerun only to change it.
+# Regenerates testdata/transitions/ (click tracks for the transition deviceCheck, ADR 0092); the output is committed.
+# Needs ffmpeg with libmp3lame.
+# usage: scripts/gen-transition-mp3s.sh [out folder]
 set -eu
 cd "$(dirname "$0")/.."
 OUT="${1:-testdata/transitions}"

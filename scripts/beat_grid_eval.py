@@ -1,13 +1,7 @@
 #!/usr/bin/env python3
-"""Offline experiment: does a tempo+phase fit over the whole song beat the stored beat grid?
-
-  beat_grid_eval.py SAMPLE_CSV PROFILES_JSONL MUSIC_ROOT
-
-Needs numpy and ffmpeg. Read only on its inputs. Output names songs by sample row number only.
-All parameters are constants below, fixed before the first run on real songs; nothing is tuned per song.
-
-There are no labelled beat times, so beat error is measured against a local reference taken from the
-song's own onsets (finer framing than the fit uses). This is weaker than hand-labelled beats.
+"""Does a tempo and phase fit over the whole song beat the stored beat grid? Output names songs by row number only.
+  python3 scripts/beat_grid_eval.py SAMPLE_CSV PROFILES_JSONL MUSIC_ROOT
+Needs numpy and ffmpeg. Read only on its inputs.
 """
 import csv, json, subprocess, sys, time
 import numpy as np

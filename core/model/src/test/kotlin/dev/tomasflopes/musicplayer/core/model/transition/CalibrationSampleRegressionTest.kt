@@ -5,10 +5,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * The owner's 40 labelled songs (calibration/sample.csv, ADR 0099): stored tempo confidence, the tempo tap result
- * (y, half, double or n) and whether the click on the stored grid sat on the beats for 30 s near the outro. 8 songs per
- * confidence bucket, mostly hip-hop. Row numbers match the CSV. The rules must keep the counts below, so a change of
- * either threshold or of the signal shows up here before it reaches a phone.
+ * The owner's 40 labelled songs (ADR 0099): stored tempo confidence, the tempo tap result (y, half, double or n) and
+ * whether the click on the stored grid sat on the beats for 30 s near the outro. 8 songs per confidence bucket, mostly
+ * hip-hop. The rules must keep the counts below, so a change of either threshold or of the signal shows up here before
+ * it reaches a phone.
  */
 class CalibrationSampleRegressionTest {
     private class SampleSong(

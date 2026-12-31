@@ -1,5 +1,5 @@
 #!/bin/sh
-# The songs that sound closest to a seed, from a Mac export (ADR 0073).
+# The songs that sound closest to a seed, from a profiles export (ADR 0073).
 # usage: scripts/similar <profiles.jsonl> "<path substring>" [--k N]
 set -eu
 cd "$(dirname "$0")/.."
