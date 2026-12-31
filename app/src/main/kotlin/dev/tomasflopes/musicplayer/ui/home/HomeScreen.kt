@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -52,7 +53,9 @@ private fun HomeContent(
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Spacing.s)) {
         item(key = "title") { HomeTitle(onShuffleAll, onOpenSettings = { onNavigate(SettingsRoute.ROUTE) }) }
         scan.label()?.let { label ->
-            item(key = "scan") { ScanStatus(label, Modifier.padding(horizontal = Spacing.s, vertical = Spacing.xxs)) }
+            item(key = "scan") {
+                ScanStatus(label, Modifier.padding(start = Spacing.s, end = Spacing.s, bottom = Spacing.xxs))
+            }
         }
         items(sections, key = { it.id }) { section -> section.Content(onNavigate) }
     }
@@ -69,7 +72,10 @@ private fun HomeTitle(
 ) {
     val oneLine = LocalDensity.current.fontScale <= ONE_LINE_FONT_SCALE
     Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = if (oneLine) Modifier.roomUnderPill() else Modifier,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             ScreenTitle("Home", Modifier.weight(1f))
             if (oneLine) ShuffleAllPill(onShuffleAll)
             IconButton(onClick = onOpenSettings, modifier = Modifier.padding(horizontal = Spacing.xxxs)) {
@@ -80,11 +86,18 @@ private fun HomeTitle(
                 )
             }
         }
-        if (!oneLine) ShuffleAllPill(onShuffleAll, Modifier.padding(start = Spacing.s, bottom = Spacing.xs))
+        if (!oneLine) ShuffleAllPill(onShuffleAll, Modifier.padding(start = Spacing.s, bottom = Spacing.l))
     }
 }
 
 private val PillHeight = 48.dp
+
+private fun Modifier.roomUnderPill() =
+    layout { measurable, constraints ->
+        val row = measurable.measure(constraints)
+        val below = Spacing.l.roundToPx() - (row.height - PillHeight.roundToPx()) / 2
+        layout(row.width, row.height + below.coerceAtLeast(0)) { row.place(0, 0) }
+    }
 
 @Composable
 private fun ShuffleAllPill(

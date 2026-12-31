@@ -8,6 +8,7 @@ import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.FakeSettingsRepository
 import dev.tomasflopes.musicplayer.fakes.testSong
 import dev.tomasflopes.musicplayer.playback.PlayRequest
+import dev.tomasflopes.musicplayer.ui.home.dynamiclist.DynamicListViewModel
 import dev.tomasflopes.musicplayer.ui.home.sections.JustAddedViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,5 +54,21 @@ class JustAddedViewModelTest {
                 PlayRequest(songs.map { it.ref }, 3, shuffle = false, PlaySource.RECENTLY_ADDED, picked = true),
                 playback.requests.single(),
             )
+        }
+
+    @Test
+    fun `the button asks what Shuffle on the list's own screen asks`() =
+        runTest {
+            val settings = FakeSettingsRepository()
+            val home = JustAddedViewModel(setOf(provider), settings, playback)
+            val screen = DynamicListViewModel(playback, setOf(provider), settings)
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { home.state.collect {} }
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { screen.state.collect {} }
+            screen.open(RecentlyAddedProvider.ID)
+
+            home.shuffleAll()
+            screen.onShuffle()
+
+            assertEquals(playback.requests[1], playback.requests[0])
         }
 }

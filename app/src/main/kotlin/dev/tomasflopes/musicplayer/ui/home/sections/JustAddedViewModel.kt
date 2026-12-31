@@ -45,17 +45,18 @@ class JustAddedViewModel
                 .stateIn(viewModelScope, WhileSubscribed, null)
 
         /** A tapped cover: the whole list from that song, as from the list's own screen. */
-        fun playFrom(index: Int) = play(index, picked = true)
+        fun playFrom(index: Int) = play(index, shuffle = false, picked = true)
 
-        fun playAll() = play(0, picked = false)
+        fun shuffleAll() = play(0, shuffle = true, picked = false)
 
         private fun play(
             index: Int,
+            shuffle: Boolean,
             picked: Boolean,
         ) {
             val songs = state.value?.songs.orEmpty()
             val source = list?.playSource ?: return
             if (index !in songs.indices) return
-            playback.play(PlayRequest(songs.map { it.ref }, index, shuffle = false, source, picked))
+            playback.play(PlayRequest(songs.map { it.ref }, index, shuffle, source, picked))
         }
     }

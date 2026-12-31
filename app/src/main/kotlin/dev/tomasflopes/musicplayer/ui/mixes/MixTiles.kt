@@ -15,9 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.FastRewind
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,16 +23,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
+import dev.tomasflopes.musicplayer.ui.components.WholeWordsText
 import dev.tomasflopes.musicplayer.ui.theme.Palette
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private val TileHeight = 60.dp
-private val PencilSize = 20.dp
 
-/** One mix on Home: tap to play it, long press or the pencil to edit it. */
+/** One mix on Home: tap to play it, long press to edit it. */
 @Composable
 fun MixTile(
     item: MixItem,
@@ -49,16 +46,7 @@ fun MixTile(
         longClickLabel = "Edit mix",
         modifier = modifier,
         leading = { AlbumArt(item.cover, TileHeight) },
-    ) {
-        IconButton(onEdit) {
-            Icon(
-                Icons.Outlined.Edit,
-                contentDescription = "Edit mix",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(PencilSize),
-            )
-        }
-    }
+    )
 }
 
 /** Rewind stands with the mixes, on its own bone tile; it is a list, so there is nothing to edit. */
@@ -115,7 +103,6 @@ private fun QuickTileLayout(
     onLongClick: (() -> Unit)? = null,
     longClickLabel: String? = null,
     leading: @Composable () -> Unit,
-    trailing: @Composable () -> Unit = {},
 ) {
     Row(
         modifier =
@@ -128,13 +115,8 @@ private fun QuickTileLayout(
         horizontalArrangement = Arrangement.Start,
     ) {
         Box(Modifier.width(TileHeight).fillMaxHeight(), contentAlignment = Alignment.Center) { leading() }
-        Text(
-            text = name,
-            style = MaterialTheme.typography.titleSmall,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(horizontal = Spacing.xs),
-        )
-        trailing()
+        Box(Modifier.weight(1f).padding(horizontal = Spacing.xs)) {
+            WholeWordsText(name, MaterialTheme.typography.titleSmall, maxLines = 2)
+        }
     }
 }

@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -52,7 +52,7 @@ class JustAddedSection
             val state by viewModel.state.collectAsStateWithLifecycle()
             val added = state?.takeIf { it.songs.isNotEmpty() } ?: return
             Column {
-                JustAddedHeader(added.days, viewModel::playAll)
+                JustAddedHeader(added.days, viewModel::shuffleAll)
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = Spacing.s),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.s),
@@ -68,7 +68,7 @@ class JustAddedSection
 @Composable
 private fun JustAddedHeader(
     days: Int,
-    onPlay: () -> Unit,
+    onShuffle: () -> Unit,
 ) {
     Row(
         modifier =
@@ -86,7 +86,7 @@ private fun JustAddedHeader(
             )
         }
         FilledIconButton(
-            onClick = onPlay,
+            onClick = onShuffle,
             modifier = Modifier.size(PlaySize),
             colors =
                 IconButtonDefaults.filledIconButtonColors(
@@ -94,7 +94,7 @@ private fun JustAddedHeader(
                     contentColor = MaterialTheme.colorScheme.primary,
                 ),
         ) {
-            Icon(Icons.Default.PlayArrow, contentDescription = "Play recently added")
+            Icon(Icons.Default.Shuffle, contentDescription = "Shuffle recently added")
         }
     }
 }
