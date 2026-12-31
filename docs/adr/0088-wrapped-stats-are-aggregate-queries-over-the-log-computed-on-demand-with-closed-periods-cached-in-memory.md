@@ -2,7 +2,7 @@
 
 Date: 2026-11-22 · Status: proposed
 
-**Context.** Design §7.10 asks for monthly and yearly look-backs from the listening log. ADR 0023 scores on demand and keeps no table; the same question comes up here. `design/performance.md` finds library-sized work on the main thread (D1 to D4, H1, H2) and says to measure before adding more; a Stats screen must not add to it. A period is a bounded slice of an append-only log, so its stats are small to compute and, once the period is over, never change.
+**Context.** Design §7.10 asks for monthly and yearly look-backs from the listening log. ADR 0023 scores on demand and keeps no table; the same question comes up here. A performance review found library-sized work on the main thread (D1 to D4, H1, H2) and said to measure before adding more; a Stats screen must not add to it. A period is a bounded slice of an append-only log, so its stats are small to compute and, once the period is over, never change.
 
 **Decision.**
 - `ListeningAggregates` (port in `:core:model`) answers one question per method with a GROUP BY (`ListeningStatsDao`): song, artist and album plays, listened time, first plays, plays per 15-minute bucket, earliest play. `StatsComputer` builds a `PeriodStats` from them; a period with no plays stops after the first query.
