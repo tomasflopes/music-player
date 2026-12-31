@@ -3,11 +3,15 @@ package dev.tomasflopes.musicplayer
 import android.Manifest
 import android.app.UiAutomation
 import android.content.Context
+import android.graphics.Rect
 import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import dagger.hilt.android.EntryPointAccessors
+import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.ports.MusicRoot
 import dev.tomasflopes.musicplayer.core.model.ports.ScanPhase
 import dev.tomasflopes.musicplayer.core.tags.SampleLibrary
@@ -25,6 +29,10 @@ internal const val PLAY_WAIT_MS = 5_000L
 private const val SCAN_WAIT_MS = 30_000L
 private const val POLL_MS = 100L
 private const val SAMPLE_MIN = 20
+private const val SWIPE_STEPS = 12
+private const val SWIPE_STEP_MS = 16L
+private const val SWIPE_FROM = 0.75f
+private const val SWIPE_TO = 0.05f
 
 internal class Screen {
     private val automation: UiAutomation =
@@ -63,6 +71,37 @@ internal class Screen {
         check(clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK)) { "the click was refused" }
     }
 
+    fun bounds(label: String): Rect = Rect().also(waitFor(label)::getBoundsInScreen)
+
+    fun swipeAway(label: String) {
+        val row = bounds(label).centerY()
+        val width =
+            InstrumentationRegistry
+                .getInstrumentation()
+                .targetContext.resources.displayMetrics.widthPixels
+        val from = (width * SWIPE_FROM).toInt()
+        val to = (width * SWIPE_TO).toInt()
+        val downAt = SystemClock.uptimeMillis()
+        touch(downAt, MotionEvent.ACTION_DOWN, from, row)
+        (1..SWIPE_STEPS).forEach {
+            Thread.sleep(SWIPE_STEP_MS)
+            touch(downAt, MotionEvent.ACTION_MOVE, from + (to - from) * it / SWIPE_STEPS, row)
+        }
+        touch(downAt, MotionEvent.ACTION_UP, to, row)
+    }
+
+    private fun touch(
+        downAt: Long,
+        action: Int,
+        x: Int,
+        y: Int,
+    ) {
+        val event = MotionEvent.obtain(downAt, SystemClock.uptimeMillis(), action, x.toFloat(), y.toFloat(), 0)
+        event.source = InputDevice.SOURCE_TOUCHSCREEN
+        check(automation.injectInputEvent(event, true)) { "the touch was refused" }
+        event.recycle()
+    }
+
     fun findChecked(checked: Boolean): AccessibilityNodeInfo? =
         nodes().firstOrNull { it.isCheckable && (it.checked == AccessibilityNodeInfo.CHECKED_STATE_TRUE) == checked }
 
@@ -91,8 +130,10 @@ internal class FlowRig {
 
     val screen = Screen()
 
-    var sampleTitles: Set<String> = emptySet()
+    var sampleSongs: List<Song> = emptyList()
         private set
+
+    val sampleTitles: Set<String> get() = sampleSongs.map { it.title }.toSet()
 
     val playback: PlaybackController get() = graph.playback()
 
@@ -118,7 +159,7 @@ internal class FlowRig {
                         .first { it.size >= SAMPLE_MIN }
                 }
             checkNotNull(songs) { "no sample songs after the scan: run scripts/push-samples.sh" }
-            sampleTitles = songs.map { it.title }.toSet()
+            sampleSongs = songs
             val phase =
                 graph
                     .scanner()
