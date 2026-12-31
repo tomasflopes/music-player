@@ -46,7 +46,7 @@ class MixEditorViewModelTest {
             override suspend fun create(
                 name: String,
                 seeds: List<MixSeed>,
-                atEpochMs: Long,
+                nowEpochMs: Long,
             ): MixId {
                 created += name to seeds
                 return MixId(1)
@@ -55,13 +55,13 @@ class MixEditorViewModelTest {
             override suspend fun rename(
                 id: MixId,
                 name: String,
-                atEpochMs: Long,
+                nowEpochMs: Long,
             ) = Unit
 
             override suspend fun replaceSeeds(
                 id: MixId,
                 seeds: List<MixSeed>,
-                atEpochMs: Long,
+                nowEpochMs: Long,
             ) = Unit
 
             override suspend fun delete(id: MixId) = Unit

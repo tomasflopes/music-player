@@ -31,7 +31,7 @@ class ArtistShuffleStarts(
                     last != null &&
                     play.startedAtEpochMs - last.startedAtEpochMs <= rule.shuffleGapMs
             when {
-                continues -> current!!.add(play)
+                continues -> current.add(play)
                 play.source == PlaySource.ARTIST_SHUFFLE -> current = mutableListOf(play).also { runs += it }
                 else -> current = null
             }

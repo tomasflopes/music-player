@@ -11,7 +11,7 @@ object InventoryPaths {
     ): String? {
         val dir = relativePath.orEmpty()
         val inRoot = name != null && dir.startsWith(rootRelativePath)
-        val wanted = inRoot && name!!.endsWith(MP3, ignoreCase = true) && !name.endsWith(PARTIAL, ignoreCase = true)
+        val wanted = inRoot && name.endsWith(MP3, ignoreCase = true) && !name.endsWith(PARTIAL, ignoreCase = true)
         return if (wanted) dir.removePrefix(rootRelativePath) + name else null
     }
 }

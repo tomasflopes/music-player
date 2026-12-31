@@ -57,7 +57,7 @@ class FileQueueStoreTest {
 
     @Test
     fun `a damaged file is ignored, not thrown`() {
-        val file = File(dir, "state/queue.bin").also { it.parentFile.mkdirs() }
+        val file = File(dir, "state/queue.bin").also { it.parentFile!!.mkdirs() }
         file.writeBytes(QueueCodec.encode(saved("ABC")).also { it[10] = (it[10] + 1).toByte() })
 
         assertNull(FileQueueStore(file).load())

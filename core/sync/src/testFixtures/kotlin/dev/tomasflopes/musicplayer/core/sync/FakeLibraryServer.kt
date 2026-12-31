@@ -177,14 +177,14 @@ class FakeLibraryServer(
         val rangeApplies = start != null && (ifRange == null || ifRange == date || ifRange == etag)
         val base =
             when {
-                rangeApplies && start!! >= size ->
+                rangeApplies && start >= size ->
                     return MockResponse()
                         .setResponseCode(416)
                         .setHeader("Content-Range", "bytes */$size")
                         .setHeader("Content-Type", "text/plain; charset=utf-8")
                         .setBody("invalid range: failed to overlap\n")
                 rangeApplies ->
-                    body(path, entry.bytes, start!!.toInt())
+                    body(path, entry.bytes, start.toInt())
                         .setResponseCode(206)
                         .setHeader("Content-Range", "bytes $start-${size - 1}/$size")
                 else -> body(path, entry.bytes, 0).setResponseCode(200)

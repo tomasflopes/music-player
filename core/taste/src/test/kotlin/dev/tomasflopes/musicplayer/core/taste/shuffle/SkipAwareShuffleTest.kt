@@ -8,6 +8,7 @@ import dev.tomasflopes.musicplayer.core.taste.lists.FakeScoreBoard
 import dev.tomasflopes.musicplayer.core.taste.score.SongScore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -26,6 +27,7 @@ class SkipAwareShuffleSkippedTest : ShuffleStrategyContract() {
         SkipAwareShuffle({ (0L until 16_000L step 10).associate { SongId(it) to -3.0 } })
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SkipAwareShuffleTest {
     private fun refs(count: Int) = (0 until count).map { SongRef(SongId(it.toLong()), ArtistId((it % 40).toLong())) }
 

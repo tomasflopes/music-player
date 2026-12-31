@@ -173,7 +173,7 @@ object LibrarySourceContract {
                 val out = ByteArrayOutputStream()
                 val r = runBlocking { source.profiles(null) { it.copyTo(out) } }.ok()
                 check(r is Fetched.Changed && out.toString() == "line one\nline two\n") { "got $r" }
-                val again = runBlocking { source.profiles((r as Fetched.Changed).etag) { error("no body") } }.ok()
+                val again = runBlocking { source.profiles(r.etag) { error("no body") } }.ok()
                 check(again == Fetched.NotModified) { "got $again" }
             },
         ).map { c -> WriterCheck(c.name) { factory.create().use { c.run(it) } } }

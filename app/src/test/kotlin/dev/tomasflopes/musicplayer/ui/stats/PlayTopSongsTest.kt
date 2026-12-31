@@ -22,6 +22,7 @@ import dev.tomasflopes.musicplayer.fakes.FakeArtistReader
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
 import dev.tomasflopes.musicplayer.fakes.testSong
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -32,6 +33,7 @@ import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PlayTopSongsTest {
     private val utc = ZoneId.of("UTC")
     private val november = StatsPeriod.Month(YearMonth.of(2026, 11))

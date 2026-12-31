@@ -80,7 +80,7 @@ class SafLibraryWriter(
             if (old != null && !appending) remove(scope, old.id)
             val uri =
                 if (appending) {
-                    uriOf(scope, old!!.id)
+                    uriOf(scope, old.id)
                 } else {
                     create(scope, dir, name, MIME_PARTIAL, path)
                 }

@@ -26,6 +26,8 @@ fun SwipeToRemove(
 ) {
     val latestRemove by rememberUpdatedState(onRemove)
     var removals by remember { mutableIntStateOf(0) }
+
+    @Suppress("DEPRECATION") // replaced in the next commit
     val swipe =
         rememberSwipeToDismissBoxState(
             confirmValueChange = {

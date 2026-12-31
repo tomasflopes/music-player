@@ -64,7 +64,7 @@ internal class Screen {
     }
 
     fun findChecked(checked: Boolean): AccessibilityNodeInfo? =
-        nodes().firstOrNull { it.isCheckable && it.isChecked == checked }
+        nodes().firstOrNull { it.isCheckable && (it.checked == AccessibilityNodeInfo.CHECKED_STATE_TRUE) == checked }
 
     private fun nodes(): Sequence<AccessibilityNodeInfo> =
         automation.rootInActiveWindow

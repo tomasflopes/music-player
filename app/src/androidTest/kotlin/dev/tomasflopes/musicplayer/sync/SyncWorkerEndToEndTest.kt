@@ -174,11 +174,11 @@ class SyncWorkerEndToEndTest {
         val factory =
             object : WorkerFactory() {
                 override fun createWorker(
-                    c: Context,
-                    n: String,
-                    p: WorkerParameters,
+                    appContext: Context,
+                    workerClassName: String,
+                    workerParameters: WorkerParameters,
                 ): ListenableWorker =
-                    SyncWorker(c, p, settingsStore, tokens, {
+                    SyncWorker(appContext, workerParameters, settingsStore, tokens, {
                         NetworkState.UNMETERED
                     }, { Long.MAX_VALUE }, engine, sources, statusStore, config)
             }

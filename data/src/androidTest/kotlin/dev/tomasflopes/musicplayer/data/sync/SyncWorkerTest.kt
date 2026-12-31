@@ -368,12 +368,12 @@ class SyncWorkerTest {
                 .setWorkerFactory(
                     object : WorkerFactory() {
                         override fun createWorker(
-                            c: Context,
-                            n: String,
-                            p: WorkerParameters,
+                            appContext: Context,
+                            workerClassName: String,
+                            workerParameters: WorkerParameters,
                         ): ListenableWorker {
-                            inputs += p.inputData
-                            return HoldWorker(c, p)
+                            inputs += workerParameters.inputData
+                            return HoldWorker(appContext, workerParameters)
                         }
                     },
                 ).build()

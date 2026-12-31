@@ -10,7 +10,7 @@ dependencies {
 
 val samplesDir = layout.buildDirectory.dir("samples")
 
-val generateSamples by tasks.registering(JavaExec::class) {
+tasks.register<JavaExec>("generateSamples") {
     group = "verification"
     description = "Writes the generated sample MP3 library to build/samples."
     classpath = sourceSets["testFixtures"].runtimeClasspath
@@ -20,7 +20,7 @@ val generateSamples by tasks.registering(JavaExec::class) {
     doFirst { delete(samplesDir) }
 }
 
-val auditLibrary by tasks.registering(JavaExec::class) {
+tasks.register<JavaExec>("auditLibrary") {
     group = "verification"
     description = "Reads the tags of every MP3 under -Proot=<music folder> and writes build/tag-audit."
     classpath = sourceSets["test"].runtimeClasspath
