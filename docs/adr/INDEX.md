@@ -179,4 +179,5 @@ One line per decision. Open only the ADRs relevant to the task. Accepted ADRs ar
 | [0174](0174-the-title-and-artist-in-now-playing-lead-to-their-pages.md) | Now playing: title opens the album, second line the artist or album, in the open tab; Sound has one way in | proposed |
 | [0175](0175-the-public-repository-holds-no-detail-of-private-machines.md) | The public repository holds no detail of private machines; accepted ADRs may be edited to remove it | proposed |
 | [0176](0176-the-beat-match-starts-from-an-estimated-position.md) | The beat match finds the switch point from an estimated position and starts early by the start delay it measured | proposed |
+| [0177](0177-warnings-fail-the-build.md) | Kotlin and Lint warnings fail the build; new-release checks and Gradle deprecations are exempt | proposed |
 | [0180](0180-suggestions-come-from-sound-first.md) | Playlist suggestions come from sound first, then artist and album links; one per artist; amends 0051 | proposed |
