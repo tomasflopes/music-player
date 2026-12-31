@@ -2,6 +2,7 @@ package dev.tomasflopes.musicplayer.playback.lab
 
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -54,6 +55,8 @@ data class LabSummary(
     val startErrorMs: Double = Double.NaN,
     val endErrorMs: Double = Double.NaN,
     val maxAbsErrorMs: Double = Double.NaN,
+    val startLagMs: Long? = null,
+    val largestStepMs: Long = 0,
 ) {
     val driftMs: Double get() = endErrorMs - startErrorMs
 }
@@ -166,6 +169,9 @@ class TransitionLab(
         private var lastSpeed = 1f
         private var startError = Double.NaN
         private var maxAbs = 0.0
+        private val firstPosition = LabPosition(first, SystemClock::elapsedRealtime)
+        private val secondPosition = LabPosition(second, SystemClock::elapsedRealtime)
+        private var measuringSince: Long? = null
 
         init {
             first.setAudioAttributes(attributes, true)
@@ -230,7 +236,7 @@ class TransitionLab(
 
         private suspend fun sample() {
             while (scope.isActive) {
-                delay(READING_MS)
+                awaitReading()
                 val over = host.finished && host.sinceFinishedMs() >= afterMs
                 publish(reading())
                 if (over) {
@@ -240,19 +246,27 @@ class TransitionLab(
             }
         }
 
+        private suspend fun awaitReading() {
+            repeat((READING_MS / LOOK_MS).toInt()) {
+                delay(LOOK_MS)
+                firstPosition.look()
+                secondPosition.look()
+            }
+        }
+
         private fun reading(): LabReading {
             val incoming = host.incomingOrNull()
             val retiring = host.retiring
             if (incoming == null || retiring == null) {
-                return LabReading(LabPhase.WAITING, outgoingMs = first.currentPosition)
+                return LabReading(LabPhase.WAITING, outgoingMs = firstPosition.estimateMs)
             }
-            val inPos = incoming.currentPosition
+            val inPos = secondPosition.estimateMs
             val speed = incoming.playbackParameters.speed
-            val outPos = retiring.currentPosition
+            val outPos = firstPosition.estimateMs
             return if (host.finished) {
                 LabReading(LabPhase.AFTER, outgoingMs = -1, incomingMs = inPos, incomingSpeed = speed)
             } else {
-                LabReading(LabPhase.OVERLAP, outPos, inPos, errorMs(outPos, inPos, speed.toDouble()), speed)
+                LabReading(LabPhase.OVERLAP, outPos, inPos, errorMs(speed.toDouble()), speed)
             }
         }
 
@@ -262,11 +276,11 @@ class TransitionLab(
             second.playWhenReady = true
             val began = System.nanoTime()
             while (scope.isActive) {
-                delay(READING_MS)
-                val outPos = first.currentPosition
-                val inPos = second.currentPosition
+                awaitReading()
+                val outPos = firstPosition.estimateMs
+                val inPos = secondPosition.estimateMs
                 val speed = second.playbackParameters.speed
-                publish(LabReading(LabPhase.DRIFT, outPos, inPos, errorMs(outPos, inPos, speed.toDouble()), speed))
+                publish(LabReading(LabPhase.DRIFT, outPos, inPos, errorMs(speed.toDouble()), speed))
                 if (System.nanoTime() - began >= DRIFT_MS * NANOS_PER_MS) {
                     stop()
                     return
@@ -287,7 +301,14 @@ class TransitionLab(
             mutableState.update {
                 it.copy(
                     reading = reading,
-                    summary = LabSummary(startError, if (error.isNaN()) it.summary.endErrorMs else error, maxAbs),
+                    summary =
+                        LabSummary(
+                            startError,
+                            if (error.isNaN()) it.summary.endErrorMs else error,
+                            maxAbs,
+                            engine.measuredStartLagMs,
+                            maxOf(firstPosition.largestStepMs, secondPosition.largestStepMs),
+                        ),
                     speedLog = it.speedLog + line,
                     message = "",
                 )
@@ -299,17 +320,18 @@ class TransitionLab(
 
         private fun ExoPlayer.isReady() = playbackState == Player.STATE_READY
 
-        private fun errorMs(
-            outgoingPos: Long,
-            incomingPos: Long,
-            incomingSpeed: Double,
-        ) = BeatPhase.errorMs(
-            setup.outgoingGrid,
-            outgoingPos.toDouble(),
-            setup.incomingGrid,
-            incomingPos.toDouble(),
-            incomingSpeed,
-        )
+        private fun errorMs(incomingSpeed: Double): Double {
+            val now = SystemClock.elapsedRealtime()
+            val since = measuringSince ?: now.also { measuringSince = it }
+            if (now - since < config.startLagLearnMs) return Double.NaN
+            return BeatPhase.errorMs(
+                setup.outgoingGrid,
+                firstPosition.estimateMs.toDouble(),
+                setup.incomingGrid,
+                secondPosition.estimateMs.toDouble(),
+                incomingSpeed,
+            )
+        }
     }
 
     private class LabHost(
@@ -344,6 +366,7 @@ class TransitionLab(
 
     companion object {
         const val READING_MS = 100L
+        private const val LOOK_MS = 10L
 
         const val AFTER_MS = 10_000L
 

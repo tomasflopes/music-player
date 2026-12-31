@@ -154,7 +154,8 @@ private fun Reading(reading: LabReading) {
 private fun Summary(summary: LabSummary) {
     Mono(
         "start error ${number(summary.startErrorMs)} ms, end error ${number(summary.endErrorMs)} ms, " +
-            "drift ${number(summary.driftMs)} ms, max |error| ${number(summary.maxAbsErrorMs)} ms",
+            "drift ${number(summary.driftMs)} ms, max |error| ${number(summary.maxAbsErrorMs)} ms, " +
+            "start delay ${summary.startLagMs ?: "-"} ms, largest position step ${summary.largestStepMs} ms",
     )
 }
 
