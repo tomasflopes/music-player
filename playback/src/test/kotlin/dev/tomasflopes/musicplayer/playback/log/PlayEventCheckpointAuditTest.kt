@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 
-/** Audit 2026-11-14, S4 (checkpoint after a kill during a long play). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlayEventCheckpointAuditTest {
     private var wall = 1_000L

@@ -5,10 +5,6 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/**
- * One MP3 the scan has ever seen. Never deleted: a file that leaves the music folder gets `in_library = 0`
- * and keeps its id, so its history comes back with it (plan C4).
- */
 @Entity(
     tableName = "song",
     indices = [
@@ -42,7 +38,6 @@ data class SongEntity(
     @ColumnInfo(name = "tag_version") val tagVersion: String,
     @ColumnInfo(name = "in_library") val inLibrary: Boolean,
 ) {
-    /** Rebuilt from the volume and MediaStore id, so the row stays correct when MediaStore re-indexes. */
     fun contentUri(): String = mediaStoreContentUri(volumeName, mediaStoreId)
 }
 
@@ -68,7 +63,6 @@ data class FolderEntity(
     @ColumnInfo(name = "parent_path") val parentPath: String?,
 )
 
-/** A featured artist parsed from a song title; [artistId] is set when the name is a main artist in the library. */
 @Entity(tableName = "song_feature", indices = [Index("song_id"), Index("artist_id")])
 data class SongFeatureEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -77,7 +71,6 @@ data class SongFeatureEntity(
     @ColumnInfo(name = "raw_name") val rawName: String?,
 )
 
-/** The MediaStore URI of an audio file: what the library plays and the analysis decodes. */
 fun mediaStoreContentUri(
     volumeName: String,
     mediaStoreId: Long,

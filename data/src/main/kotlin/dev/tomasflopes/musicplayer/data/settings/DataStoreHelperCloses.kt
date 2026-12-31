@@ -8,7 +8,6 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import dev.tomasflopes.musicplayer.core.taste.helper.HelperCloses
 import kotlinx.coroutines.flow.first
 
-/** The closes of the latest day, in the same Preferences DataStore as the other settings. */
 class DataStoreHelperCloses(
     private val store: DataStore<Preferences>,
 ) : HelperCloses {

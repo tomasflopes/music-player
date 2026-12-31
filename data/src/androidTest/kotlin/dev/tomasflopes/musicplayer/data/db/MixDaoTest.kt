@@ -91,7 +91,6 @@ class MixDaoTest {
             val (a, b) = listOf(song("a"), song("b"))
             val id = store.create("Run", listOf(songSeed(a), songSeed(b)), nowEpochMs = 1)
 
-            // The store runs these two steps in one transaction; an error between them must undo the delete.
             runCatching {
                 db.withTransaction {
                     db.mixDao().deleteVisibleSeeds(id.value)

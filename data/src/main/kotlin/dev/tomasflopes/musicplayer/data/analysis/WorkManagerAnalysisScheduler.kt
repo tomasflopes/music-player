@@ -14,11 +14,6 @@ import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * One unique WorkManager job, `sound-profile-batch` (ADR 0059). [request] is the entry after a scan or an import: it
- * starts the job when songs wait, replacing one that is only waiting (so the constraint follows the current queue) and
- * leaving one that runs alone. [requestAfterBatch] is the job asking for its own next run.
- */
 @Singleton
 class WorkManagerAnalysisScheduler
     @Inject
@@ -36,7 +31,6 @@ class WorkManagerAnalysisScheduler
             enqueue(if (running) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE, waiting)
         }
 
-        /** Chains the next batch after the one that is running now, when songs still wait. */
         suspend fun requestAfterBatch() {
             val waiting = waiting()
             if (waiting > 0) enqueue(ExistingWorkPolicy.APPEND_OR_REPLACE, waiting)

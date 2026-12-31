@@ -32,7 +32,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import javax.inject.Singleton
 
-/** Wires `:data` into the app. `LibraryConfig` is provided by `:app` (AppModule), so tuning lives in one place. */
 @Module
 @InstallIn(SingletonComponent::class)
 object DataModule {

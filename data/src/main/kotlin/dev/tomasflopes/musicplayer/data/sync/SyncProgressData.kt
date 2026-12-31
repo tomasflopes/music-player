@@ -5,7 +5,6 @@ import androidx.work.workDataOf
 import dev.tomasflopes.musicplayer.core.sync.SyncPhase
 import dev.tomasflopes.musicplayer.core.sync.SyncProgress
 
-/** [SyncProgress] as WorkManager progress data. The file path stays out of it. */
 internal fun SyncProgress.toData(): Data =
     workDataOf(
         "phase" to phase.name,

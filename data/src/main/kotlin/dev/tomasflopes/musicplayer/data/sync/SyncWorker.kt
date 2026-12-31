@@ -43,10 +43,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/**
- * One sync run (ADR 0133). No WorkManager constraints: the worker checks network and storage itself and saves one
- * message per cause. It never retries, and never deletes a song.
- */
 @HiltWorker
 class SyncWorker
     @AssistedInject
@@ -76,7 +72,6 @@ class SyncWorker
                         SyncReport(ReportKind.STORAGE_LOW, available = it)
                     }
             if (blocked != null) {
-                // The pending question stays: the owner can answer it once the cause is gone.
                 status.save(LastRun(now(), blocked), status.pending.first())
                 return Result.success()
             }
@@ -156,7 +151,7 @@ class SyncWorker
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
-                // Android may refuse a foreground start (for example from the background). Carry on without it.
+                // Android may refuse a foreground start, for example from the background.
                 Log.w(TAG, "foreground start refused: ${e.javaClass.simpleName}")
             }
         }
@@ -193,7 +188,6 @@ class SyncWorker
         }
     }
 
-/** A cancel the app asked for (the screen or the notification) is not a lost connection (ADR 0134). */
 internal fun stoppedReport(
     stopReason: Int,
     last: SyncProgress?,

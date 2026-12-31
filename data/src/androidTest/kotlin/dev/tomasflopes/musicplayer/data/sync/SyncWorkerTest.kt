@@ -341,7 +341,6 @@ class SyncWorkerTest {
         configure()
         serve("A/a.mp3", "A/b.mp3")
         run(mapOf("confirmedManifest" to key()))
-        // a second library: new song after the first sync, cancelled while it downloads
         server.songs["A/c.mp3"] = FakeLibrarySource.Song(ByteArray(5000), 5_000)
         server.publish()
         lateinit var job: kotlinx.coroutines.Job
@@ -353,8 +352,6 @@ class SyncWorkerTest {
         assertEquals(ReportKind.LOST, last()?.outcome?.kind)
         assertNotNull(last())
     }
-
-    // Controller
 
     private class HoldWorker(
         context: Context,

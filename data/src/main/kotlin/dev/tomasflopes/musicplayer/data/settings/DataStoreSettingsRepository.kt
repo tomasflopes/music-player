@@ -15,10 +15,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-/**
- * The settings, in Preferences DataStore. Days are coerced into [LibraryConfig.recentlyAddedDaysRange] and the
- * crossfade length into [CrossfadeSettings.DURATION_RANGE_MS].
- */
 class DataStoreSettingsRepository(
     private val store: DataStore<Preferences>,
     private val config: LibraryConfig,

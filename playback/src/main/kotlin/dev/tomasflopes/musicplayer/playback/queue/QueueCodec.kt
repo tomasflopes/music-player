@@ -7,23 +7,8 @@ import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import java.nio.ByteBuffer
 import java.util.zip.CRC32
 
-/**
- * The saved queue as bytes (ADR 0036). Compact: each distinct song is written once as a (song id, artist id) pair and
- * the entries and the original order point at it by number, so 16 000 songs take about 400 KB.
- *
- * Layout, big-endian: magic, version, refs (count, then song id and artist id each), the source names used (count,
- * then length-prefixed UTF-8; permanent `wire` values, so enum order may change), entries (count, then ref number,
- * source number and manual flag each), original order (count, then ref numbers), current index, shuffled flag,
- * repeat mode, position, and a CRC-32 of everything before it. Version 2 (ADR 0042) adds the playlist table (count,
- * then the ids) and a playlist number on each entry (-1 for none). Version 3 (ADR 0076) adds the same for mixes: a mix
- * table after the playlist table and a mix number after the playlist number on each entry. Version 4 (ADR 0078) adds
- * the solo seeds the same way: a table of song ids after the mix table and a number after the mix number on each
- * entry (-1 for none). A mix seed is not stored: it is the entry's mix id. Version 5 (ADR 0157) adds the lane seeds the
- * same way: a table after the solo table and a number after the solo number on each entry. Version 4 is still read, as
- * a queue with no lane seeds; versions 1 to 3 are ignored. Anything that does not match decodes to `null`: a state from
- * another version is ignored, never guessed at.
- */
 object QueueCodec {
+    // Stored format: any layout change needs a new version and must still read the old ones.
     const val VERSION = 5
     private const val NO_LANES_VERSION = 4
 
@@ -177,7 +162,6 @@ object QueueCodec {
         buffer.putLong(positionMs)
     }
 
-    /** The saved queue, or `null` for anything that is empty, damaged, cut short or from another version. */
     fun decode(bytes: ByteArray): SavedQueue? = runCatching { parse(bytes) }.getOrNull()
 
     private fun parse(bytes: ByteArray): SavedQueue {
@@ -242,7 +226,6 @@ object QueueCodec {
             )
         }
 
-    /** The id tables of a saved queue that entries point into by number. */
     private class Seeds(
         val playlists: List<Long>,
         val mixes: List<Long>,
@@ -250,7 +233,6 @@ object QueueCodec {
         val lanes: List<Long>,
     )
 
-    /** A count that the bytes left could hold; a damaged count cannot make a huge list. */
     private fun count(
         buffer: ByteBuffer,
         bytesEach: Int,

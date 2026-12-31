@@ -45,13 +45,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/**
- * Everything the service does with the queue and the player, on the main thread, one command at a time.
- * The queue decides what plays; the player is kept equal to a window of it by [QueueWindowSync].
- *
- * It is also the [CrossfadeHost]: with crossfade on, the player that plays changes at every fade (ADR 0061), so
- * [player], the window sync and the session's view of it are swapped at that moment, and nothing else knows.
- */
 @Suppress("TooManyFunctions")
 internal class PlaybackEngine(
     initialPlayer: ExoPlayer,
@@ -65,12 +58,9 @@ internal class PlaybackEngine(
     private val saving: QueueSaving,
     private val crossfade: CrossfadeEngine = SinglePlayerEngine,
     private val crossfadeSettings: () -> CrossfadeSettings = { CrossfadeSettings() },
-    /** The session's player changed: the service hands the new one to the session. */
     private val onPlayerChanged: (QueueAwarePlayer) -> Unit = {},
-    /** Chooses the technique per transition (ADR 0092); with no technique registered it is exactly phase 6. */
     private val planner: TransitionPlanner = TransitionPlanner(emptyList()),
     private val profiles: TransitionProfileSource = TransitionProfileSource { null },
-    /** Counts the hard cuts of the DJ style for the debug tally (ADR 0112); the planner counts the rest. */
     private val tally: TransitionTally? = null,
 ) : CrossfadeHost {
     private var player: ExoPlayer = initialPlayer
@@ -78,13 +68,10 @@ internal class PlaybackEngine(
     private val mutex = Mutex()
     private var sync = QueueWindowSync(queue, ExoPlayerItems(initialPlayer, cache, mapper), config)
 
-    /** The current song left the library while audible: it stays until it is no longer what is playing. */
     private var lingering = false
 
-    /** The owner moved the position inside the current song: its end is a hard cut (crossfade policy). */
     private var seeked = false
 
-    /** A fade was handed over and not reported finished: the incoming row's clock is still held. */
     private var fading = false
     private val log = PlaybackLog(recorder, queue, { cache[it]?.durationMs ?: 0L }, { player.isPlaying })
     private val playerEvents =
@@ -150,7 +137,6 @@ internal class PlaybackEngine(
 
     private val exposedPlayers = HashMap<ExoPlayer, QueueAwarePlayer>()
 
-    /** What the session offers to controllers: a view of whichever player is playing now. */
     val exposed: QueueAwarePlayer get() = exposedPlayers.getOrPut(player) { QueueAwarePlayer(player, queue, this) }
 
     override val activePlayer: ExoPlayer get() = player
@@ -181,10 +167,6 @@ internal class PlaybackEngine(
             plannedTransition(mapper.toMediaItem(next, incoming), transition)
         }
 
-    /**
-     * The phase 6 decision, or with the DJ mix style the planner's choice (ADR 0092). Profiles are read only for the
-     * DJ style, and the planning runs off the main thread, so the Crossfade style does exactly what phase 6 did.
-     */
     private suspend fun plannedTransition(
         item: MediaItem,
         transition: Transition,
@@ -215,11 +197,6 @@ internal class PlaybackEngine(
         }
     }
 
-    /**
-     * The fade begins (ADR 0062). The outgoing row ends as completed, with its full duration, which is where the
-     * overlap is booked; the queue moves on as it does for an automatic advance; the incoming row starts with its
-     * clock held until [fadeFinished]. The session shows the incoming song from here, with its own position and length.
-     */
     override suspend fun fadeStarted(incoming: ExoPlayer) =
         mutex.withLock {
             log.completed()
@@ -239,29 +216,24 @@ internal class PlaybackEngine(
 
     override suspend fun fadeFinished() = mutex.withLock { endFade() }
 
-    /** The owner dragged or tapped the seek bar, or fast-forwarded: the end of this song is a hard cut. */
     fun userSeeked() {
         seeked = true
         replan()
     }
 
-    /** New crossfade settings arrived: the plan for the next transition is made again. */
     fun crossfadeSettingsChanged() = replan()
 
-    /** Every path that ends a song and starts another goes through here, so the seek flag always starts clean. */
     private fun trackStarted(startedBy: StartedBy) {
         seeked = false
         log.started(startedBy)
         if (lingering) libraryChanged()
     }
 
-    /** The queue or the current song changed: save it, and plan the next transition again. */
     private fun queueChanged() {
         saving.changed()
         replan()
     }
 
-    /** Plans the next transition again. That cuts a running fade, which then never reports itself finished. */
     private fun replan() {
         if (fading) endFade()
         crossfade.invalidate()
@@ -275,7 +247,6 @@ internal class PlaybackEngine(
 
     fun play(request: PlayRequest) =
         serial {
-            // A shuffle nobody picked a song for starts on a random song, not on the first of the list.
             val randomStart = request.shuffle && !request.picked
             queue.replace(
                 request.songs,
@@ -297,10 +268,6 @@ internal class PlaybackEngine(
             queueChanged()
         }
 
-    /**
-     * Rebuilds the queue the process lost: paused at the saved position, and no log row until the owner plays
-     * (ADR 0036). A queue that already exists is never replaced. The job ends when the restore is done.
-     */
     fun restore(): Job =
         scope.launch {
             mutex.withLock {
@@ -321,18 +288,12 @@ internal class PlaybackEngine(
             }
         }
 
-    /** Songs may have left the library (a delete, a scan): they leave the live queue too (ADR 0146). */
     fun libraryChanged() = serial { dropGoneSongs() }
 
     fun playNext(refs: List<SongRef>) = serial { edit { queue.playNext(refs) } }
 
     fun addToQueue(refs: List<SongRef>) = serial { edit { queue.addToQueue(refs) } }
 
-    /**
-     * Appends a refill batch at the tail (ADR 0078). Dropped when the queue it was built for is gone (another epoch or
-     * seed) or no longer wants one (repeat on, no seed); songs already queued, played ones included, are left out. The
-     * edit is outside the player's window, so it announces itself (ADR 0077).
-     */
     fun appendBatch(
         refs: List<SongRef>,
         seed: RefillSeed,
@@ -348,10 +309,6 @@ internal class PlaybackEngine(
         exposed.notifyModes()
     }
 
-    /**
-     * Swaps the automatic songs still to come (ADR 0147). Dropped when the queue the batch was built for is gone. The
-     * current song plays on and no row is written.
-     */
     fun steer(
         refs: List<SongRef>,
         seed: RefillSeed,
@@ -381,7 +338,6 @@ internal class PlaybackEngine(
             queueChanged()
         }
 
-    /** Jumps to any entry of the queue, played or upcoming; the queue itself is not changed (ADR 0047). */
     fun jumpToQueueIndex(
         index: Int,
         songId: SongId,
@@ -397,11 +353,6 @@ internal class PlaybackEngine(
         queueChanged()
     }
 
-    /**
-     * Takes one entry out of the queue (ADR 0047). Any entry but the current one is swapped out of the window
-     * without touching the song that plays. Removing the current song ends its row, and the next song takes its
-     * place (playing if the player was); with no next song, playback stops on the one before it.
-     */
     fun removeFromQueue(
         index: Int,
         songId: SongId,
@@ -431,11 +382,6 @@ internal class PlaybackEngine(
         queueChanged()
     }
 
-    /**
-     * Drags one upcoming entry to another place (ADR 0081). Named by place and song, so a stale place changes nothing.
-     * The edit goes through the serialised path like Play next, and announces itself because a move beyond the
-     * player's window changes no player item (ADR 0077). Nothing is logged: no song starts or ends.
-     */
     fun moveInQueue(
         from: Int,
         to: Int,
@@ -447,7 +393,6 @@ internal class PlaybackEngine(
         exposed.notifyModes()
     }
 
-    /** Puts a removed entry back (undo). A removed current song becomes current again, at its position. */
     fun restoreToQueue(removed: RemovedQueueEntry) =
         serial {
             queue.insertAt(
@@ -482,11 +427,6 @@ internal class PlaybackEngine(
             queueChanged()
         }
 
-    /**
-     * A controller (notification, car, headset) asked the player for a window index. A window index is a queue entry
-     * in the window around the current song, so it goes through the queue as a jump and is logged as picked
-     * (ADR 0032). Seeking inside the current song stays a plain seek.
-     */
     fun seekToWindow(
         windowIndex: Int,
         positionMs: Long,
@@ -524,10 +464,6 @@ internal class PlaybackEngine(
             moveTo(forward = false)
         }
 
-    /**
-     * Previous played the current song again from the start. A running fade is cut, as by a seek: the restarted song
-     * would otherwise fade in a second time, over the song it was replacing.
-     */
     private fun restartCurrent() {
         player.seekTo(0)
         replan()
@@ -560,10 +496,6 @@ internal class PlaybackEngine(
         player.removeListener(playerEvents)
     }
 
-    /**
-     * Edits the queue's order, then brings the part of the player after the current song in line. A running fade is not
-     * cut: the crossfade engine plans the transition after it when it ends (ADR 0147).
-     */
     private suspend fun edit(change: () -> Unit) {
         change()
         prepareWindow()
@@ -571,7 +503,6 @@ internal class PlaybackEngine(
         if (fading) saving.changed() else queueChanged()
     }
 
-    /** The queue already moved by one; slide the player along, or reload when the window does not line up. */
     private suspend fun moveTo(forward: Boolean) {
         prepareWindow()
         val neighbour = player.currentMediaItemIndex + if (forward) 1 else -1
@@ -592,13 +523,9 @@ internal class PlaybackEngine(
         queueChanged()
     }
 
-    /**
-     * Loads the songs the window needs and drops queue entries that have left the library. It reaches one
-     * window further ahead than the player holds, so the sync (which cannot wait for the database) always
-     * finds the songs of whatever it appends.
-     */
     private suspend fun prepareWindow() {
         while (true) {
+            // One window further than the player holds: the sync cannot wait for the database.
             val window = queue.window(config.windowBehind, config.windowAhead * 2).map { it.ref }
             val missing = window.filter { it.songId !in cache }
             if (missing.isEmpty()) return
@@ -614,11 +541,6 @@ internal class PlaybackEngine(
         }
     }
 
-    /**
-     * The rule is [QueueRestorer.resolve]'s, the one a restart applies. An empty answer changes nothing: it is a
-     * library that was not scanned yet or a storage that is away. A removed current song ends its row as stopped,
-     * and the one taking over waits, paused and without a row, for the owner's play.
-     */
     private suspend fun dropGoneSongs() {
         val inLibrary = (if (queue.size == 0) null else libraryIds()) ?: return
         val before = queue.snapshot()
@@ -650,7 +572,6 @@ internal class PlaybackEngine(
         queueChanged()
     }
 
-    /** Every song in the library, or null when the answer is empty or missing and must not be acted on. */
     private suspend fun libraryIds(): Set<SongId>? =
         runCatching { songs.allSongRefs() }.getOrNull()?.mapTo(HashSet()) { it.songId }?.ifEmpty { null }
 

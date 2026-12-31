@@ -29,7 +29,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The rollout of a new profiler version over Room (ADR 0149). Version 2 is invented: only 1 exists. */
 @RunWith(AndroidJUnit4::class)
 class RoomProfileRolloutTest {
     private lateinit var db: MusicDatabase
@@ -63,7 +62,6 @@ class RoomProfileRolloutTest {
         size: Long = 100,
         level: Float = version.toFloat(),
     ) {
-        // A different blob per version and per level, so a test sees which row was read.
         val fixed = FloatArray(SoundProfile.FIXED_SIZE) { level + it }
         val blob = ProfileBlobCodec.encode(SoundProfile(fixed, FloatArray(3) { level }))
         ids.forEach { dao.upsert(SoundProfileEntity(it, version, blob, source, size, 5)) }
@@ -224,7 +222,6 @@ class RoomProfileRolloutTest {
 
             rollout(db, 1, 2).removeSuperseded()
 
-            // The one song without a new row keeps its old one.
             assertEquals(1, rows(1))
             assertEquals(99, rows(2))
         }
@@ -303,7 +300,6 @@ class RoomProfileRolloutTest {
             assertEquals(2, rollout(db, 1, 2, store = store).refresh())
         }
 
-    /** The version can change while the rows are read: the space is then read again. */
     @Test
     fun aSwitchDuringTheReadGivesTheNewVersion() =
         runBlocking {
@@ -315,7 +311,6 @@ class RoomProfileRolloutTest {
             assertEquals(3, source.space().size)
         }
 
-    /** Same songs, count and write time: only the version tells the two apart. */
     @Test
     fun theStampTellsTheVersionsApart() =
         runBlocking {

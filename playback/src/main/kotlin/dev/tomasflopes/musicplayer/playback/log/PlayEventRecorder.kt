@@ -7,7 +7,6 @@ import dev.tomasflopes.musicplayer.playback.queue.QueueEntry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Bridges player lifecycle callbacks to the append-only listening history. */
 class PlayEventRecorder(
     private val history: PlayHistoryWriter,
     private val scope: CoroutineScope,
@@ -30,7 +29,6 @@ class PlayEventRecorder(
         pending?.save(tracker.pending())
     }
 
-    /** A crossfade ended: the row started with its clock held starts counting (ADR 0062). */
     fun releaseHold(playing: Boolean) {
         tracker.releaseHold(playing)
         pending?.save(tracker.pending())

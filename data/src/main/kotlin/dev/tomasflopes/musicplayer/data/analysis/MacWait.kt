@@ -7,10 +7,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
-/**
- * How long a song with an older `mac` profile waits for the computer instead of being queued (ADR 0149): the answer
- * is the oldest version still waited for by a phone that writes [own][from]; [own][from] itself means none.
- */
 class MacWait
     @Inject
     constructor(
@@ -23,7 +19,6 @@ class MacWait
             combine(active.observe(), store.completeImports) { version, complete -> from(own, version, complete) }
                 .distinctUntilChanged()
 
-        /** A whole import of [own] ends the wait: what it did not bring, the computer does not have. */
         private fun from(
             own: Int,
             active: Int,

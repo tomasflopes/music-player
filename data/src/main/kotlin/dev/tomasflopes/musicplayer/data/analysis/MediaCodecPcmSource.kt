@@ -15,10 +15,6 @@ import dev.tomasflopes.musicplayer.core.analysis.PcmSource
 import java.io.IOException
 import javax.inject.Inject
 
-/**
- * Decodes with MediaExtractor and MediaCodec, asking for float PCM (ADR 0053). A `location` is a `content://` URI
- * (what the library stores) or a file path. Seeking uses the previous sync frame, so a window can start a little early.
- */
 class MediaCodecPcmSource
     @Inject
     constructor(
@@ -116,7 +112,6 @@ class MediaCodecPcmSource
         private fun isAudio(format: MediaFormat): Boolean =
             format.getString(MediaFormat.KEY_MIME).orEmpty().startsWith("audio/")
 
-        /** Turns what the framework throws into the one failure the rest of the code knows (ADR 0053). */
         private fun <T> translated(
             location: String,
             block: () -> T,

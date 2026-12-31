@@ -2,7 +2,6 @@ package dev.tomasflopes.musicplayer.data.scan
 
 import dev.tomasflopes.musicplayer.core.model.SongId
 
-/** One MP3 as MediaStore lists it. */
 data class MediaFile(
     val mediaStoreId: Long,
     val volumeName: String,
@@ -14,7 +13,6 @@ data class MediaFile(
     val contentUri: String,
 )
 
-/** What the database already knows about a song, enough to decide what the scan must do with it. */
 data class KnownSong(
     val id: SongId,
     val mediaStoreId: Long,
@@ -25,23 +23,16 @@ data class KnownSong(
     val inLibrary: Boolean,
 )
 
-/**
- * The work one scan has to do. Songs are never deleted (plan C4): a missing file is retired, a file that
- * comes back is revived, a file that moved keeps its id. A song can appear in `rereadTags` together with
- * `move` or `revive` when its content changed as well.
- */
 data class ScanPlan(
     val insert: List<MediaFile>,
     val rereadTags: List<Pair<SongId, MediaFile>>,
     val move: List<Pair<SongId, MediaFile>>,
     val revive: List<Pair<SongId, MediaFile>>,
-    /** Same path, new MediaStore id (the index was rebuilt): remember the new id, nothing else changes. */
     val refreshMediaStoreId: List<Pair<SongId, MediaFile>>,
     val retire: List<SongId>,
     val unchanged: Int,
 )
 
-/** Matches the files MediaStore lists against the songs the database knows. Pure; the scanner applies the plan. */
 object ScanPlanner {
     fun plan(
         found: List<MediaFile>,
@@ -61,7 +52,6 @@ object ScanPlanner {
         )
     }
 
-    /** One found file and the known song it was matched to, if any. */
     private class Step(
         val known: KnownSong?,
         val file: MediaFile,
@@ -77,7 +67,6 @@ object ScanPlanner {
         fun pair() = checkNotNull(known).id to file
     }
 
-    /** Finds a known song by volume + path first, then by volume + MediaStore id; each song matches once. */
     private class KnownSongMatcher(
         known: List<KnownSong>,
     ) {

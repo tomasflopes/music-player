@@ -36,10 +36,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
-/**
- * Scans the generated sample library pushed to the emulator by `scripts/push-samples.sh`
- * (`/sdcard/Music/Sample` and `/sdcard/Recordings`). Needs READ_MEDIA_AUDIO, granted by the test manifest.
- */
 @RunWith(AndroidJUnit4::class)
 class LibraryScannerTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
@@ -56,7 +52,6 @@ class LibraryScannerTest {
     private lateinit var scanner: LibraryScanner
     private val progress = mutableListOf<ScanProgress>()
 
-    /** Counts tag reads, so "a second scan reads no tags" can be asserted. */
     private class CountingTagReader : TagReader {
         private val reader = Id3TagReader()
         var count = 0

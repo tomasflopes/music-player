@@ -9,10 +9,6 @@ import dev.tomasflopes.musicplayer.playback.queue.PlayQueue
 import dev.tomasflopes.musicplayer.playback.queue.RepeatMode
 import java.util.concurrent.CopyOnWriteArraySet
 
-/**
- * What the session shows to every controller (notification, car, headset, the app): transport goes to the
- * real player, but next/previous/shuffle/repeat are answered by the [PlayQueue], which owns the order (A6).
- */
 @OptIn(UnstableApi::class)
 internal class QueueAwarePlayer(
     player: Player,
@@ -31,7 +27,6 @@ internal class QueueAwarePlayer(
         super.removeListener(listener)
     }
 
-    /** The wrapped player knows nothing about the queue's modes, so the changes are announced from here. */
     fun notifyModes() {
         listeners.forEach {
             it.onShuffleModeEnabledChanged(shuffleModeEnabled)
@@ -59,7 +54,6 @@ internal class QueueAwarePlayer(
             },
         )
 
-    // A seek the owner makes inside a song hard-cuts its end (crossfade policy, ADR 0062).
     override fun seekTo(positionMs: Long) {
         engine.userSeeked()
         super.seekTo(positionMs)

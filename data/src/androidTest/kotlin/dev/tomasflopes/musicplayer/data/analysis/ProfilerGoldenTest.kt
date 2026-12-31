@@ -11,10 +11,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
-/**
- * The profiler on MediaCodec PCM against the golden profiles made on the Mac with ffmpeg (ADR 0060, 0065), in
- * `deviceCheck`. It lists every file that differs at once.
- */
 @RunWith(AndroidJUnit4::class)
 class ProfilerGoldenTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()

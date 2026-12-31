@@ -19,7 +19,6 @@ class PlayEventRecorderTest {
 
     private fun tracker() = PlayEventTracker({ time }, { time })
 
-    /** A new recorder is what the service builds when the process starts again. */
     private fun recorder() = PlayEventRecorder(history, scope, PendingPlayStore(checkpoint), tracker())
 
     @Test

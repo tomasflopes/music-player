@@ -41,7 +41,6 @@ interface PhoneOnlyReviewDao {
     @Query("DELETE FROM phone_only_review WHERE state = 'PENDING'")
     suspend fun clearPending()
 
-    /** Keeps an existing row, so a kept path never turns pending. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIfAbsent(rows: List<PhoneOnlyReviewEntity>)
 

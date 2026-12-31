@@ -3,18 +3,11 @@ package dev.tomasflopes.musicplayer.playback.queue
 import dev.tomasflopes.musicplayer.core.model.SongRef
 import dev.tomasflopes.musicplayer.playback.PlaybackConfig
 
-/**
- * Keeps the player's item list equal to a window of the [PlayQueue] (plan C3): [PlaybackConfig.windowBehind]
- * songs before the current one and [PlaybackConfig.windowAhead] after it. The queue owns the order; the player
- * only ever receives the small edits that bring its window back in line, so playback is never restarted by a
- * shuffle toggle or by the window sliding along.
- */
 class QueueWindowSync(
     private val queue: PlayQueue,
     private val player: PlayerItems,
     private val config: PlaybackConfig,
 ) {
-    /** The few operations on the player's item list that the sync needs; ExoPlayer plugs in behind it. */
     interface PlayerItems {
         val count: Int
         val index: Int
@@ -33,14 +26,11 @@ class QueueWindowSync(
 
         fun removeFirst(count: Int)
 
-        /** Puts [refs] before everything the player holds; the current item keeps playing. */
         fun prepend(refs: List<SongRef>)
     }
 
-    /** What the player holds, by song; the player cannot be asked for refs, only for counts. */
     private val held = mutableListOf<SongRef>()
 
-    /** Loads the whole window; this restarts the current song. */
     fun fill() {
         val window = queue.window(config.windowBehind, config.windowAhead).map { it.ref }
         held.clear()
@@ -48,20 +38,14 @@ class QueueWindowSync(
         player.setAll(window, currentPosition(window.size))
     }
 
-    /**
-     * The player took over from another one and holds only [current], which is already playing: grow the window around
-     * it without restarting it (crossfade, ADR 0061).
-     */
     fun adopt(current: SongRef) {
         held.clear()
         held += current
         onQueueEdited()
     }
 
-    /** A new play request: everything is replaced. */
     fun onQueueReplaced() = fill()
 
-    /** The player moved to its next or previous item by itself: slide the window along. */
     fun onPlayerAdvanced() {
         val trim = player.index - config.windowBehind
         if (trim > 0) {
@@ -77,11 +61,6 @@ class QueueWindowSync(
         if (want > have) append(window.takeLast(want - have))
     }
 
-    /**
-     * Something other than the current song was added to or taken out of the queue, before it or after it. The
-     * songs before the current one are swapped in place and the ones after it are replaced, so the current song
-     * keeps playing without a gap.
-     */
     fun onQueueEdited() {
         if (held.isEmpty()) return
         val window = queue.window(config.windowBehind, config.windowAhead).map { it.ref }
@@ -101,13 +80,8 @@ class QueueWindowSync(
         replaceTail()
     }
 
-    /** Shuffle was toggled: the songs after the current one change, the current one keeps playing. */
     fun onQueueReordered() = replaceTail()
 
-    /**
-     * The player could not open [ref]: it leaves the queue and the window is refilled. False when there was
-     * nothing to move on to (the failed song was the last one), so the caller can stop.
-     */
     fun onItemFailed(ref: SongRef): Boolean {
         val entries = queue.snapshot().entries
         val failed = entries.withIndex().firstOrNull { it.index >= queue.index && it.value.ref == ref }?.index

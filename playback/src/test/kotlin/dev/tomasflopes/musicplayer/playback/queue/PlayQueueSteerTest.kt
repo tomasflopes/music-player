@@ -24,7 +24,6 @@ class PlayQueueSteerTest {
 
     private fun PlayQueue.entries() = snapshot().entries
 
-    /** A playlist on its second song with M queued by hand: A [B] M C D. */
     private fun playlist() =
         PlayQueue(ReverseShuffle, Random(1)).apply {
             replace(refs("ABCD"), 1, PlaySource.PLAYLIST, shuffled = false, playlistId = 5)
@@ -152,8 +151,8 @@ class PlayQueueSteerTest {
     fun `undo after a steered song has played leaves it played`() {
         val queue = playlist()
         queue.steer("XY")
-        queue.next() // M
-        queue.next() // X
+        queue.next()
+        queue.next()
 
         queue.undoReplaceUpcoming()
 

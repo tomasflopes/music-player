@@ -11,7 +11,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The duplicate key against the reference on the device: its `\s` and `\p{L}` are ICU's, not the JVM's. */
 @RunWith(AndroidJUnit4::class)
 class DuplicateKeyOnAndroidTest {
     private val song =

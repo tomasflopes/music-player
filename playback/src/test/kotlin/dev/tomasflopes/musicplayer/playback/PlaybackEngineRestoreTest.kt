@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Queue persistence (ADR 0036): restore on service start, paused, with no log row until the owner plays. */
 class PlaybackEngineRestoreTest {
     private fun saved(
         names: String = "CADBE",

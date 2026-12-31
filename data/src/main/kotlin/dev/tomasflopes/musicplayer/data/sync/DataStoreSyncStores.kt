@@ -23,7 +23,6 @@ import org.json.JSONException
 import org.json.JSONObject
 import javax.inject.Qualifier
 
-/** The `sync` DataStore file: sync keeps its state out of `settings`. */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class SyncPreferences
@@ -82,7 +81,6 @@ class DataStoreSyncMetaStore(
     }
 }
 
-/** One JSON object per partial in a string set (ADR 0136). An unreadable entry is dropped. */
 class DataStorePartialJournal(
     private val store: DataStore<Preferences>,
 ) : PartialJournal {
@@ -128,7 +126,6 @@ class DataStorePartialJournal(
         }
 }
 
-/** The last run and the pending decision, as JSON from [SyncReportCodec]. Unreadable text reads as none. */
 class DataStoreSyncStatusStore(
     private val store: DataStore<Preferences>,
 ) : SyncStatusStore {

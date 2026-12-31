@@ -26,16 +26,11 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * The playback engine as the host of a crossfade (ADR 0061, 0062), with a fake crossfade engine, a fake second player
- * and a fake clock: the test calls the host the way the two-player engine would. Nothing here plays audio.
- */
 class PlaybackEngineCrossfadeTest {
     private val fake = FakeCrossfadeEngine()
     private val saving = RecordingSaving()
     private val on = CrossfadeSettings(enabled = true, durationMs = 4_000)
 
-    /** The first song of [names] is playing; every song is on its own album, so the policy has no reason to cut. */
     private fun playing(
         names: String = "ABCD",
         settings: CrossfadeSettings = on,
@@ -59,14 +54,12 @@ class PlaybackEngineCrossfadeTest {
         state.listener?.onIsPlayingChanged(true)
     }
 
-    /** The two-player engine's part at the start of a fade: the spare holds the next song and is playing. */
     private fun EngineHarness.startFade() {
         secondState.itemCount = 1
         secondState.playing = true
         runBlocking { fake.host.fadeStarted(secondPlayer) }
     }
 
-    /** A is played for [beforeMs], then a fade of [fadeMs] to B. */
     private fun EngineHarness.fade(
         beforeMs: Long = 6_000,
         fadeMs: Long = 4_000,
@@ -337,7 +330,6 @@ class PlaybackEngineCrossfadeTest {
         assertEquals(StartedBy.NAV, restarted.startedBy)
     }
 
-    /** A fade to B is cut by [cut]; the engine never reports it finished. Then B plays on for 5 s and is skipped. */
     private fun listenedAfterCut(cut: EngineHarness.() -> Unit): Long {
         val h = playing()
         h.time += 6_000
@@ -370,7 +362,6 @@ class PlaybackEngineCrossfadeTest {
         assertEquals(before, fake.invalidations)
     }
 
-    /** The song the crossfade engine would fade into next, by its letter. */
     private fun EngineHarness.plannedNext(): Char? =
         runBlocking { fake.host.planNext() }?.let {
             it.incoming.mediaId
@@ -378,7 +369,6 @@ class PlaybackEngineCrossfadeTest {
                 .toChar()
         }
 
-    /** A faded into B, and the fade is still running. */
     private fun fadingIntoB(): EngineHarness {
         val h = playing()
         h.time += 6_000
@@ -458,7 +448,6 @@ class PlaybackEngineCrossfadeTest {
     }
 }
 
-/** Names each item by its song, so a test can tell which one was planned. */
 private object IdMapper : MediaItemMapper() {
     override fun toMediaItem(
         entry: QueueEntry,

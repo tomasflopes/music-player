@@ -10,11 +10,6 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
-/**
- * [MediaIndexer] over `MediaScannerConnection.scanFile` (ADR 0127). A path is read against the primary volume's
- * root, `/storage/emulated/0/<relative path>/`, derived from the picked tree as in [MediaStoreFilesInventory]. A
- * missing file is scanned too: the scanner drops its row. [base] is the writer's sub-folder (the debug screen).
- */
 class AndroidMediaIndexer(
     private val context: Context,
     private val settings: SettingsRepository,

@@ -7,19 +7,11 @@ import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.log.StartedBy
 import java.io.File
 
-/**
- * What the checkpoint keeps of the row being played: [event] holds the time listened before the current stretch of
- * playing, and [playingSinceWallMs] is when that stretch began on the wall clock, or null while paused.
- */
 data class PendingPlay(
     val event: PlayEvent,
     val playingSinceWallMs: Long?,
 )
 
-/**
- * One small, atomically-replaced checkpoint; consumed on the next process start. The recovered row is closed at
- * recovery time: the stretch that was playing counts up to now, capped at the song's duration (ADR 0025).
- */
 class PendingPlayStore(
     private val file: File,
     private val wallMs: () -> Long = System::currentTimeMillis,

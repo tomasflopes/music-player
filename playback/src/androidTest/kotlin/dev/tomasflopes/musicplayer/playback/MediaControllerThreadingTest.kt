@@ -27,10 +27,6 @@ import org.junit.runner.RunWith
 import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
-/**
- * Commands may be called from any thread (ADR 0083): the refiller sends `appendBatch` from a Default worker, and
- * Media3's MediaController throws when it is called off its application thread. Runs in `deviceCheck`.
- */
 @RunWith(AndroidJUnit4::class)
 class MediaControllerThreadingTest {
     private lateinit var controller: PlaybackController
@@ -49,7 +45,6 @@ class MediaControllerThreadingTest {
                     CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
                     RecordingSessionService::class.java,
                 )
-            // Sent from the main thread before the controller connects: it arrives once the session is connected.
             controller.addToQueue(refs(1))
         }
         assertEquals(PlaybackCommands.addToQueue.customAction, next())
@@ -88,7 +83,6 @@ class MediaControllerThreadingTest {
 
     private fun next(): String? = RecordingSessionService.received.poll(TIMEOUT_S, TimeUnit.SECONDS)
 
-    /** Runs [block] on a Default worker; returns what it threw, or null. */
     private fun onDefault(block: () -> Unit): Throwable? =
         runBlocking {
             var thrown: Throwable? = null

@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import kotlin.random.Random
 
-/** The Recently added list gets its own shuffle (design 7.7, ADR 0050); every other source keeps the main one. */
 class RecentlyAddedShuffleQueueTest {
     private val sorted = ShuffleStrategy { items, _ -> items.sortedBy { it.songId.value } }
 

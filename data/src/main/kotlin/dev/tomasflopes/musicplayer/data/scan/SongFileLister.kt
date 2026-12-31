@@ -7,15 +7,10 @@ import dev.tomasflopes.musicplayer.core.model.ports.MusicRoot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * Lists the MP3s inside the music folder. Decision point: an alternative lister (a file walk) can be added
- * beside [MediaStoreSongLister] and both benchmarked (ADR 0005).
- */
 interface SongFileLister {
     suspend fun list(root: MusicRoot): List<MediaFile>
 }
 
-/** `MediaStore.Audio` filtered to `audio/mpeg` under the root's `RELATIVE_PATH` prefix (ADR 0005). */
 class MediaStoreSongLister(
     private val resolver: ContentResolver,
 ) : SongFileLister {

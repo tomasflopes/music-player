@@ -5,10 +5,6 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/**
- * What the last library sync recorded for one published song (ADR 0128). [path] is the manifest's spelling,
- * [pathKey] its NFC lowercase form. No foreign key to `song`: a song is matched by path, as ADR 0037 did for playlists.
- */
 @Entity(tableName = "synced_file", indices = [Index(value = ["path_key"])])
 data class SyncedFileEntity(
     @PrimaryKey val path: String,
@@ -21,7 +17,6 @@ data class SyncedFileEntity(
     @ColumnInfo(name = "date_applied", defaultValue = "0") val dateApplied: Boolean,
 )
 
-/** A phone-only song the owner has not decided on (`PENDING`) or chose to keep (`KEPT`), ADR 0120. */
 @Entity(tableName = "phone_only_review")
 data class PhoneOnlyReviewEntity(
     @PrimaryKey val path: String,

@@ -2,10 +2,6 @@ package dev.tomasflopes.musicplayer.playback.bass
 
 import kotlin.concurrent.thread
 
-/**
- * What every [BassControl] does (ADR 0102): plain checks, no JUnit, so the JVM tests and the instrumented tests run
- * the same ones. [depthDb] is the full cut of the implementation under test.
- */
 object BassControlContract {
     class Check(
         val name: String,

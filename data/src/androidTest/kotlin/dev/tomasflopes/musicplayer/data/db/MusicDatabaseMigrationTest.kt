@@ -170,7 +170,6 @@ class MusicDatabaseMigrationTest {
                 assertEquals(4, it.getInt(0))
                 assertEquals("mac", it.getString(1))
             }
-            // Keyed by song id with no foreign key to song (ADR 0058, as 0037).
             assertEquals(setOf<String>(), foreignKeys(v6, "sound_profile"))
             assertEquals(setOf<String>(), foreignKeys(v6, "analysis_failure"))
         }

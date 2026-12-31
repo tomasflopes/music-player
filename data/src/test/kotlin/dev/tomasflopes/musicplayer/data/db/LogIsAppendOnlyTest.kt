@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** The listening log is the source of truth (design §7.3): nothing may change or remove a row, or drop the database. */
 class LogIsAppendOnlyTest {
     private val mainSources =
         File("src/main").walkTopDown().filter { it.isFile && it.extension in setOf("kt", "java") }.toList()

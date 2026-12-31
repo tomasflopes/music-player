@@ -12,7 +12,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.random.Random
 
-/** 16 000 songs, the whole library. Prints the best of five and fails only when many times slower. */
 class QueuePersistenceTimingTest {
     @TempDir lateinit var dir: File
 

@@ -150,7 +150,6 @@ class QueueCodecTest {
         )
     }
 
-    /** The fixture was written by the version 4 encoder, before lane seeds. */
     @Test
     fun `a version 4 file still decodes in full`() {
         val bytes = requireNotNull(javaClass.getResourceAsStream("/queue-v4.bin")).readBytes()
@@ -212,7 +211,6 @@ class QueueCodecTest {
         assertNotNull(QueueCodec.decode(withVersion(bytes, QueueCodec.VERSION)))
     }
 
-    /** Rewrites the version and the checksum, so only the version can be the reason to refuse. */
     private fun withVersion(
         bytes: ByteArray,
         version: Int,

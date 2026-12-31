@@ -17,7 +17,6 @@ import dev.tomasflopes.musicplayer.core.model.stats.TimeBucketPlays
 import dev.tomasflopes.musicplayer.core.model.stats.TimeRange
 import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 
-/** [ListeningAggregates] over Room: one GROUP BY query per method, run by Room off the main thread (ADR 0088). */
 class RoomListeningAggregates(
     db: MusicDatabase,
     private val countedPlay: CountedPlay,

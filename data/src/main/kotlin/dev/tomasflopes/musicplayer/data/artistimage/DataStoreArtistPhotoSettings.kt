@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-/** "Artist photos from the internet" in the same Preferences DataStore as the other settings. Default: Wi-Fi only. */
 class DataStoreArtistPhotoSettings(
     private val store: DataStore<Preferences>,
 ) : ArtistPhotoSettings {

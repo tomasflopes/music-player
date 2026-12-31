@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.random.Random
 
-/** Smart shuffle (design 7.8, ADR 0035) as the queue uses it. */
 class SmartShuffleQueueTest {
     private val minDistance = 5
 

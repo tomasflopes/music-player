@@ -3,12 +3,8 @@ package dev.tomasflopes.musicplayer.data.db
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-/**
- * Every schema change is a hand-written migration with its own test (CONTRIBUTING.md). Never destructive:
- * the listening log must survive every upgrade.
- */
+// Never destructive: the listening log must survive every upgrade.
 object Migrations {
-    /** Artist photos (ADR 0030): the owner's per-artist choice and the stored Deezer lookups. Adds two tables only. */
     val MIGRATION_1_2: Migration =
         object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -23,7 +19,6 @@ object Migrations {
             }
         }
 
-    /** Playlists (ADR 0037): the playlist and its songs. Adds two tables and their indexes only. */
     val MIGRATION_2_3: Migration =
         object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -48,7 +43,6 @@ object Migrations {
             }
         }
 
-    /** Taste signals (ADR 0049): the append-only log of songs added to playlists. One table and its index. */
     val MIGRATION_3_4: Migration =
         object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -63,10 +57,6 @@ object Migrations {
             }
         }
 
-    /**
-     * Playlist suggestions (ADR 0051): the songs dismissed per playlist. One table, no extra index (the primary key
-     * starts with `playlist_id`). It cascades from `playlist` like `playlist_song`.
-     */
     val MIGRATION_4_5: Migration =
         object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -80,10 +70,6 @@ object Migrations {
             }
         }
 
-    /**
-     * Sound profiles (ADR 0058): one row per song with its BLOB, and one failure row per song and profiler version.
-     * Adds two tables and nothing else; the queue is a query, so there is no queue table.
-     */
     val MIGRATION_5_6: Migration =
         object : Migration(5, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -100,10 +86,6 @@ object Migrations {
             }
         }
 
-    /**
-     * Mixes (ADR 0076): the mix and its seeds. Two tables and an index; no score table (a mix's state is read from the
-     * log), no foreign key to `song` or `artist` (as ADR 0037). `play_event.mix_id` has existed since version 1.
-     */
     val MIGRATION_6_7: Migration =
         object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -122,10 +104,6 @@ object Migrations {
             }
         }
 
-    /**
-     * Library sync (ADR 0128): what the last sync recorded per published song, and the phone-only review rows. Two
-     * tables and an index; no foreign key to `song` (as ADR 0037).
-     */
     val MIGRATION_7_8: Migration =
         object : Migration(7, 8) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -143,10 +121,6 @@ object Migrations {
             }
         }
 
-    /**
-     * Two profiler versions side by side (ADR 0149): the key of `sound_profile` becomes `(song_id, profiler_version)`.
-     * SQLite can't change a primary key, so the table is made again and every row copied.
-     */
     val MIGRATION_8_9: Migration =
         object : Migration(8, 9) {
             override fun migrate(db: SupportSQLiteDatabase) {

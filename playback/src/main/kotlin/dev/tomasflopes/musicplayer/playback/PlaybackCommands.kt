@@ -10,7 +10,6 @@ import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.queue.Steering
 
-/** The session commands the app's own controller sends to the service; the queue lives in the service. */
 internal object PlaybackCommands {
     val play = SessionCommand("musicplayer.PLAY", Bundle.EMPTY)
     val playNext = SessionCommand("musicplayer.PLAY_NEXT", Bundle.EMPTY)
@@ -105,7 +104,6 @@ internal object PlaybackCommands {
             laneSeed = if (bundle.containsKey(LANE_SEED)) bundle.getLong(LANE_SEED) else null,
         )
 
-    /** A refill batch (ADR 0078): the songs, what they extend, the queue epoch they were built for, their source. */
     fun bundleOf(
         songs: List<SongRef>,
         seed: RefillSeed,
@@ -137,7 +135,6 @@ internal object PlaybackCommands {
         }
     }
 
-    /** A steering swap (ADR 0147): a batch like a refill's, and the steering that goes with it. */
     fun bundleOf(
         songs: List<SongRef>,
         seed: RefillSeed,
@@ -163,7 +160,6 @@ internal object PlaybackCommands {
 
     fun indexOf(bundle: Bundle) = bundle.getInt(INDEX)
 
-    /** A queue entry named by place and song, so a stale place is caught by the engine. */
     fun bundleOf(
         index: Int,
         songId: SongId,
@@ -171,7 +167,6 @@ internal object PlaybackCommands {
 
     fun songIdOf(bundle: Bundle) = SongId(bundle.getLong(SONG_ID))
 
-    /** A reorder (ADR 0081): the place the song is at, the place it is dragged to, and the song. */
     fun bundleOf(
         from: Int,
         to: Int,

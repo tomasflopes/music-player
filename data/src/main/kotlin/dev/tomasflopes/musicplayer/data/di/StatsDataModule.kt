@@ -22,7 +22,6 @@ import java.time.Clock
 import java.time.ZoneId
 import javax.inject.Singleton
 
-/** What the Stats tab needs (ADR 0088): the Room aggregates and the one source that caches closed periods. */
 @Module
 @InstallIn(SingletonComponent::class)
 object StatsDataModule {
@@ -35,10 +34,6 @@ object StatsDataModule {
         tasteConfig: TasteConfig,
     ): ListeningAggregates = RoomListeningAggregates(db, countedPlay(heardConfig, tasteConfig.weights))
 
-    /**
-     * One instance for the process, so the cache of closed periods is shared by every screen. Periods are the
-     * owner's local months and years, so the zone is the phone's, read once here; the app's own clock is UTC.
-     */
     @Provides @Singleton
     fun periodStatsSource(
         aggregates: ListeningAggregates,

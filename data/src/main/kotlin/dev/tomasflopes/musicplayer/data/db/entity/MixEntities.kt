@@ -6,10 +6,6 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/**
- * A saved mix (design 7.6, ADR 0076). Its learned state is not stored: it is a function of the log (no score
- * table).
- */
 @Entity(tableName = "mix")
 data class MixEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -18,11 +14,6 @@ data class MixEntity(
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
 )
 
-/**
- * One seed of a mix: [kind] is `song` or `artist` and [refId] the song or artist id. A seed is in a mix once (the
- * primary key). [refId] has no foreign key: songs are never deleted (ADR 0021) and a retired song keeps its seed row,
- * which readers hide until the file returns (as `playlist_song`, ADR 0037). [position] orders the seeds as picked.
- */
 @Entity(
     tableName = "mix_seed",
     primaryKeys = ["mix_id", "kind", "ref_id"],

@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** The worker writes here; the controller exposes it. Singleton so both see the same scan. */
 @Singleton
 class ScanProgressBus
     @Inject

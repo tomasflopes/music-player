@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The player that takes over at a crossfade holds one song; `adopt` grows its window without restarting it. */
 class QueueWindowSyncAdoptTest {
     private class OneSongPlayer(
         song: SongRef,

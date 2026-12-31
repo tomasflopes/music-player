@@ -14,10 +14,8 @@ import org.junit.jupiter.api.Test
 class PlaybackEngineRefillTest {
     private val seed = RefillSeed.Song(9)
 
-    /** A queue of [names] extended from song 9, as a solo play leaves it. */
     private fun seeded(names: String): EngineHarness =
         EngineHarness(names).also {
-            // Through the engine, like a real play, so the player's window is set up as in the app.
             it.engine.play(
                 PlayRequest(refs(names), 0, shuffle = false, PlaySource.SEARCH, picked = true, soloSeed = 9L),
             )

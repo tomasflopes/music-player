@@ -7,7 +7,6 @@ import dev.tomasflopes.musicplayer.core.model.ports.AlbumReader
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import kotlinx.coroutines.flow.first
 
-/** One cover song per album of the artist, in the albums' own order, from the readers the screens use. */
 class ReaderArtistCovers(
     private val albums: AlbumReader,
     private val songs: SongReader,

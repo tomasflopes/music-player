@@ -6,13 +6,9 @@ plugins {
 
 android {
     namespace = "dev.tomasflopes.musicplayer.data"
-    // For BuildConfig.DEBUG: timings are logged in debug builds only (ADR 0140).
     buildFeatures.buildConfig = true
-    // Room's exported schemas, read by MigrationTestHelper in the instrumented tests.
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
-    // Generated MP3s and their reference, shared with :tools:analyser's ffmpeg test (ADR 0053).
     sourceSets.getByName("androidTest").assets.srcDir(rootProject.file("testdata/analysis"))
-    // The model fixtures bring JUnit 5 jars, which repeat their licence files.
     packaging.resources.excludes += listOf("META-INF/LICENSE*.md", "META-INF/NOTICE*.md")
 }
 

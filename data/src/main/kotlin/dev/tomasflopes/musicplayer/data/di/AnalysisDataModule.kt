@@ -33,7 +33,6 @@ import dev.tomasflopes.musicplayer.data.analysis.WorkManagerAnalysisScheduler
 import dev.tomasflopes.musicplayer.data.settings.DataStoreAnalysisHintStore
 import javax.inject.Singleton
 
-/** The phone's side of the `:core:analysis` ports: decoder (ADR 0053), profiler, queue, store, scheduler (ADR 0059). */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class AnalysisDataModule {
@@ -63,7 +62,6 @@ abstract class AnalysisDataModule {
         @Singleton
         fun profiler(): SoundProfiler = HandBuiltProfilerV1()
 
-        /** What this build reads (ADR 0149). A new profiler adds its version here. */
         @Provides
         fun profilerVersions(profiler: SoundProfiler): ProfilerVersions =
             ProfilerVersions(readable = setOf(profiler.version), own = profiler.version)

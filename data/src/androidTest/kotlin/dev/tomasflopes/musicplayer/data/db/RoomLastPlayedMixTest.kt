@@ -7,7 +7,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The Room log meets the last-played contract. Runs under `deviceCheck`. */
 @RunWith(AndroidJUnit4::class)
 class RoomLastPlayedMixTest {
     @Test

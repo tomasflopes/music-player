@@ -49,11 +49,9 @@ import kotlinx.coroutines.SupervisorJob
 import java.time.Clock
 import javax.inject.Singleton
 
-/** The `:core:model` ports, implemented over Room. */
 @Module
 @InstallIn(SingletonComponent::class)
 object RepositoryModule {
-    /** One per process: it keeps the mapped library (ADR 0151). */
     @Provides @Singleton
     fun songReader(db: MusicDatabase): SongReader =
         SharedSongReader(RoomSongReader(db), CoroutineScope(SupervisorJob() + Dispatchers.Default)) {
@@ -68,7 +66,6 @@ object RepositoryModule {
         clock: Clock,
     ): RecentlyAddedProvider = RecentlyAddedProvider(songReader, settings, clock)
 
-    /** The decision point of ADR 0023: bind a cached `ScoreBoard` here to replace the on-demand one. */
     @Provides fun scoreBoard(
         events: PlayEventSource,
         playlistAdds: PlaylistAddSource,

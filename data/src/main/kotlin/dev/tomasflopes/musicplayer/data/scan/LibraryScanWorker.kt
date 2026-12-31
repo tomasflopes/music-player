@@ -11,7 +11,6 @@ import dev.tomasflopes.musicplayer.core.analysis.AnalysisScheduler
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import kotlinx.coroutines.flow.first
 
-/** Runs one [LibraryScanner.scan] in the background. Progress goes through [ScanProgressBus]. */
 @HiltWorker
 class LibraryScanWorker
     @AssistedInject
@@ -27,13 +26,11 @@ class LibraryScanWorker
             val root = settings.musicRoot.first() ?: return Result.success()
             return try {
                 scanner.scan(root, progress::publish)
-                // New or changed songs have no profile yet: the phone analysis picks them up (ADR 0059).
                 analysis.request()
                 Result.success()
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
-                // One scan failing must not keep the app from retrying on the next trigger.
                 Log.e(TAG, "library scan failed", e)
                 progress.failed()
                 Result.failure()

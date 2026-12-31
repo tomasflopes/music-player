@@ -7,7 +7,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.InputStream
 
-/** `profiles.jsonl` waits in `filesDir/sync` until the scan has put the songs in `song` (ADR 0128). */
 class FileProfileStaging(
     filesDir: File,
     private val importer: ProfileImporter,

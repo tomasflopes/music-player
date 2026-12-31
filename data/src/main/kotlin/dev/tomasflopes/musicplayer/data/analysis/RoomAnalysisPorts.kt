@@ -14,7 +14,6 @@ import dev.tomasflopes.musicplayer.data.db.entity.SoundProfileEntity
 import dev.tomasflopes.musicplayer.data.db.entity.mediaStoreContentUri
 import javax.inject.Inject
 
-/** The phone queue as the query of ADR 0058; there is no queue table to keep in step. */
 class RoomAnalysisQueue
     @Inject
     constructor(
@@ -44,7 +43,6 @@ class RoomAnalysisQueue
                 }
     }
 
-/** Writes phone results: a profile (source `phone`, the song row's file size) or one more failed attempt. */
 class RoomAnalysisStore
     @Inject
     constructor(

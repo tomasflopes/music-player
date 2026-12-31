@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class QueueWindowSyncTest {
-    /** Records what the sync asks the player to do; the "player" is just a list and an index. */
     private class FakePlayerItems : QueueWindowSync.PlayerItems {
         val items = mutableListOf<SongRef>()
         var currentIndex = 0

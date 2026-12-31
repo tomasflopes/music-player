@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test
 import java.net.InetAddress
 import java.net.InetSocketAddress
 
-/** The real client against a loopback server: the request shape and every way a request can fail. */
 class HttpUrlDeezerClientTest {
     private val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
     private val requests = mutableListOf<String>()

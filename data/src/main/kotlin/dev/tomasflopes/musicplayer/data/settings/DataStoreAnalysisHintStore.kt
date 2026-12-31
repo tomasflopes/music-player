@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-/** Whether the import hint was closed, in the same Preferences DataStore as the other settings. */
 class DataStoreAnalysisHintStore(
     private val store: DataStore<Preferences>,
 ) : AnalysisHintStore {

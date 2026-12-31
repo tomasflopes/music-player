@@ -21,17 +21,11 @@ import dev.tomasflopes.musicplayer.data.repo.RoomPlayHistory
 import java.time.Clock
 import javax.inject.Singleton
 
-/** What the Rewind list needs, apart from [RepositoryModule] to keep that one under the function limit. */
 @Module
 @InstallIn(SingletonComponent::class)
 object RewindModule {
-    /** Radio and mixes read this; Rewind itself goes by [HeardRule]. */
     @Provides fun playedSinceSource(history: RoomPlayHistory): PlayedSinceSource = history
 
-    /**
-     * One instance for the process, so the Home card and the list screen share one [DailySeed] and show the same
-     * songs (ADR 0144).
-     */
     @Provides @Singleton
     fun rewindProvider(
         songReader: SongReader,

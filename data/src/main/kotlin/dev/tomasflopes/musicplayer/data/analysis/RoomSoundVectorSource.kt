@@ -18,13 +18,6 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * The sound space over Room (ADR 0069). One query reads only `song_id` and the first 132 bytes of each current
- * profile of an in-library song (ADR 0058); the vectorizer normalises over exactly those songs. The space is kept
- * while the [SoundStamp] of those rows stays the same and is built again by the first call after it changed
- * (ADR 0140). Only the active profiler version is read (ADR 0149). Nothing observes the table: a space is only
- * built when somebody asks for one.
- */
 @Singleton
 class RoomSoundVectorSource
     @Inject
@@ -43,14 +36,13 @@ class RoomSoundVectorSource
             lock.withLock {
                 val version = active.current()
                 val space = spaceOf(version)
-                // A switch during the read can have deleted the rows asked for: read once more.
                 val now = active.current()
                 if (now == version) space else spaceOf(now)
             }
 
         private suspend fun spaceOf(version: Int): SoundSpace {
-            // Read before the rows: a write in between costs one extra rebuild, never a stale space.
             val start = SystemClock.elapsedRealtime()
+            // Read before the rows: a write in between costs one extra rebuild, never a stale space.
             val stamp = Stamp(version, db.soundProfileDao().soundStamp(version))
             if (!stampTimeLogged) stampTimeLogged = logTime("stamp", start)
             return cached?.takeIf { it.first == stamp }?.second ?: rebuild(stamp)
@@ -79,7 +71,6 @@ class RoomSoundVectorSource
             }
         }
 
-        /** The rows of one version: a switch of the active one rebuilds the space (ADR 0149). */
         private data class Stamp(
             val version: Int,
             val rows: SoundStamp,

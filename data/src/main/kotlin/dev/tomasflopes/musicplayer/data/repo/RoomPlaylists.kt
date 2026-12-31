@@ -81,7 +81,6 @@ class RoomPlaylistStore(
                     PlaylistSongEntity(id.value, songId.value, start + index, nowEpochMs)
                 }
             val inserted = dao.insertSongs(rows).withIndex().filter { it.value != NOT_INSERTED }
-            // Each song that really went in is one taste signal (ADR 0049); a repeat adds nothing.
             db.playlistAddEventDao().insertAll(
                 inserted.map {
                     PlaylistAddEventEntity(

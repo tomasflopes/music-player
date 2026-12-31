@@ -13,7 +13,6 @@ import dev.tomasflopes.musicplayer.core.model.log.SearchEvent
 import dev.tomasflopes.musicplayer.core.model.log.SearchItemType
 import dev.tomasflopes.musicplayer.core.model.log.StartedBy
 
-/** The listening log (design §7.3, ADR 0008). Insert-only. No foreign key: nothing may cascade into it. */
 @Entity(tableName = "play_event", indices = [Index("song_id"), Index("started_at")])
 data class PlayEventEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -61,7 +60,6 @@ data class PlayEventEntity(
     }
 }
 
-/** A chosen search result. Insert-only, like [PlayEventEntity]. */
 @Entity(tableName = "search_event")
 data class SearchEventEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -83,10 +81,6 @@ data class SearchEventEntity(
     }
 }
 
-/**
- * A song added to a playlist (ADR 0049). Insert-only, like [PlayEventEntity]; no foreign key, so deleting a playlist
- * or removing the song does not take the signal back.
- */
 @Entity(tableName = "playlist_add_event", indices = [Index("at")])
 data class PlaylistAddEventEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

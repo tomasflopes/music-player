@@ -26,10 +26,6 @@ private const val TRANSFORMATION = "AES/GCM/NoPadding"
 private const val KEY_BITS = 256
 private const val TAG_BITS = 128
 
-/**
- * AES-256-GCM with a key that never leaves the AndroidKeyStore. The DataStore holds only the Base64 IV and
- * ciphertext, so a backup of the app's files has no readable token. The token is never logged.
- */
 class KeystoreSyncTokenStore(
     private val store: DataStore<Preferences>,
     private val alias: String = DEFAULT_ALIAS,
@@ -47,7 +43,6 @@ class KeystoreSyncTokenStore(
             cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, Base64.decode(iv, Base64.NO_WRAP)))
             String(cipher.doFinal(Base64.decode(ciphertext, Base64.NO_WRAP)), Charsets.UTF_8)
         } catch (e: Exception) {
-            // A restore to another key, a cleared key or corrupt data: the owner pastes the token again.
             null
         }
     }
@@ -62,7 +57,6 @@ class KeystoreSyncTokenStore(
         }
     }
 
-    /** The key may stay: only the stored value goes. */
     override suspend fun clear() {
         store.edit {
             it.remove(TOKEN_IV)

@@ -35,7 +35,6 @@ import java.lang.reflect.Method
 import java.lang.reflect.Proxy
 import kotlin.random.Random
 
-/** Building a real [MediaItem] needs Android's Uri, so the harness hands the player an empty one. */
 internal class FakeMapper : MediaItemMapper() {
     override fun toMediaItem(
         entry: QueueEntry,
@@ -43,7 +42,6 @@ internal class FakeMapper : MediaItemMapper() {
     ): MediaItem = MediaItem.EMPTY
 }
 
-/** What the fake ExoPlayer reports, and every call it received that changes something. */
 internal class FakePlayerState {
     var position = 0L
     var playing = false
@@ -54,10 +52,6 @@ internal class FakePlayerState {
     val calls = mutableListOf<String>()
 }
 
-/**
- * A [PlaybackEngine] on the JVM: ExoPlayer is a recording proxy (it needs Android otherwise), the queue and the
- * recorder are the real ones. A row is started by firing the repeat-one transition the real player would send.
- */
 internal class EngineHarness(
     queueNames: String,
     mapper: MediaItemMapper = FakeMapper(),
@@ -70,17 +64,14 @@ internal class EngineHarness(
     private val songOf: (Long) -> Song = { song(it) },
     planner: TransitionPlanner = TransitionPlanner(emptyList()),
     profiles: TransitionProfileSource = TransitionProfileSource { null },
-    /** The player keeps its item count and index in step with the window's edits, as ExoPlayer would. */
     tracksItems: Boolean = false,
 ) {
     var time = 1_000L
     val state = FakePlayerState()
 
-    /** The second ExoPlayer of a crossfade: it keeps its item count and index in step with the window's edits. */
     val secondState = FakePlayerState()
     val secondPlayer: ExoPlayer = trackingExoPlayer(secondState)
 
-    /** Every player the session was handed, in order (the engine reports each swap). */
     val sessionPlayers = mutableListOf<QueueAwarePlayer>()
     val history = RecordingHistory()
     val queue = PlayQueue(ReverseShuffle, Random(1))
@@ -113,7 +104,6 @@ internal class EngineHarness(
         state.itemCount = queueNames.length
     }
 
-    /** The first song starts playing, as it would after a play request. */
     fun startPlaying() {
         state.listener?.onMediaItemTransition(null, Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)
         state.playing = true
@@ -136,7 +126,6 @@ internal class EngineHarness(
 
             override suspend fun songsByIds(ids: List<SongId>) = ids.filter(inLibrary).map { songOf(it.value) }
 
-            /** The whole library: the letters A to Z that have not left it. */
             override suspend fun allSongRefs(): List<SongRef> = refs(LIBRARY).filter { inLibrary(it.songId) }
         }
 }
@@ -150,7 +139,6 @@ private fun fakeExoPlayer(state: FakePlayerState): ExoPlayer =
         FakePlayerHandler(state),
     ) as ExoPlayer
 
-/** Answers the few questions the engine asks; every other call is recorded and answered with a zero. */
 private class FakePlayerHandler(
     private val state: FakePlayerState,
 ) : InvocationHandler {
@@ -197,10 +185,6 @@ private fun trackingExoPlayer(state: FakePlayerState): ExoPlayer =
         ItemTrackingHandler(state),
     ) as ExoPlayer
 
-/**
- * [FakePlayerHandler] that also follows the item list: what the window sync adds and removes moves the count and the
- * current index the way ExoPlayer would, so a window grown around a playing song stays in line.
- */
 private class ItemTrackingHandler(
     private val state: FakePlayerState,
 ) : InvocationHandler {
@@ -238,7 +222,6 @@ private class ItemTrackingHandler(
     }
 }
 
-/** A store that holds one fixed state, or throws when asked to load it (a store must never take the service down). */
 internal class FixedQueueStore(
     private val saved: SavedQueue?,
     private val failing: Boolean = false,
@@ -248,7 +231,6 @@ internal class FixedQueueStore(
     override fun save(saved: SavedQueue?) = Unit
 }
 
-/** Counts what the engine asks the saver for. */
 internal class RecordingSaving : QueueSaving {
     @Volatile var changed = 0
 

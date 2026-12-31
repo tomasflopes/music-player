@@ -6,7 +6,6 @@ import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.log.SearchItemType
 import dev.tomasflopes.musicplayer.core.model.log.StartedBy
 
-/** Log enums are stored as their permanent wire strings, never as ordinals or Kotlin names. */
 internal class Converters {
     @TypeConverter fun playSource(value: PlaySource): String = value.wire
 

@@ -17,11 +17,9 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Songs that leave the library while their queue is live (ADR 0146). */
 class PlaybackEngineLibraryChangeTest {
     private val gone = mutableSetOf<SongId>()
 
-    /** A queue restored on [names], so the player holds its window: parked and paused on place [at]. */
     private fun harness(
         names: String,
         at: Int = 0,
@@ -62,7 +60,6 @@ class PlaybackEngineLibraryChangeTest {
 
     private fun EngineHarness.touched(prefix: String) = state.calls.any { it.startsWith(prefix) }
 
-    /** The current song, place [at] of [names], was played for [listenedMs] and then paused. */
     private fun pausedOn(
         names: String,
         at: Int = 0,

@@ -14,7 +14,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The Room aggregates meet the same contract as the in-memory reference (ADR 0088). Runs under `deviceCheck`. */
 @RunWith(AndroidJUnit4::class)
 class RoomListeningAggregatesTest {
     private val factory =

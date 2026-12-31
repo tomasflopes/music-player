@@ -9,11 +9,6 @@ import java.lang.reflect.Method
 import java.lang.reflect.Proxy
 import kotlin.math.min
 
-/**
- * An ExoPlayer on a fake clock (ADR 0092): [now] is virtual time in ms, the position advances with it at [speed] while
- * the player is playing, and every call that changes something is kept in [calls]. It needs no Android. A player that
- * is not [ready] never leaves the buffering state, which is how a late preload is simulated.
- */
 internal class VirtualPlayer(
     private val now: () -> Long,
     var durationMs: Long = 60_000L,
@@ -46,7 +41,6 @@ internal class VirtualPlayer(
                 else -> Player.STATE_READY
             }
 
-    /** Starts a song at [startMs] as if it was loaded already. */
     fun load(startMs: Long = 0L) {
         hasItem = true
         basePosition = startMs

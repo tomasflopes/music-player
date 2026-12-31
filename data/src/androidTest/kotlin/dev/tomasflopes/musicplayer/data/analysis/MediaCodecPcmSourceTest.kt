@@ -9,10 +9,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
-/**
- * The `PcmSource` contract against MediaCodec, in `deviceCheck` (ADR 0009, 0053). It runs the same checks as the ffmpeg
- * test on the same generated MP3s (`testdata/analysis`, packed as test assets) and lists every failing check at once.
- */
 @RunWith(AndroidJUnit4::class)
 class MediaCodecPcmSourceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()

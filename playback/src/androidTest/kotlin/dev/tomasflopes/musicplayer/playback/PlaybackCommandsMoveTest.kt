@@ -7,10 +7,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * The bundle of the reorder command, in `deviceCheck`: a [android.os.Bundle] is not available on the JVM.
- * NOT RUN: written without an emulator (ADR 0081); run `./gradlew deviceCheck` before trusting it.
- */
 @RunWith(AndroidJUnit4::class)
 class PlaybackCommandsMoveTest {
     @Test

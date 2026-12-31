@@ -16,14 +16,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.io.FileNotFoundException
 
-/**
- * The session's bitmap loader. Media3's default one cannot open the `musicplayer://cover/{songId}` URIs the items carry
- * (it hands unknown schemes to an HTTP data source), so the notification, lock screen and car got no artwork. This one
- * answers those URIs from a [CoverBitmapSource] and gives every other request to [delegate] unchanged.
- *
- * Loading runs on [scope], never on the caller's thread; a song with no readable cover fails its future, which Media3
- * treats as "no artwork" (items of songs without a cover carry no artwork URI at all).
- */
 @OptIn(UnstableApi::class)
 internal class CoverBitmapLoader(
     private val delegate: BitmapLoader,

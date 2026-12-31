@@ -13,10 +13,6 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * The bundles of the refill command and of the solo seed, in `deviceCheck`: a [android.os.Bundle] is not available on
- * the JVM. NOT RUN: written without an emulator (ADR 0078); run `./gradlew deviceCheck` before trusting it.
- */
 @RunWith(AndroidJUnit4::class)
 class PlaybackCommandsRefillTest {
     private fun refs(vararg ids: Long) = ids.map { SongRef(SongId(it), ArtistId(1)) }

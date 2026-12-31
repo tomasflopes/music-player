@@ -12,7 +12,6 @@ import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 import dev.tomasflopes.musicplayer.data.repo.RoomPlayHistory
 import dev.tomasflopes.musicplayer.data.settings.DataStoreHelperCloses
 
-/** The ports of the "Looking for something else?" card (ADR 0153). */
 @Module
 @InstallIn(SingletonComponent::class)
 object HelperDataModule {

@@ -2,13 +2,7 @@ package dev.tomasflopes.musicplayer.playback.bass
 
 import kotlin.concurrent.thread
 
-/**
- * A copy of `src/test/.../BassControlContract.kt`: the two source sets cannot share a file without a source-set
- * setting that is not worth its risk, so keep both the same.
- *
- * What every [BassControl] does (ADR 0102): plain checks, no JUnit, so the JVM tests and the instrumented tests run
- * the same ones. [depthDb] is the full cut of the implementation under test.
- */
+// A copy of the file in src/test: keep both the same.
 object BassControlContract {
     class Check(
         val name: String,

@@ -10,14 +10,12 @@ import dev.tomasflopes.musicplayer.data.db.entity.PlaylistEntity
 import dev.tomasflopes.musicplayer.data.db.entity.PlaylistSongEntity
 import kotlinx.coroutines.flow.Flow
 
-/** A playlist with the number of songs the owner can see (retired songs excluded) and the first one, for a cover. */
 data class PlaylistRow(
     @Embedded val playlist: PlaylistEntity,
     @ColumnInfo(name = "song_count") val songCount: Int,
     @ColumnInfo(name = "cover_song_id") val coverSongId: Long?,
 )
 
-/** A visible song's place in a playlist: what a reorder rewrites. */
 data class PlaylistSlot(
     @ColumnInfo(name = "song_id") val songId: Long,
     val position: Int,
@@ -31,7 +29,6 @@ private const val SELECT_PLAYLISTS =
         "(SELECT playlist_song.song_id FROM playlist_song $VISIBLE WHERE playlist_song.playlist_id = playlist.id " +
         "ORDER BY playlist_song.position LIMIT 1) AS cover_song_id FROM playlist"
 
-/** Playlists and their songs. Every song reader shows only songs in the library (`in_library = 1`, ADR 0021). */
 @Dao
 interface PlaylistDao {
     @Insert
@@ -44,7 +41,6 @@ interface PlaylistDao {
         now: Long,
     )
 
-    /** The songs go with it (cascade). The listening log keeps its `playlist_id` values. */
     @Query("DELETE FROM playlist WHERE id = :id")
     suspend fun delete(id: Long)
 
@@ -68,25 +64,21 @@ interface PlaylistDao {
     )
     fun observeSongs(id: Long): Flow<List<SongRow>>
 
-    /** Visible songs in play order, as ids with their places. */
     @Query(
         "SELECT playlist_song.song_id AS song_id, playlist_song.position AS position FROM playlist_song $VISIBLE " +
             "WHERE playlist_song.playlist_id = :id ORDER BY playlist_song.position",
     )
     suspend fun visibleSlots(id: Long): List<PlaylistSlot>
 
-    /** What a play request carries: visible songs in play order. */
     @Query(
         "SELECT song.id AS id, song.artist_id AS artist_id FROM playlist_song $VISIBLE " +
             "WHERE playlist_song.playlist_id = :id ORDER BY playlist_song.position",
     )
     suspend fun visibleRefs(id: Long): List<SongRefRow>
 
-    /** Every row, retired songs included: a new song goes after all of them. */
     @Query("SELECT COALESCE(MAX(position), -1) FROM playlist_song WHERE playlist_id = :id")
     suspend fun lastPosition(id: Long): Int
 
-    /** A song already in the playlist is left alone (primary key), so adding is safe to repeat. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertSongs(rows: List<PlaylistSongEntity>): List<Long>
 

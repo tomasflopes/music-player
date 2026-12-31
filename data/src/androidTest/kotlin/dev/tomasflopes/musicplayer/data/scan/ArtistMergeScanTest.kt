@@ -27,7 +27,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.InputStream
 
-/** Two spellings of one artist become one (ADR 0165). Files are made up: the artist is the file's folder. */
 @RunWith(AndroidJUnit4::class)
 class ArtistMergeScanTest {
     private val db = inMemoryDatabase()
@@ -111,7 +110,6 @@ class ArtistMergeScanTest {
             scan()
             add("DIllaz")
             scanner.scan(root) { }
-            // Undo the merge by hand, as a database from before this rule has it.
             val winner = id("Dillaz")
             val loser = id("DIllaz")
             db.artistDao().moveSongs(winner, loser)

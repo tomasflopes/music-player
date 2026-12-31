@@ -4,7 +4,6 @@ import dev.tomasflopes.musicplayer.core.model.log.StartedBy
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** Audit 2026-11-14, S1 (wall clock changes during a song). */
 class PlayEventClockAuditTest {
     private var wall = 1_000L
     private var mono = 5_000_000L

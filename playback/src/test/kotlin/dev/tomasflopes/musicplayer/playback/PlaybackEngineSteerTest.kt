@@ -19,7 +19,6 @@ class PlaybackEngineSteerTest {
     private val seed = RefillSeed.Mix(4)
     private var left: Set<Char> = ('A'..'Z').toSet()
 
-    /** A mix of ABC playing its first song. */
     private fun playing(): EngineHarness {
         val harness =
             EngineHarness(

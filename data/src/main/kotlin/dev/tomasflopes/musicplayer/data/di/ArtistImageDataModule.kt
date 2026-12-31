@@ -31,7 +31,6 @@ import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 import java.time.Clock
 import javax.inject.Singleton
 
-/** The ports of `:core:artistimage` that need Android, Room or the network (ADR 0028, 0029, 0030). */
 @Module
 @InstallIn(SingletonComponent::class)
 object ArtistImageDataModule {

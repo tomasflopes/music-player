@@ -27,7 +27,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import kotlin.coroutines.ContinuationInterceptor
 
-/** Stands for Room: every collection of [observeSongs] maps the rows again, as `RoomSongReader` does. */
 private class MappingReader(
     private val failures: Int = 0,
 ) : SongReader {

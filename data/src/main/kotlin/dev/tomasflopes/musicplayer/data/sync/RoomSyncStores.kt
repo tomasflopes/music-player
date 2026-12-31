@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.util.Locale
 
-/** SQLite caps bound variables per statement; stay well under the oldest limit (999). */
+// Stay below SQLite's limit on bound parameters.
 private const val CHUNK = 500
 private const val MS_PER_SECOND = 1000L
 
@@ -101,7 +101,6 @@ class RoomReviewStore(
     }
 }
 
-/** ADR 0129: the server's first-seen date goes only to songs that sync downloaded. */
 class RoomRecentlyAddedDates(
     private val db: MusicDatabase,
     private val settings: SettingsRepository,

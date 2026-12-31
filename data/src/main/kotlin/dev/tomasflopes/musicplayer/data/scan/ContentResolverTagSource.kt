@@ -7,10 +7,6 @@ import java.io.FileInputStream
 import java.io.FileNotFoundException
 import java.io.InputStream
 
-/**
- * Reads a file's bytes through its MediaStore content URI (ADR 0005: faster than the raw path on Android 17,
- * and the only path that always works). Decision point: a file-path source can be added beside it.
- */
 class ContentResolverTagSource(
     private val resolver: ContentResolver,
     private val file: MediaFile,

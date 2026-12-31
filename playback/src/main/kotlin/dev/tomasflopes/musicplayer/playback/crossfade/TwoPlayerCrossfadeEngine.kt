@@ -25,31 +25,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-/**
- * Two ExoPlayers blended by hand (ADR 0061). The host's player plays the outgoing song. A watcher plans the next
- * transition; when the policy says fade, it preloads the next song on the spare player, silent and paused, and when the
- * outgoing song is `fade` from its end it starts the spare, hands the session and the queue window to it
- * ([CrossfadeHost.fadeStarted]) and ramps both volumes with the plan's curve ([EqualPowerCurve] in phase 6) until the
- * incoming song's position says the fade is over. The outgoing player then becomes the spare. Progress is read from
- * the incoming player's position, not from a timer, so a pause or a seek mid-fade can never leave the two out of step.
- *
- * Whenever the spare is not ready at the moment the fade should start, or the policy says hard cut, nothing happens
- * and Media3's own gapless transition on the host's player does the join. Every state change goes through the main
- * thread; [secondary] is built lazily on the first fade.
- *
- * A DJ overlap (phase 7, ADR 0092) is the same handover with a different start and a different curve: the spare is
- * preloaded at the plan's incoming offset, the overlap starts when the outgoing song reaches the plan's switch point,
- * and the volumes follow the plan's [GainCurve] of the incoming position since that offset. An overlap whose spare is
- * not ready, or whose switch point has passed, runs the phase 6 plan instead.
- *
- * Tempo match (slice 2, ADR 0094 to 0097): the incoming player runs at the plan's speed during the overlap, so its
- * position covers that speed times the overlap; the volumes are read from that. With phase lock on ([PhaseLock]) the
- * speed is nudged on a slow tick, and a lost beat match turns the rest of the overlap into an equal-power fade. When
- * the overlap ends the incoming speed eases back to 1.0 on the plan's schedule, driven by a job of its own that runs
- * next to the watcher. A skip, a seek, a queue or settings change, a pause, the next overlap and a kill end the ease
- * and put both players at speed 1.0 at once.
- */
-@Suppress("TooManyFunctions") // one state machine over two players; the ease and phase lock helpers share its fields
+@Suppress("TooManyFunctions") // one state machine over two players sharing fields
 class TwoPlayerCrossfadeEngine(
     private val scope: CoroutineScope,
     private val secondary: () -> ExoPlayer,
@@ -61,18 +37,13 @@ class TwoPlayerCrossfadeEngine(
         val retiring: ExoPlayer,
         val incoming: ExoPlayer,
         val durationMs: Long,
-        /** Where in its own file the incoming song starts; its position counts from here. */
         val startOffsetMs: Long = 0,
         var curve: GainCurve = EqualPowerCurve,
-        /** Set once the host took [incoming] as its player; before that a cancelled fade leaves the host untouched. */
         var handedOver: Boolean = false,
-        /** The incoming speed during the overlap: its file covers [speed] times [durationMs]. */
         val speed: Float = 1f,
         var lock: PhaseLock? = null,
         val easeBack: List<SpeedStep> = emptyList(),
-        /** False once the speed was put back to 1.0 early (a pause): no ease-back follows the overlap. */
         var stretched: Boolean = false,
-        /** The bass swap of a beat match (slice 3); null once it was reset (a pause) or when the plan has none. */
         var bassCurve: BassCurve? = null,
     )
 
@@ -102,7 +73,6 @@ class TwoPlayerCrossfadeEngine(
         if (!playing) {
             resetSpeed(running.retiring)
             resetSpeed(running.incoming)
-            // The beats cannot stay matched at speed 1.0: the rest of the overlap is a plain equal-power fade.
             abandonMatch(running)
             running.stretched = false
             resetBass(running)
@@ -118,14 +88,12 @@ class TwoPlayerCrossfadeEngine(
         spare = null
     }
 
-    /** One plan after another: wait for each fade to finish, then plan the one after it. Ends on a hard cut. */
     private suspend fun watch() {
         val host = host ?: return
         var again = true
         while (again) again = fadeNext(host)
     }
 
-    /** Plans the next transition and, when it is a fade, waits for it and runs it. False: stop watching. */
     private suspend fun fadeNext(host: CrossfadeHost): Boolean {
         val plan = host.planNext() ?: return false
         val overlap = plan.overlap
@@ -133,7 +101,6 @@ class TwoPlayerCrossfadeEngine(
         return ran || fadePhaseSix(host, if (overlap != null) plan.phaseSix() else plan)
     }
 
-    /** The phase 6 fade of [plan], or false when it is a hard cut. */
     private suspend fun fadePhaseSix(
         host: CrossfadeHost,
         plan: PlannedTransition,
@@ -144,7 +111,6 @@ class TwoPlayerCrossfadeEngine(
 
     private fun sparePlayer(): ExoPlayer = spare ?: secondary().also(::configureSpare).also { spare = it }
 
-    /** True when a fade ran to its end. False when this transition is a plain one (not ready, too late). */
     private suspend fun waitAndFade(
         host: CrossfadeHost,
         plan: PlannedTransition,
@@ -168,11 +134,6 @@ class TwoPlayerCrossfadeEngine(
         }
     }
 
-    /**
-     * Waits for the outgoing song to reach the switch point of [overlap], preloading the spare at the incoming offset
-     * [TransitionConfig.preloadLeadMs] plus the overlap before it, then runs the overlap. True when it ran. False when
-     * the spare is not ready at the switch point or the switch point is already past: the phase 6 plan runs instead.
-     */
     private suspend fun waitAndOverlap(
         host: CrossfadeHost,
         plan: PlannedTransition,
@@ -200,8 +161,6 @@ class TwoPlayerCrossfadeEngine(
                 started = !late && player.playbackState == Player.STATE_READY
                 if (started) runFade(host, overlapFade(active, player, overlap))
             }
-            // Close to the switch point the watcher wakes on it, so the start is not up to one tick late (a late
-            // start is a beat-phase error of the same size).
             wait = if (preloaded && untilSwitch in 1..TICK_MS) untilSwitch else TICK_MS
         }
         return started == true
@@ -224,7 +183,6 @@ class TwoPlayerCrossfadeEngine(
         bassCurve = overlap.bass,
     )
 
-    /** Phase lock is a switch: off, an overlap runs at its planned speed from start to end (ADR 0096). */
     private fun phaseLockFor(overlap: TransitionPlan.Overlap): PhaseLock? {
         val outgoingGrid = overlap.outgoingGrid
         val incomingGrid = overlap.incomingGrid
@@ -241,7 +199,6 @@ class TwoPlayerCrossfadeEngine(
     ) {
         val outgoing = running.retiring
         val incoming = running.incoming
-        // An ease-back still running belongs to the player that is the outgoing one now: it goes back to 1.0.
         cancelEase()
         fade = running
         incoming.volume = 0f
@@ -250,7 +207,7 @@ class TwoPlayerCrossfadeEngine(
         incoming.playWhenReady = true
         host.fadeStarted(incoming)
         running.handedOver = true
-        // The outgoing player must not move on to the song that the incoming one is already playing.
+        // The outgoing player must not move on to the song the incoming one is already playing.
         outgoing.removeMediaItems(outgoing.currentMediaItemIndex + 1, outgoing.mediaItemCount)
         outgoing.setAudioAttributes(attributes, false)
         incoming.setAudioAttributes(attributes, true)
@@ -278,7 +235,6 @@ class TwoPlayerCrossfadeEngine(
         }
     }
 
-    /** The shelf gains of both players at [progress]: the incoming starts cut, the swap is mid-overlap (ADR 0100). */
     private fun applyBass(
         running: Fade,
         curve: BassCurve,
@@ -288,18 +244,15 @@ class TwoPlayerCrossfadeEngine(
         bass.of(running.retiring).setGainDb(curve.outgoingDb(progress))
     }
 
-    /** Both players of a running overlap go back to no processing, and the swap stops (ADR 0102). */
     private fun resetBass(running: Fade) {
         running.bassCurve = null
         bass.of(running.incoming).bypass()
         bass.of(running.retiring).bypass()
     }
 
-    /** How much of the overlap has passed, read from the incoming position, which covers speed times the overlap. */
     private fun progressOf(running: Fade): Float =
         (running.incoming.currentPosition - running.startOffsetMs).toFloat() / (running.durationMs * running.speed)
 
-    /** One phase lock tick: nudge the incoming speed, or give the beat match up (ADR 0096). */
     private fun lockPhase(running: Fade) {
         val lock = running.lock ?: return
         val current = running.incoming.playbackParameters.speed
@@ -318,17 +271,12 @@ class TwoPlayerCrossfadeEngine(
         }
     }
 
-    /** From now on the overlap is an equal-power fade that starts from the gains it has, so nothing jumps. */
     private fun abandonMatch(running: Fade) {
         val progress = progressOf(running).coerceIn(0f, 1f)
         running.curve = EqualPowerTail(progress, running.curve.incoming(progress), running.curve.outgoing(progress))
         running.lock = null
     }
 
-    /**
-     * The fade ran its course: the incoming song is at full volume alone, the outgoing player is the spare. A stretched
-     * incoming song eases back to speed 1.0 on the plan's schedule; the outgoing player is back at 1.0 already.
-     */
     private fun finish(running: Fade) {
         running.incoming.volume = 1f
         bass.of(running.incoming).bypass()
@@ -338,7 +286,6 @@ class TwoPlayerCrossfadeEngine(
         if (running.stretched) startEase(running.incoming, running.easeBack) else resetSpeed(running.incoming)
     }
 
-    /** Runs [steps] on [player]: each step is set once the player's position has reached it (ADR 0095). */
     private fun startEase(
         player: ExoPlayer,
         steps: List<SpeedStep>,
@@ -369,7 +316,6 @@ class TwoPlayerCrossfadeEngine(
         easing = null
     }
 
-    /** Ends an ease-back that is running and puts its player at speed 1.0. */
     private fun cancelEase() {
         easeJob?.cancel()
         easeJob = null
@@ -384,11 +330,6 @@ class TwoPlayerCrossfadeEngine(
         player.playbackParameters = if (speed == 1f) PlaybackParameters.DEFAULT else PlaybackParameters(speed)
     }
 
-    /**
-     * A fade is cut short (a jump, a seek, a new queue, new settings, release). Past the hand-over the incoming
-     * player is the host's and keeps playing at full volume; before it, the incoming player is dropped and the
-     * outgoing one carries on untouched.
-     */
     private fun abortFade() {
         val running = fade ?: return
         fade = null
@@ -411,18 +352,16 @@ class TwoPlayerCrossfadeEngine(
     ) {
         player.volume = 0f
         player.playWhenReady = false
-        // The incoming song starts cut: set before the first buffer, and a flush snaps to it (ADR 0101).
+        // Set before the first buffer: the incoming song must start cut.
         plan.overlap?.bass?.let { bass.of(player).setGainDb(it.incomingDb(0f)) } ?: bass.of(player).bypass()
         if (startMs > 0) player.setMediaItem(plan.incoming, startMs) else player.setMediaItem(plan.incoming)
         player.prepare()
     }
 
-    /** A player that was sped up or slowed goes back to speed 1.0; nothing is allocated when it is already there. */
     private fun resetSpeed(player: ExoPlayer) {
         if (player.playbackParameters.speed != 1f) player.playbackParameters = PlaybackParameters.DEFAULT
     }
 
-    /** Silent, stopped, empty, at full volume's opposite, ready for the next preload. */
     private fun discard(player: ExoPlayer) {
         resetSpeed(player)
         bass.of(player).bypass()
@@ -434,7 +373,7 @@ class TwoPlayerCrossfadeEngine(
     }
 
     private fun configureSpare(player: ExoPlayer) {
-        // Only the session's player holds audio focus; a second holder would take it from the first.
+        // Only the session's player holds audio focus: a second holder would take it from the first.
         player.setAudioAttributes(attributes, false)
         player.setHandleAudioBecomingNoisy(true)
         player.setWakeMode(C.WAKE_MODE_LOCAL)
@@ -450,28 +389,20 @@ class TwoPlayerCrossfadeEngine(
     }
 
     companion object {
-        /** How often the watcher looks at the outgoing song's position. */
         const val TICK_MS = 50L
 
-        /** How often the volumes are set during a fade. */
         const val RAMP_TICK_MS = 25L
 
-        /** How long before the fade starts the next song is handed to the spare player. */
         const val PRELOAD_LEAD_MS = 8_000L
 
-        /** An overlap whose switch point is more than this far behind is not started: the phase 6 plan runs. */
         const val LATE_START_MS = 1_000L
 
-        /** Phase lock does not touch the speed for a change smaller than this. */
         const val MIN_SPEED_CHANGE = 0.0005f
 
-        /** A fade shorter than this is not worth the two players; the join stays plain. */
         const val MIN_FADE_MS = 500L
 
-        /** The factory with no bass filter: phase 6 and slice 1 and 2 behaviour; the spare is built when needed. */
         val factory = engineFactory(build = { ExoPlayer.Builder(it).build() })
 
-        /** The Hilt-bound factory with the bass filter: [players] builds the spare, finds each player's control. */
         @OptIn(UnstableApi::class)
         fun factory(players: BassPlayers): CrossfadeEngineFactory = engineFactory({ players.newPlayer(it) }, players)
 

@@ -59,7 +59,6 @@ internal fun songEntity(
     inLibrary = inLibrary,
 )
 
-/** A rollout store of its own, in a new file of the cache. */
 internal fun rolloutStore(): ProfileRolloutStore {
     val dir = ApplicationProvider.getApplicationContext<Context>().cacheDir
     return ProfileRolloutStore(
@@ -67,14 +66,12 @@ internal fun rolloutStore(): ProfileRolloutStore {
     )
 }
 
-/** A rollout for a build that reads [readable] (version 2 is invented: only 1 exists). */
 internal fun rollout(
     db: MusicDatabase,
     vararg readable: Int = intArrayOf(1),
     store: ProfileRolloutStore = rolloutStore(),
 ): RoomProfileRollout = RoomProfileRollout(db, ProfilerVersions(readable.toSet(), readable.max()), store)
 
-/** The wait for the computer as a build that reads [readable] sees it. */
 internal fun macWait(
     db: MusicDatabase,
     vararg readable: Int = intArrayOf(1),

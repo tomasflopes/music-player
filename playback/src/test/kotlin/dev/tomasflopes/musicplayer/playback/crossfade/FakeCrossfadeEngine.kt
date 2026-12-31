@@ -1,6 +1,5 @@
 package dev.tomasflopes.musicplayer.playback.crossfade
 
-/** Records what the playback engine tells a crossfade engine; a test plays the engine's part by calling [host]. */
 internal class FakeCrossfadeEngine : CrossfadeEngine {
     lateinit var host: CrossfadeHost
     var invalidations = 0

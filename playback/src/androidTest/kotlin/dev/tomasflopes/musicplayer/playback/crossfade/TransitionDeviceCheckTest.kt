@@ -35,7 +35,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
-/** The DJ overlap on real players. The emulator's audio start is too uneven to check the beat timing here. */
 @RunWith(AndroidJUnit4::class)
 class TransitionDeviceCheckTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -52,7 +51,6 @@ class TransitionDeviceCheckTest {
     private lateinit var second: ExoPlayer
     private lateinit var engine: TwoPlayerCrossfadeEngine
 
-    /** The playback engine's part: plans once and notes both players at the hand-over. */
     private class RecordingHost(
         var active: ExoPlayer,
         private val plan: PlannedTransition,
@@ -172,7 +170,6 @@ class TransitionDeviceCheckTest {
 
     private fun item(file: File) = MediaItem.fromUri(Uri.fromFile(file))
 
-    /** The test APK's asset, copied to the cache so ExoPlayer can read it as a file. */
     private fun asset(name: String): File =
         File(context.cacheDir, name).also { file ->
             instrumentation.context.assets

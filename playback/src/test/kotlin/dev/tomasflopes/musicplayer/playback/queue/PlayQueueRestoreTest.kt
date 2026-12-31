@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import kotlin.random.Random
 
-/** Restoring a saved queue must not shuffle again (ADR 0035: smart shuffle is not re-run on restore). */
 class PlayQueueRestoreTest {
     private object NoShuffleAllowed : ShuffleStrategy {
         override fun order(

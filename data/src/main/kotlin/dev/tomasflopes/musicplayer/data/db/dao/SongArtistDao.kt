@@ -14,7 +14,6 @@ data class SongFeaturedArtistRow(
     @ColumnInfo(name = "artist_id") val artistId: Long,
 )
 
-/** Which artists songs belong to: the tag artist, and the featured artists that are main artists too. */
 @Dao
 interface SongArtistDao {
     @Query("SELECT id, artist_id FROM song WHERE id IN (:ids)")

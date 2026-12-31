@@ -19,12 +19,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * The transition data over Room, in `deviceCheck` (ADR 0009, 0092): a current profile of an in-library song is read,
- * and a profile of another version, of a changed file, of a retired song or an unknown id is not.
- *
- * NOT RUN: written without an emulator, never compiled or executed.
- */
 @RunWith(AndroidJUnit4::class)
 class RoomTransitionProfileSourceTest {
     private val profiler = HandBuiltProfilerV1()

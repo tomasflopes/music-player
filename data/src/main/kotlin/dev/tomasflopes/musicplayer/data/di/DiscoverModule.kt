@@ -22,14 +22,11 @@ import dev.tomasflopes.musicplayer.core.taste.score.ScoreBoard
 import java.time.Clock
 import javax.inject.Singleton
 
-/** What the Discover list needs, apart from [RepositoryModule] to keep that one under the function limit. */
 @Module
 @InstallIn(SingletonComponent::class)
 object DiscoverModule {
-    /** Also Wrapped's minimum for a counted play (ADR 0150). */
     @Provides fun heardConfig() = HeardConfig()
 
-    /** Shared by Discover and Rewind (ADR 0143); bursts and outcomes follow the scorer's [TasteConfig]. */
     @Provides fun heardRule(
         config: HeardConfig,
         tasteConfig: TasteConfig,
@@ -42,14 +39,9 @@ object DiscoverModule {
 
     @Provides fun discoverConfig() = DiscoverConfig()
 
-    /** The sound-aware rule (ADR 0071), shared by the Discover list and the Discover refill (ADR 0116). */
     @Provides fun discoverRule(config: DiscoverConfig): DiscoverRule =
         SoundAwareDiscoverPolicy(config, fallback = DiscoverPolicy(config))
 
-    /**
-     * One instance for the process, so the Home card and the list screen share one [DailySeed] and show the same
-     * songs (ADR 0144). `DiscoverPolicy` stays as the artist-only alternative and as the sound-aware rule's fallback.
-     */
     @Provides @Singleton
     fun discoverProvider(
         songReader: SongReader,

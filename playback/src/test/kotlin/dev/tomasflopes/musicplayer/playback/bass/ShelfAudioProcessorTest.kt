@@ -17,9 +17,7 @@ import kotlin.math.log10
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** The Media3 processor around the bass shelf (ADR 0101, 0102): bypass is byte for byte, the cut is in numbers. */
 class ShelfAudioProcessorTest {
-    /** The numbers of slice 3 (ADR 0100); the filter is tested at them, whatever the defaults are. */
     private val slice3 = TransitionConfig(bassCutHz = 150, bassCutDb = -24f)
 
     private val rate = 44_100
@@ -114,7 +112,6 @@ class ShelfAudioProcessorTest {
         processor.flush(AudioProcessor.StreamMetadata.DEFAULT)
         val first = run(processor, shorts(tone16(50.0, 2_000)))
 
-        // With the ramp from flat the first 20 ms would still be loud; after a snap the whole buffer is cut.
         val buffer = ByteBuffer.wrap(first).order(ByteOrder.nativeOrder()).asShortBuffer()
         assertTrue((0 until buffer.limit()).all { abs(buffer.get(it).toInt()) < 6_000 })
     }

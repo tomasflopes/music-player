@@ -21,14 +21,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** Runs [SyncWorker] as the unique work `library-sync`; a second request while one runs does nothing (KEEP). */
 class WorkManagerSyncController(
     private val workManager: WorkManager,
     private val settings: SyncSettingsStore,
     private val tokens: SyncTokenStore,
     private val network: NetworkCheck,
     private val statusStore: SyncStatusStore,
-    /** The `treeUri` of the picked music folder: a question shows only in the folder it was asked in (ADR 0141). */
     private val musicRoot: Flow<String?>,
 ) : SyncController {
     private val requests = Mutex()
@@ -45,7 +43,6 @@ class WorkManagerSyncController(
                 running = live.isNotEmpty(),
                 progress = live.firstOrNull { it.state == WorkInfo.State.RUNNING }?.progress?.toSyncProgress(),
                 last = last,
-                // Only hidden, not cleared: going back to that folder shows it again.
                 pending = pending?.takeIf { ConfirmationKey.isFor(it.manifestKey, root) },
             )
         }

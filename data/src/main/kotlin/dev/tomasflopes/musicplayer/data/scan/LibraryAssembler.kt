@@ -8,7 +8,6 @@ import dev.tomasflopes.musicplayer.core.tags.RawTags
 import dev.tomasflopes.musicplayer.core.tags.TagReadResult
 import dev.tomasflopes.musicplayer.core.tags.TagVersion
 
-/** A file plus what the library will store for it: tags as read, with the display fallbacks already applied. */
 data class AssembledSong(
     val file: MediaFile,
     val title: String,
@@ -22,7 +21,6 @@ data class AssembledSong(
     val sortTitle: String,
 )
 
-/** Turns a file and its tag read into what the database stores. Pure Kotlin. */
 object LibraryAssembler {
     private val NO_TAGS = RawTags(null, null, null, null, null, null, null, null, false, TagVersion.NONE)
 
@@ -48,10 +46,8 @@ object LibraryAssembler {
         )
     }
 
-    /** The sort text stored beside a title or name; the rule is [SortKey] so the UI derives the same one. */
     fun sortKey(text: String): String = SortKey.of(text)
 
-    /** The part of [folderPath] below [root]; `null` when it is the root itself or lies outside it. */
     private fun relativeToRoot(
         folderPath: String,
         root: String,
@@ -63,10 +59,6 @@ object LibraryAssembler {
             else -> null
         }
 
-    /**
-     * Every folder from just below the music root down to [folderPath], each with its parent. The root
-     * itself has no row: its children have `parentPath = null`. [rootPath] is `""` or ends with `/`.
-     */
     fun folderChain(
         folderPath: String,
         rootPath: String,

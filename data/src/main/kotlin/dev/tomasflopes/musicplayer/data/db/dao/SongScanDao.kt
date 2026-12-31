@@ -8,7 +8,6 @@ import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.data.db.entity.SongEntity
 import dev.tomasflopes.musicplayer.data.scan.KnownSong
 
-/** What the scan needs to know about every song ever seen, retired ones included. */
 data class KnownSongRow(
     val id: Long,
     @ColumnInfo(name = "media_store_id") val mediaStoreId: Long,
@@ -21,18 +20,11 @@ data class KnownSongRow(
     fun toKnownSong() = KnownSong(SongId(id), mediaStoreId, volumeName, path, fileSize, fileModified, inLibrary)
 }
 
-/**
- * The scan's writes. They never touch `date_added` and never delete a row (plan C4).
- *
- * `date_added` has two writers: the scan's insert (the file's own date) and [setDateAdded], used only by
- * `RoomRecentlyAddedDates` to give a song that library sync downloaded the server's first-seen date (ADR 0129).
- */
 @Dao
 interface SongScanDao {
     @Insert
     suspend fun insert(song: SongEntity): Long
 
-    /** Epoch seconds. Only `RoomRecentlyAddedDates` calls this. */
     @Query("UPDATE song SET date_added = :seconds WHERE id = :id")
     suspend fun setDateAdded(
         id: Long,
@@ -42,7 +34,6 @@ interface SongScanDao {
     @Query("SELECT id, media_store_id, volume_name, path, file_size, file_modified, in_library FROM song")
     suspend fun knownSongs(): List<KnownSongRow>
 
-    /** Re-read tags: everything but id, date_added and in_library comes from [song]. */
     @Query(
         "UPDATE song SET media_store_id = :mediaStoreId, path = :path, file_name = :fileName, " +
             "folder_path = :folderPath, title = :title, sort_title = :sortTitle, artist_id = :artistId, " +

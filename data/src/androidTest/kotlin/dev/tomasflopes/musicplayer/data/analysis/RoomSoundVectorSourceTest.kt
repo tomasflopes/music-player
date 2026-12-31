@@ -26,10 +26,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * The `SoundVectorSource` contract against Room, in `deviceCheck` (ADR 0009, 0069). Every scenario gets its own
- * in-memory database, so the contract's songs never see each other's rows.
- */
 @RunWith(AndroidJUnit4::class)
 class RoomSoundVectorSourceTest {
     private val profiler = HandBuiltProfilerV1()
@@ -48,7 +44,6 @@ class RoomSoundVectorSourceTest {
             SeededSoundSource(RoomSoundVectorSource(db, rollout(db)), library, library.ids::getValue)
         }
 
-    /** Song rows are 100 bytes long (`songEntity`); a replaced file is a profile made from another size. */
     private inner class RoomLibrary(
         private val db: MusicDatabase,
     ) : SoundLibraryEdits {

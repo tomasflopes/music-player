@@ -20,20 +20,12 @@ import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.OutputStream
 
-/** A file under the writer's folder: [path] is relative to it, spelled as stored. */
 data class StoredFile(
     val path: String,
     val uri: Uri,
     val size: Long,
 )
 
-/**
- * [LibraryWriter] over the persisted write grant on the picked music folder (ADR 0121), with `DocumentsContract`
- * only. [base] is an optional sub-folder of the tree where everything happens (used by the debug screen);
- * [beforeRename] is a test seam that runs inside [commit] between the delete and the rename; [onListing] is one that
- * runs for every query of a folder's children. Documents are found by id, partials through [journal]; a folder is
- * listed only by [listing], [clear] and the debug screen.
- */
 @Suppress("TooManyFunctions")
 class SafLibraryWriter(
     private val resolver: ContentResolver,
@@ -78,7 +70,7 @@ class SafLibraryWriter(
         SyncPaths.check(path)
         withContext(Dispatchers.IO) {
             val scope = scope()
-            // Before the file exists, so no partial can be on disk without an entry.
+            // Journal before the file exists, so no partial can be on disk without an entry.
             journal.add(prefix(scope), path, version)
             val dir = resolveDir(scope, path.split('/').dropLast(1), create = true)!!
             val name = SyncPaths.partialName(path.substringAfterLast('/'), version)
@@ -170,7 +162,6 @@ class SafLibraryWriter(
             }
         }
 
-    /** Every file under the writer's folder, partials included. For tests and the debug screen. */
     suspend fun listing(): List<StoredFile> =
         withContext(Dispatchers.IO) {
             val scope = scope()
@@ -189,7 +180,6 @@ class SafLibraryWriter(
             files
         }
 
-    /** Deletes everything under the writer's folder. Test support: the folder must be a [base] one. */
     suspend fun clear() {
         require(base.isNotEmpty()) { "clear needs a base folder" }
         withContext(Dispatchers.IO) {
@@ -215,7 +205,6 @@ class SafLibraryWriter(
         id: String,
     ): Uri = DocumentsContract.buildDocumentUriUsingTree(scope.tree, id)
 
-    /** Walks [base] then [dirs] from the tree root, creating folders when [create]; null when one is missing. */
     private fun resolveDir(
         scope: Scope,
         dirs: List<String>,
@@ -245,7 +234,6 @@ class SafLibraryWriter(
         path: String,
     ): Uri {
         val childId = "$parent/$name"
-        // A folder on the way down to the base may be created; everything else must be inside the base.
         require(childId.startsWith(prefix(scope)) || prefix(scope).startsWith("$childId/")) {
             "outside the writer folder: $childId"
         }
@@ -269,10 +257,7 @@ class SafLibraryWriter(
         check(DocumentsContract.deleteDocument(resolver, uriOf(scope, id))) { "deleteDocument returned false for $id" }
     }
 
-    /**
-     * The file, or with [dir] the folder, called [name], found by its id. Emulated storage is case-insensitive, so a
-     * missing id means no such name exists in any case: the folder is never listed.
-     */
+    // Emulated storage is case-insensitive: a missing id means no such name in any case, so never list the folder.
     private fun find(
         scope: Scope,
         parent: String,
@@ -280,7 +265,6 @@ class SafLibraryWriter(
         dir: Boolean = false,
     ): Node? = lookup(scope, "$parent/$name")?.takeIf { it.isDir == dir }
 
-    /** One document by id; null when it does not exist. Nothing else is swallowed. */
     private fun lookup(
         scope: Scope,
         id: String,

@@ -19,10 +19,6 @@ import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * The active profiler version over Room (ADR 0149). The coverage query runs again only after `song` or
- * `sound_profile` changed; with one readable version no query runs at all.
- */
 @Singleton
 class RoomProfileRollout
     @Inject
@@ -48,7 +44,6 @@ class RoomProfileRollout
             }
         }
 
-        /** [current] without waiting for Room to report the last write. */
         suspend fun refresh(): Int {
             changes.incrementAndGet()
             return current()
@@ -64,10 +59,6 @@ class RoomProfileRollout
                     .distinctUntilChanged()
             }
 
-        /**
-         * Once a newer version is active, deletes in one transaction the older rows of the songs that have a current
-         * one of it, and remembers the switch: the rows kept for other songs must not bring the old version back.
-         */
         suspend fun removeSuperseded() {
             if (single) return
             // First, so that no reader asks for the version whose rows are about to go.

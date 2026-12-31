@@ -7,7 +7,6 @@ import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.playback.queue.QueueEntry
 
-/** What goes into a Media3 item, as plain strings so the mapping is testable without Android. */
 data class ItemFields(
     val mediaId: String,
     val uri: String,
@@ -17,7 +16,6 @@ data class ItemFields(
     val artworkUri: String?,
 )
 
-/** Turns a queue entry plus its song into the item the player and the notification show. Tag text is never altered. */
 open class MediaItemMapper {
     @Suppress("UnusedParameter")
     fun fieldsOf(

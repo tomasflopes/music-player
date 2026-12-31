@@ -6,7 +6,6 @@ import dev.tomasflopes.musicplayer.playback.queue.ref
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** Audit 2026-11-14, S9 (previous that only restarts the song). */
 class PlaybackEnginePreviousAuditTest {
     private val harness = EngineHarness("ABCDE")
 

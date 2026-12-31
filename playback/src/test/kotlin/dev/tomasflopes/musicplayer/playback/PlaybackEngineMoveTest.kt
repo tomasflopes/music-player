@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class PlaybackEngineMoveTest {
-    /** A queue of [names] started through a play request, so the player holds the window as it does in the app. */
     private fun playing(
         names: String,
         startIndex: Int = 0,

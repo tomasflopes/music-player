@@ -7,10 +7,8 @@ import androidx.room.Query
 import dev.tomasflopes.musicplayer.data.db.entity.PlaylistDismissedEntity
 import kotlinx.coroutines.flow.Flow
 
-/** Suggestions dismissed per playlist (ADR 0051). */
 @Dao
 interface PlaylistDismissedDao {
-    /** Dismissing twice keeps the first row. The playlist must exist (foreign key). */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(row: PlaylistDismissedEntity)
 

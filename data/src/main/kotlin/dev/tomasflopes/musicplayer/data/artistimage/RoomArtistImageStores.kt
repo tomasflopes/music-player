@@ -10,7 +10,6 @@ import dev.tomasflopes.musicplayer.data.db.dao.ArtistImageDao
 import dev.tomasflopes.musicplayer.data.db.entity.ArtistImageLookupEntity
 import dev.tomasflopes.musicplayer.data.db.entity.ArtistImageOverrideEntity
 
-/** The owner's per-artist choice in `artist_image_override` (ADR 0030). */
 class RoomArtistImageOverrideStore(
     private val dao: ArtistImageDao,
     private val time: TimeSource,
@@ -25,7 +24,6 @@ class RoomArtistImageOverrideStore(
     override suspend fun clear(id: ArtistId) = dao.clearOverride(id.value)
 }
 
-/** The stored Deezer answers in `artist_image_lookup` (ADR 0030). */
 class RoomArtistImageLookupCache(
     private val dao: ArtistImageDao,
 ) : ArtistImageLookupCache {
@@ -52,7 +50,6 @@ internal fun ArtistImageChoice.toEntity(
         ArtistImageChoice.Generated -> ArtistImageOverrideEntity(id.value, KIND_GENERATED, null, nowMs)
     }
 
-/** A row this build does not know (a later version wrote it) reads as no choice: automatic. */
 internal fun ArtistImageOverrideEntity.toChoice(): ArtistImageChoice? =
     when {
         kind == KIND_REMOTE && value != null -> ArtistImageChoice.Remote(value)

@@ -29,15 +29,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.sqrt
 
-/**
- * [TwoPlayerCrossfadeEngine] with the DJ overlap of phase 7, on two [VirtualPlayer]s and a fake
- * clock (ADR 0092): the overlap starts at the switch point, at the incoming offset, follows the
- * DJ curve  and ends at speed 1.0; a late preload runs the phase 6 plan; a pause, a skip and a
- * release put  both players back at speed 1.0. Slice 2 (ADR 0094 to 0097): a stretched incoming
- * song is read by its position times the speed, eases back step by step on the plan's schedule,
- * phase lock nudges its speed or gives the match up, and every way out ends at speed 1.0.
- * Nothing plays audio.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TwoPlayerTransitionEngineTest {
     private val attributes =
@@ -47,7 +38,6 @@ class TwoPlayerTransitionEngineTest {
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .build()
 
-    /** Plays the playback engine's part: plans once, and notes what the engine did at the handover. */
     private class RecordingHost(
         var active: ExoPlayer,
         private val plan: PlannedTransition,
@@ -81,7 +71,6 @@ class TwoPlayerTransitionEngineTest {
         }
     }
 
-    /** A bass control that remembers what it was told (slice 3, ADR 0102). */
     private class RecordingBass : BassControl {
         override var targetDb = 0f
             private set
@@ -319,7 +308,6 @@ class TwoPlayerTransitionEngineTest {
             assertEquals(0, s.host.finished)
         }
 
-    /** Three bars of ease-back after an overlap whose incoming song covers 7 680 ms of its file at speed 0.96. */
     private val easeSteps =
         listOf(SpeedStep(9_680, 0.97f), SpeedStep(11_680, 0.98f), SpeedStep(13_680, 1f))
 
@@ -468,8 +456,6 @@ class TwoPlayerTransitionEngineTest {
 
             advance(SWITCH_MS + LONG_OVERLAP_MS / 2 + 50)
 
-            // The DJ curve would hold both players at 1 here; the abandoned match is already falling
-            // and rising short of it.
             assertTrue(s.spare.volume < 0.95f, "incoming ${s.spare.volume}")
             assertTrue(s.outgoing.volume < 0.95f, "outgoing ${s.outgoing.volume}")
 
@@ -582,7 +568,6 @@ class TwoPlayerTransitionEngineTest {
             assertTrue(s.outgoingBass.sets.isEmpty())
         }
 
-    /** The talking outro (ADR 0104): speed 1, no bass curve, no grids, the plan's own curve over a long overlap. */
     private fun talkPlan() =
         overlapPlan(
             overlapMs = LONG_OVERLAP_MS,
@@ -719,7 +704,6 @@ class TwoPlayerTransitionEngineTest {
         const val SLOWER = 0.96f
         const val LONG_OVERLAP_MS = 16_000L
 
-        /** Off the beat by 120 ms against the outgoing song, which plays from 0 on a 500 ms beat. */
         const val OFFSET_START_MS = 2_120L
         val GRID = BeatGrid(0.0, 120.0, 4, 16)
     }

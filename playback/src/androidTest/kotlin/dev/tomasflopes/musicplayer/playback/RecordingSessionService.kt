@@ -10,10 +10,6 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import java.util.concurrent.LinkedBlockingQueue
 
-/**
- * A session service for tests: accepts every [PlaybackCommands] command like [PlaybackService] and records the custom
- * actions it receives, so a test can see what actually crossed the Media3 boundary.
- */
 class RecordingSessionService : MediaSessionService() {
     private var session: MediaSession? = null
 
@@ -57,7 +53,6 @@ class RecordingSessionService : MediaSessionService() {
     }
 
     companion object {
-        /** The custom actions received, in arrival order. */
         val received = LinkedBlockingQueue<String>()
     }
 }

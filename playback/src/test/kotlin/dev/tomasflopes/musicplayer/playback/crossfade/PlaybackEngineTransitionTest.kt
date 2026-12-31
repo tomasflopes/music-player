@@ -24,17 +24,11 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-/**
- * The playback engine as the host of a DJ transition (ADR 0092), with a fake crossfade engine and a fake clock like
- * [PlaybackEngineCrossfadeTest]: what it plans for each style, which profiles it reads, and that an overlap still
- * writes one log row per track with the overlap booked to the outgoing row (ADR 0062).
- */
 class PlaybackEngineTransitionTest {
     private val fake = FakeCrossfadeEngine()
     private val dj = CrossfadeSettings(enabled = true, durationMs = 4_000, style = TransitionStyle.DJ_MIX)
     private val planner = TransitionPlanner(listOf(BeatMatchTechnique(), CrossfadeTechnique()))
 
-    /** Profile reads, so a test can tell which songs the engine asked about. */
     private class Profiles(
         private val byId: Map<Long, TransitionProfile?>,
     ) : TransitionProfileSource {

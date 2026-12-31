@@ -31,10 +31,6 @@ class DataStoreSettingsRepositoryTest {
         File(ApplicationProvider.getApplicationContext<Context>().cacheDir, "settings-test.preferences_pb")
     private var scope: CoroutineScope? = null
 
-    /**
-     * A fresh instance over the same file, the way a new app process would see it. DataStore allows one live
-     * instance per file, so the previous one is shut down first.
-     */
     private fun newInstance(config: LibraryConfig = LibraryConfig()): SettingsRepository {
         scope?.cancel()
         val fresh = CoroutineScope(Dispatchers.IO + SupervisorJob()).also { scope = it }

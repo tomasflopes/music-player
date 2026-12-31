@@ -62,7 +62,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Singleton
 
-/** Phone side of sync (ADRs 0121, 0123). The Library sync screen in `:app` uses the controller, stores and writer. */
 @Module
 @InstallIn(SingletonComponent::class)
 @Suppress("TooManyFunctions")
@@ -101,7 +100,6 @@ object SyncDataModule {
         indexer: MediaIndexer,
     ): SongDownloaderFactory = SongDownloaderFactory { source -> SongDownloader(source, writer, indexer) }
 
-    /** The one [PhoneSongRemover] is built here, so only the review list can delete a song. */
     @Provides
     @Suppress("LongParameterList")
     fun phoneOnlyReview(

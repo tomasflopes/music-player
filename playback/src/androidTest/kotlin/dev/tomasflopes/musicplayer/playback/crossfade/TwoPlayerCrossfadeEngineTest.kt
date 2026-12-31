@@ -22,15 +22,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
-/**
- * The two-player blend of [TwoPlayerCrossfadeEngine] on a real ExoPlayer pair, in `deviceCheck` (ADR 0009, 0061).
- *
- * NOT RUN: written without an emulator or a phone, never compiled or executed. Run `./gradlew deviceCheck` (with
- * `ANDROID_SERIAL` set to the emulator) before trusting any of it. The audio is two generated, silent, constant-bitrate
- * MP3s, so what is checked is the engine's timing, the volumes it sets and the role swap, not what is heard.
- * A [RecordingHost] stands in for the playback engine and does the one thing that engine does at a fade: it takes the
- * incoming player as its own.
- */
 @RunWith(AndroidJUnit4::class)
 class TwoPlayerCrossfadeEngineTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -53,7 +44,6 @@ class TwoPlayerCrossfadeEngineTest {
         val incomingPosition: Long,
     )
 
-    /** Plays the playback engine's part; every method runs on the main thread, where the engine calls it. */
     private class RecordingHost(
         var active: ExoPlayer,
         private val plan: PlannedTransition,
@@ -199,7 +189,6 @@ class TwoPlayerCrossfadeEngineTest {
         engine.invalidate()
     }
 
-    /** Starts the outgoing song and samples both players until [done], or fails after [timeoutMs]. */
     private fun playUntil(
         host: RecordingHost,
         timeoutMs: Long = DEFAULT_TIMEOUT_MS,
@@ -237,7 +226,6 @@ class TwoPlayerCrossfadeEngineTest {
         return result as T
     }
 
-    /** A silent MPEG-1 Layer III file: 128 kbps, 44.1 kHz stereo frames of 417 bytes, each 1152 samples long. */
     private fun mp3(
         name: String,
         seconds: Int,

@@ -107,7 +107,6 @@ class PlayEventDaoTest {
             )
         }
 
-    /** Radio and mixes don't repeat a song too soon: there any row counts, unlike the heard rule (ADR 0143). */
     @Test
     fun oneShortSkippedRowCountsAsPlayedRecently() =
         runTest {

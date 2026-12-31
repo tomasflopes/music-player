@@ -41,7 +41,6 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** The one place music plays: one ExoPlayer behind one session, so notification, car and headset all see it. */
 @AndroidEntryPoint
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
@@ -73,7 +72,6 @@ class PlaybackService : MediaSessionService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    // Cover reads never touch the main thread: the session's bitmap loader launches them here.
     private val coverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var engine: PlaybackEngine? = null
     private var session: MediaSession? = null
@@ -95,9 +93,7 @@ class PlaybackService : MediaSessionService() {
             }
         val recorder = PlayEventRecorder(history, scope, PendingPlayStore(filesDir.resolve("pending-play")))
         val store = FileQueueStore(filesDir.resolve("queue").resolve("queue.bin"))
-        // One write at a time, off the main thread; the queue itself is only read on the main thread (ADR 0036).
         val queueIo = Dispatchers.IO.limitedParallelism(1)
-        // With crossfade the playing player changes at every fade: ask the engine for the current one.
         val position = { this.engine?.activePlayer?.currentPosition ?: player.currentPosition }
         val saver = QueueSaver(queue, store, position, scope, queueIo, config.queueSaveDebounceMs)
         var crossfade = CrossfadeSettings()
@@ -178,10 +174,6 @@ class PlaybackService : MediaSessionService() {
         private val scope: CoroutineScope,
         private val restoring: () -> Job?,
     ) : MediaSession.Callback {
-        /**
-         * A headset, car or notification asked a session whose process had died to play (ADR 0036): wait for the
-         * restore, then hand Media3 the restored window so it carries on from there.
-         */
         override fun onPlaybackResumption(
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,

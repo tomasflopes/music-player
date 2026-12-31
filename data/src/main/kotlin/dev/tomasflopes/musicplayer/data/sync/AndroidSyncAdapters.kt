@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Maps the shared [networkKind] (also used for artist photos) to the sync vocabulary. */
 class AndroidNetworkCheck(
     private val connectivity: ConnectivityManager,
 ) : NetworkCheck {
@@ -30,7 +29,6 @@ class AndroidNetworkCheck(
         }
 }
 
-/** Free bytes on the volume of the music root, or on the primary external storage with no root. */
 class StatFsFreeSpace(
     private val context: Context,
     private val settings: SettingsRepository,

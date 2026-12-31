@@ -42,14 +42,12 @@ private fun Flow<List<SongRow>>.songs(): Flow<List<Song>> = map { rows -> rows.m
 
 private val BY_FILE_NAME = compareBy(NaturalOrder, Song::fileName)
 
-/** Fires on every write to the `song` table, which is where a scan adds, retires and revives songs (ADR 0034). */
 class RoomLibraryChanges(
     private val db: MusicDatabase,
 ) : LibraryChanges {
     override fun observe(): Flow<Unit> = db.invalidationTracker.createFlow("song").map { }
 }
 
-/** `:core:model` ports over Room. The SQL does the heavy sorting; the domain comparators settle the rest. */
 class RoomSongReader(
     private val db: MusicDatabase,
 ) : SongReader {
@@ -147,7 +145,6 @@ class RoomSearchHistory(
     override fun observeSince(sinceEpochMs: Long): Flow<List<SearchEvent>> =
         db.searchEventDao().observeSince(sinceEpochMs).map { rows -> underOneArtist(rows.map { it.toDomain() }) }
 
-    /** The log is never rewritten, so a chosen artist is mapped to the one it is a spelling of when read (ADR 0165). */
     private suspend fun underOneArtist(events: List<SearchEvent>): List<SearchEvent> {
         if (events.none { it.chosenType == SearchItemType.ARTIST }) return events
         val merges = ArtistSpellings.merges(db.artistDao().allWithSongCount())
@@ -181,7 +178,7 @@ class RoomSongArtists(
     }
 
     private companion object {
-        /** Below SQLite's limit on bound parameters. */
+        // Stay below SQLite's limit on bound parameters.
         const val CHUNK = 900
     }
 }

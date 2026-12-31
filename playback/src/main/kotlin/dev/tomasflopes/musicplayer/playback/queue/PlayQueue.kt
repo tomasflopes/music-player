@@ -10,22 +10,11 @@ import dev.tomasflopes.musicplayer.playback.QueueContent
 import dev.tomasflopes.musicplayer.playback.RefillSignal
 import kotlin.random.Random
 
-/**
- * The whole play order, in memory (plan C3: the player only holds a window of it). Pure Kotlin.
- *
- * Shuffle is a toggle (ADR 0010): turning it on reorders only the non-manual songs still to come; turning it
- * off puts them back in the order the list had, with the current song staying current. Manual entries
- * (Play next / Add to queue) sit right after the current song, in the order they were added, and never move.
- *
- * Steering (ADR 0147) swaps the non-manual songs still to come and remembers the level until a new queue starts.
- */
 @Suppress("TooManyFunctions")
 class PlayQueue(
     strategy: ShuffleStrategy,
     random: Random,
-    /** Orders artist shuffles, which are exempt from smart shuffle's artist spacing (design 7.8, ADR 0035). */
     artistShuffle: ShuffleStrategy = strategy,
-    /** Orders shuffles of the Recently added list, which play songs the owner keeps skipping later (ADR 0050). */
     recentlyAdded: ShuffleStrategy = strategy,
 ) {
     private val ordering = QueueOrdering(strategy, random, artistShuffle, recentlyAdded)
@@ -42,14 +31,9 @@ class PlayQueue(
 
     var repeatMode: RepeatMode = RepeatMode.OFF
 
-    /**
-     * Counts [replace], [restore], [replaceUpcoming] and [undoReplaceUpcoming] calls (ADR 0078, 0147). A batch built
-     * for an earlier epoch belongs to songs that are gone and is dropped; [append] does not move it.
-     */
     var epoch: Int = 0
         private set
 
-    /** The level the queue was steered to, or null (ADR 0147). Not saved: a restored queue is not steered. */
     var steering: Steering? = null
         private set
 
@@ -57,10 +41,6 @@ class PlayQueue(
 
     val canUndoSteer: Boolean get() = steerUndo != null
 
-    /**
-     * Plays [songs] now, starting at [startIndex]; manual entries not yet played stay right after it (plan C7).
-     * With [shuffled] and [randomStart] the first song is the shuffle's too, not [startIndex]'s.
-     */
     fun replace(
         songs: List<SongRef>,
         startIndex: Int,
@@ -91,7 +71,6 @@ class PlayQueue(
         entries.addAll(currentIndex + 1, pendingManual)
     }
 
-    /** Shuffle toggle (A1). The current song keeps playing; only what is still to come changes. */
     fun setShuffled(on: Boolean) {
         if (on == shuffled) return
         shuffled = on
@@ -112,7 +91,6 @@ class PlayQueue(
                 }
             currentIndex = if (currentEntry == null) -1 else played.size
         } else {
-            // Back to the original order with the current song in its own place; manual entries follow it.
             val restored = ordering.restoreOriginal(entries, originalOrder)
             val position = restored.indexOf(currentEntry)
             rebuilt += restored.take(position + 1)
@@ -132,10 +110,6 @@ class PlayQueue(
         entries.addAll(currentIndex + 1 + upcomingManual().size, songs.map(::manualEntry))
     }
 
-    /**
-     * Adds a refill batch at the tail (ADR 0078): non-manual entries carrying [seed], logged with [source]. They come
-     * after everything queued, manual entries included, and join the original order so turning shuffle off keeps them.
-     */
     fun append(
         songs: List<SongRef>,
         source: PlaySource,
@@ -145,7 +119,6 @@ class PlayQueue(
         originalOrder = originalOrder.movedToEnd(songs)
     }
 
-    /** [songs] at the end, once: one removed from the queue and picked again still has its old place here. */
     private fun List<SongRef>.movedToEnd(songs: List<SongRef>): List<SongRef> {
         val added = songs.toHashSet()
         return filter { it !in added } + songs
@@ -165,12 +138,6 @@ class PlayQueue(
         }
     }
 
-    /**
-     * What a refill needs to know, or null when the queue is empty, repeat is not OFF (a looping queue is not
-     * extended), or the queue has no seed. The seed is the last non-manual entry's, so a manual song playing with no
-     * auto songs left still extends the queue. With no stored seed, a Discover entry gives [RefillSeed.Discover] and a
-     * shuffled queue [RefillSeed.Shuffle] (ADR 0116).
-     */
     fun refillSignal(): RefillSignal? {
         val seed = refillSeed() ?: return null
         return RefillSignal(
@@ -183,11 +150,6 @@ class PlayQueue(
         )
     }
 
-    /**
-     * What a steering tap builds from (ADR 0147), in every context, repeat on too; null when the queue is empty. Only
-     * the songs that will stay count as queued, so the ones about to be dropped may be picked again. The seed is the
-     * queue's mix or song, else the current song.
-     */
     fun steerSignal(): RefillSignal? {
         val playing = current ?: return null
         val kept = keptBySteering()
@@ -204,11 +166,6 @@ class PlayQueue(
         )
     }
 
-    /**
-     * Swaps the non-manual songs still to come for [songs] and steers the queue to [steering] (ADR 0147). Played songs,
-     * the current one and hand-queued ones stay; songs already among them are left out. The new ones are no playlist's.
-     * False, and nothing changes, when none is left to add.
-     */
     fun replaceUpcoming(
         songs: List<SongRef>,
         source: PlaySource,
@@ -229,12 +186,6 @@ class PlayQueue(
         return true
     }
 
-    /**
-     * Takes the last [replaceUpcoming] back, once. The queue then holds what it held right before it, less what has
-     * been played since: everything up to the current song stays as it played, the hand-queued songs still to come
-     * follow, and after them every automatic song of the old queue that is not among those played, one for one.
-     * Shuffle turned on or off since orders that tail anew. The queue is steered as it was before.
-     */
     fun undoReplaceUpcoming(): Boolean {
         val saved = steerUndo ?: return false
         steerUndo = null
@@ -256,7 +207,6 @@ class PlayQueue(
         return true
     }
 
-    /** [saved] with the steered songs that were [played] put ahead of the first of the [returning] ones. */
     private fun restoredOrder(
         saved: List<SongRef>,
         played: List<SongRef>,
@@ -268,7 +218,6 @@ class PlayQueue(
         return saved.take(at) + steered + saved.drop(at)
     }
 
-    /** Songs that left the library leave the songs an undo would bring back too (ADR 0146). */
     fun pruneSteerUndo(inLibrary: Set<SongId>) {
         steerUndo =
             steerUndo?.let { saved ->
@@ -281,7 +230,6 @@ class PlayQueue(
             }
     }
 
-    /** The entries a steering tap leaves alone: everything up to the current one, and the hand-queued ones. */
     private fun keptBySteering(): List<QueueEntry> = entries.take(currentIndex + 1) + upcoming().filter { it.manual }
 
     private fun forgetSteering() {
@@ -300,17 +248,11 @@ class PlayQueue(
         }
     }
 
-    /** The user pressed next. Under repeat ONE this still moves on, and wraps at the end (ADR 0010). */
     fun next(): QueueEntry? = step(forward = true, wraps = repeatMode != RepeatMode.OFF)
 
-    /** The current song finished by itself. */
     fun advanceOnTrackEnd(): QueueEntry? =
         if (repeatMode == RepeatMode.ONE) current else step(forward = true, wraps = repeatMode == RepeatMode.ALL)
 
-    /**
-     * The entry [advanceOnTrackEnd] would move to, without moving. Null at the end of the queue, and when repeat ALL
-     * wraps a shuffled queue, because the wrap reshuffles and the next song is not known yet.
-     */
     fun peekAdvance(): QueueEntry? =
         when {
             entries.isEmpty() -> null
@@ -328,7 +270,6 @@ class PlayQueue(
         return current
     }
 
-    /** [behind] entries before the current one, the current one, and [ahead] after it (wrapping under repeat ALL). */
     fun window(
         behind: Int,
         ahead: Int,
@@ -356,11 +297,6 @@ class PlayQueue(
 
     fun entryAt(index: Int): QueueEntry? = entries.getOrNull(index)
 
-    /**
-     * Where an upcoming entry at [from] would land when dragged to [to] (ADR 0081), or null when it cannot move: the
-     * current entry, played ones and unknown places stay put, and no move to the same place counts. Manual entries come
-     * before auto ones, so a drag stops at the edge of its own group.
-     */
     fun moveTarget(
         from: Int,
         to: Int,
@@ -374,10 +310,6 @@ class PlayQueue(
         return to.coerceIn(low, high).takeIf { it != from }
     }
 
-    /**
-     * Drags the upcoming entry at [from] to [to] (clamped by [moveTarget]); false when nothing moved. A reordered auto
-     * song also changes its slot in the original order, so turning shuffle off keeps the reorder (ADR 0081, as 0038).
-     */
     fun move(
         from: Int,
         to: Int,
@@ -390,7 +322,6 @@ class PlayQueue(
         return true
     }
 
-    /** The slots [before] held in the original order go to [after], in that order; nothing changes if they differ. */
     private fun reassignOriginalSlots(
         before: List<SongRef>,
         after: List<SongRef>,
@@ -403,14 +334,8 @@ class PlayQueue(
         originalOrder = rewritten
     }
 
-    /**
-     * Takes the entry at [index] out, current one included (ADR 0047). The current index follows: an earlier entry
-     * moves it back by one, and when the current entry itself goes, the entry after it becomes current (or the one
-     * before it when it was the last; -1 when nothing is left).
-     */
     fun remove(index: Int): QueueEntry? {
         val entry = entries.getOrNull(index) ?: return null
-        // An undo of the steering would bring the song back; the removal's own undo takes the snackbar over anyway.
         steerUndo = null
         entries.removeAt(index)
         when {
@@ -420,7 +345,6 @@ class PlayQueue(
         return entry
     }
 
-    /** Puts [entry] back at [index] (clamped); the current song stays the same song unless it was the empty queue. */
     fun insertAt(
         index: Int,
         entry: QueueEntry,
@@ -430,10 +354,6 @@ class PlayQueue(
         if (currentIndex >= 0 && at <= currentIndex) currentIndex++
     }
 
-    /**
-     * Like [window], with each entry's place in the whole queue (-1 for an entry that repeat ALL wrapped round),
-     * and no more than [behind] earlier entries.
-     */
     fun indexedWindow(
         behind: Int,
         ahead: Int,
@@ -444,7 +364,6 @@ class PlayQueue(
         }
     }
 
-    /** The current song and everything after it; see [QueueContent]. */
     fun content(): QueueContent {
         val tail = entries.drop(maxOf(currentIndex, 0))
         return QueueContent(tail.map { it.ref.songId }, tail.filter { !it.manual }.map { it.source }.toSet())
@@ -458,7 +377,6 @@ class PlayQueue(
         epoch++
     }
 
-    /** The same queue without the songs that left the library (ADR 0146): unlike [restore], [epoch] stays. */
     fun prune(snapshot: QueueSnapshot) = apply(snapshot)
 
     private fun apply(snapshot: QueueSnapshot) {
@@ -486,7 +404,6 @@ class PlayQueue(
         }
     }
 
-    /** Repeat reached the end: start over, reshuffled when shuffle is on. */
     private fun wrapToStart(): QueueEntry? {
         if (shuffled) {
             val reordered = ordering.reorder(entries.filter { !it.manual }, entries.map { it.ref })
@@ -496,13 +413,10 @@ class PlayQueue(
         return jumpTo(0)
     }
 
-    /** A view, not a copy: the entries after the current one. */
     private fun upcoming(): List<QueueEntry> = entries.subList(currentIndex + 1, entries.size)
 
-    /** The manual entries waiting right after the current song. */
     private fun upcomingManual(): List<QueueEntry> = upcoming().takeWhile { it.manual }
 
-    /** The queue right before a [replaceUpcoming], for [undoReplaceUpcoming]. */
     private class SteerUndo(
         val entries: List<QueueEntry>,
         val originalOrder: List<SongRef>,
@@ -510,7 +424,6 @@ class PlayQueue(
         val steering: Steering?,
     )
 
-    /** The list less one item for each of [gone], matched by [refOf]; the earliest matches go. */
     private fun <T> List<T>.withoutOneEach(
         gone: List<SongRef>,
         refOf: (T) -> SongRef,
@@ -525,7 +438,6 @@ class PlayQueue(
     }
 
     private companion object {
-        /** The artist gap never looks further back than this (smart shuffle's largest gap). */
         const val LAST_ARTISTS = 4
     }
 }

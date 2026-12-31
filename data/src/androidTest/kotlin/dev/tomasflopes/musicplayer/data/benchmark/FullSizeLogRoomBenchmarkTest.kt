@@ -80,12 +80,6 @@ import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.random.Random
 
-/**
- * The full-size log through Room (task D4): reading and computing, on whatever device runs it. Skipped unless asked
- * for, so `deviceCheck` stays as fast as before:
- * `./gradlew :data:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.benchmark=true
- * -Pandroid.testInstrumentationRunnerArguments.class=<this class>`. The report goes to logcat under `D4BENCH`.
- */
 @RunWith(AndroidJUnit4::class)
 class FullSizeLogRoomBenchmarkTest {
     private val now = Instant.parse("2026-12-28T12:00:00Z")
@@ -111,7 +105,6 @@ class FullSizeLogRoomBenchmarkTest {
         }
     }
 
-    /** The same batches and lists with the library kept in memory (ADR 0151), and what keeping it costs. */
     private fun sharedReader(
         db: MusicDatabase,
         data: FullSizeLog,
@@ -270,7 +263,6 @@ class FullSizeLogRoomBenchmarkTest {
             (listOf(Operation("read: library") { songs.observeSongs().first().size }) + whole())
                 .map { Operation("kept: ${it.name}", it.run) }
 
-        /** The database reads on their own, to set against the whole operations. */
         private fun reads(): List<Operation> =
             listOf(
                 Operation("read: log, score window") { history.observeSince(since).first().size },
@@ -290,7 +282,6 @@ class FullSizeLogRoomBenchmarkTest {
                 Operation("wrapped: rows in order") { aggregates.playsInOrder(range).size },
             )
 
-        /** The batches' own work with everything already read, and the text keys they make for every song. */
         private fun computing(): List<Operation> {
             val library = runBlocking { songs.observeSongs().first() }
             val space = runBlocking { vectors.space() }
@@ -345,7 +336,6 @@ class FullSizeLogRoomBenchmarkTest {
         private suspend fun recent(days: Int): Set<SongId> =
             history.observePlayedIdsSince(now.toEpochMilli() - days * MS_PER_DAY).first()
 
-        /** What `MixRefillSource` does (it lives in `:app`). */
         private suspend fun mixBatch(): Int {
             val library = songs.observeSongs().first()
             val learning = mixScores.of(MixId(1), now.toEpochMilli())
@@ -362,7 +352,6 @@ class FullSizeLogRoomBenchmarkTest {
                 ).size
         }
 
-        /** What `StartRadio` does (it lives in `:app`). */
         private suspend fun radioBatch(): Int {
             val seed = songs.songsByIds(mostPlayed.take(1)).first()
             val space = vectors.space()

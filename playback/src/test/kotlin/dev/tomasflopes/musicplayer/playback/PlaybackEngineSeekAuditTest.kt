@@ -6,7 +6,6 @@ import dev.tomasflopes.musicplayer.playback.queue.ref
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** Audit 2026-11-14, S2 (controller seek to a window index). */
 class PlaybackEngineSeekAuditTest {
     private val harness = EngineHarness("ABCDE")
 

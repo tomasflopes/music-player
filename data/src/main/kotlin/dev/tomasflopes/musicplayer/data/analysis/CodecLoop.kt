@@ -16,22 +16,13 @@ private const val US_PER_MS = 1_000L
 private const val SHORT_SCALE = 32_768f
 private const val INITIAL_SAMPLES = 1 shl 20
 
-/** A stream hands the sink about this many floats at a time (256 KiB), far under [PcmChunkSink.MAX_CHUNK_SAMPLES]. */
 private const val STREAM_CHUNK_SAMPLES = 1 shl 16
 
-/** A whole-file buffer is sized from the duration plus this margin; VBR durations are estimates, so it may grow. */
 private const val SIZE_MARGIN = 1.05
 private const val MAX_PRESIZED_SAMPLES = 1L shl 28
 
-/** About ten seconds of nothing from the codec (10 ms per round) means it is stuck, not slow. */
 private const val MAX_IDLE_ROUNDS = 1_000
 
-/**
- * Feeds [extractor] into [codec] and collects the float PCM it returns, until the end of the file or until the output
- * reaches [endUs] (song time) when that is set. The buffer starts at the first frame the codec returns, which after a
- * seek can be a little before the one asked for. With a [sink] the output is not collected: [stream] hands it on in
- * chunks of about [STREAM_CHUNK_SAMPLES] floats, so memory does not grow with the song (ADR 0054).
- */
 internal class CodecLoop(
     private val extractor: MediaExtractor,
     private val codec: MediaCodec,
@@ -58,7 +49,6 @@ internal class CodecLoop(
         return PcmBuffer(sampleRate, channels, startMs, samples.copyOf(size))
     }
 
-    /** Decodes to the end into the sink given at construction. Throws when the file held no audio. */
     fun stream() {
         pump()
         flush()
@@ -146,7 +136,6 @@ internal class CodecLoop(
         if (size + extra > samples.size) samples = samples.copyOf(maxOf(samples.size * 2, size + extra))
     }
 
-    /** Hands the collected samples to the sink and starts again from empty. The first call tells it the format. */
     private fun flush() {
         val out = sink ?: return
         if (size == 0) return
@@ -169,11 +158,6 @@ internal class CodecLoop(
     }
 }
 
-/**
- * A whole-file decode knows its length from the format, so the buffer is sized once. Doubling from 1 M samples holds
- * the old and the new array at the same time, about 1.5 times the final size, which is what ran out of memory on long
- * songs (ADR 0054). A window decode stays small and keeps the default.
- */
 private fun initialSamples(
     format: MediaFormat,
     endUs: Long?,

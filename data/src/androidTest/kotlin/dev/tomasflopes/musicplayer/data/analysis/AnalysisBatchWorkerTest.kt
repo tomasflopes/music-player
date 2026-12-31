@@ -45,10 +45,6 @@ import org.junit.runner.RunWith
 import kotlin.math.PI
 import kotlin.math.sin
 
-/**
- * The phone worker against a real (in-memory) Room database and the WorkManager test driver, in `deviceCheck`
- * (ADR 0009, 0059). The decoder is a fake that plays one second of a tone, or fails for named files.
- */
 @RunWith(AndroidJUnit4::class)
 class AnalysisBatchWorkerTest {
     private lateinit var context: Context
@@ -58,10 +54,6 @@ class AnalysisBatchWorkerTest {
     private val profiler = HandBuiltProfilerV1()
     private var now = 0L
 
-    /**
-     * Work the scheduler enqueues must not really run here: this worker answers `retry`, so the job stays ENQUEUED
-     * (waiting out its back-off) and the test can read its constraints. The real worker is built by hand below.
-     */
     private class HoldWorker(
         context: Context,
         params: WorkerParameters,
@@ -77,7 +69,6 @@ class AnalysisBatchWorkerTest {
         ): ListenableWorker = HoldWorker(appContext, workerParameters)
     }
 
-    /** One second of a tone per song; a file name in [broken] fails like an undecodable file. */
     private class FakeSource(
         private val broken: Set<String>,
         private val onDecode: () -> Unit,
@@ -119,7 +110,6 @@ class AnalysisBatchWorkerTest {
         db.close()
     }
 
-    /** Song rows are named by their MediaStore id, so a broken song is picked by that id. */
     private suspend fun addSongs(count: Int): List<Long> {
         val artist = db.artist("Artist")
         return (1..count).map { db.songScanDao().insert(songEntity("w$it.mp3", artist, dateAdded = it.toLong())) }
@@ -166,7 +156,6 @@ class AnalysisBatchWorkerTest {
         return TestListenableWorkerBuilder<AnalysisBatchWorker>(context).setWorkerFactory(factory).build()
     }
 
-    /** Lets a test shrink the nine-minute budget: the worker reads "now" once, to set its deadline. */
     private class BudgetedClock(
         private val inner: AnalysisClock,
         private val budgetMs: Long,
@@ -177,7 +166,6 @@ class AnalysisBatchWorkerTest {
             val value = inner.nowMs()
             if (!first) return value
             first = false
-            // The deadline is now + 9 minutes; moving "now" back by (9 minutes - budget) makes it now + budget.
             return value - (NINE_MINUTES_MS - budgetMs).coerceAtLeast(0L)
         }
     }
@@ -195,7 +183,6 @@ class AnalysisBatchWorkerTest {
             }
         }
 
-    /** Version 2 is invented: only 1 exists (ADR 0149). */
     @Test
     fun aBatchThatCompletesANewVersionDeletesTheOldRows() =
         runTest {

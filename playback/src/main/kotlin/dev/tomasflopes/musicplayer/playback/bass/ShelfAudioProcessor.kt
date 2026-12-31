@@ -10,13 +10,7 @@ import dev.tomasflopes.musicplayer.core.model.transition.TransitionConfig
 import java.nio.ByteBuffer
 import kotlin.math.roundToInt
 
-/**
- * Implementation 1 of [BassControl] (ADR 0101, 0102): the pure-Kotlin [BassShelf] as a Media3 audio processor, in the
- * sink chain of one player. It takes 16-bit and float PCM; any other format makes it inactive (the chain skips it).
- * While the shelf is flat the input is copied through untouched, byte for byte. It is always active in the chain,
- * because Media3 reads a processor's active state only at a flush. The target is kept here, so a call before the
- * first configure is not lost, and a flush snaps the shelf to it.
- */
+// Keep it active in the chain: Media3 reads a processor's active state only at a flush.
 @UnstableApi
 class ShelfAudioProcessor(
     private val config: TransitionConfig = TransitionConfig(),
@@ -100,7 +94,6 @@ class ShelfAudioProcessor(
                 output.putShort(scaled.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort())
             }
         }
-        // A buffer that does not end on a frame: the rest goes through as it is.
         output.put(input)
     }
 

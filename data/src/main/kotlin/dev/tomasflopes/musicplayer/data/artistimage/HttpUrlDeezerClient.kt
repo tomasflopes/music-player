@@ -11,10 +11,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-/**
- * `GET <baseUrl>/search/artist?q=<name>&limit=<n>` with no key (ADR 0028). The artist name is the only thing sent.
- * Runs off the main thread, at most [maxParallel] requests at a time, and answers `null` for any failure.
- */
 class HttpUrlDeezerClient(
     private val baseUrl: String = DEFAULT_BASE_URL,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -40,7 +36,6 @@ class HttpUrlDeezerClient(
             connection.setRequestProperty("Accept", "application/json")
             if (connection.responseCode == HttpURLConnection.HTTP_OK) connection.readBody() else null
         } catch (e: IOException) {
-            // Offline, a timeout or a reset: the caller treats it as "try again later", never as "not found".
             null
         } finally {
             connection.disconnect()

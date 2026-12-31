@@ -4,7 +4,6 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-/** The saved queue as one file, replaced whole through a temporary one so a crash never leaves half (ADR 0036). */
 class FileQueueStore(
     private val file: File,
 ) : QueueStore {

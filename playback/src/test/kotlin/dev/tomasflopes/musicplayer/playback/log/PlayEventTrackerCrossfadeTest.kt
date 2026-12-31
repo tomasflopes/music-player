@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-/** The listening clock across a crossfade (ADR 0062): the overlap is booked once, to the outgoing row. */
 class PlayEventTrackerCrossfadeTest {
     private var time = 1_000L
     private val tracker = PlayEventTracker({ time }, { time })

@@ -18,10 +18,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 
-/**
- * Asks for a rescan when the app starts, when the music folder changes, and when MediaStore reports a change
- * (debounced, so a folder copy of 200 files is one scan). Call [start] once from the Application.
- */
 class MediaStoreObserver(
     private val resolver: ContentResolver,
     private val settings: SettingsRepository,

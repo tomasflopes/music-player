@@ -25,7 +25,6 @@ import org.junit.runner.RunWith
 
 private const val TIMEOUT_MS = 5_000L
 
-/** What every [SongReader] over Room must do; run once per implementation. */
 abstract class SongReaderContract {
     protected val db: MusicDatabase = inMemoryDatabase()
 
@@ -100,7 +99,6 @@ class SharedRoomSongReaderTest : SongReaderContract() {
             val reader = reader()
             assertEquals(1, reader.observeSongs().first().size)
             val b = add("b.mp3", artist)
-            // Nobody collects here. The old list may still be served for a moment, then the new one.
             withTimeout(TIMEOUT_MS) { reader.observeSongs().first { it.size == 2 } }
             db.songScanDao().setInLibrary(b, false)
             withTimeout(TIMEOUT_MS) { reader.observeSongs().first { it.size == 1 } }

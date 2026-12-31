@@ -10,7 +10,6 @@ import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 import dev.tomasflopes.musicplayer.data.repo.RoomMixReader
 import dev.tomasflopes.musicplayer.data.repo.RoomMixStore
 
-/** The mix ports (ADR 0076), apart from [RepositoryModule] to keep that one under the function limit. */
 @Module
 @InstallIn(SingletonComponent::class)
 object MixDataModule {

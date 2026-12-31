@@ -15,10 +15,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
-/**
- * The phone's MP3s from `MediaStore.Files`, so `.mp3` in any case and files the audio lister misses are seen
- * (ADR 0123). A pending row, or one without a size, takes its size from the document through the grant.
- */
 class MediaStoreFilesInventory(
     private val resolver: ContentResolver,
     private val settings: SettingsRepository,

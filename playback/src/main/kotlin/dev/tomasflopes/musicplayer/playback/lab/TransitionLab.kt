@@ -32,10 +32,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-/**
- * What the lab plays: two songs, the overlap planned for them and the two beat grids it measures against (the
- * incoming one at the matched tempo, which is the half or double tempo when that was the match).
- */
 class LabSetup(
     val outgoing: Song,
     val incoming: Song,
@@ -46,7 +42,6 @@ class LabSetup(
 
 enum class LabPhase { IDLE, WAITING, OVERLAP, AFTER, DRIFT }
 
-/** One reading every [TransitionLab.READING_MS]: file positions; the error is the incoming beat minus the outgoing. */
 data class LabReading(
     val phase: LabPhase = LabPhase.IDLE,
     val outgoingMs: Long = 0,
@@ -55,11 +50,8 @@ data class LabReading(
     val incomingSpeed: Float = 1f,
 )
 
-/** What the owner reports from the phone (design phase 7, slice 1); NaN until measured. */
 data class LabSummary(
-    /** The beat-phase error in the first readings of the overlap, or of the drift test. */
     val startErrorMs: Double = Double.NaN,
-    /** The error in the last reading of the overlap, or of the drift test (30 s). */
     val endErrorMs: Double = Double.NaN,
     val maxAbsErrorMs: Double = Double.NaN,
 ) {
@@ -67,38 +59,25 @@ data class LabSummary(
 }
 
 data class LabState(
-    /** Which run this is when the lab plays an A/B pair (ADR 0113), else empty. */
     val run: String = "",
     val reading: LabReading = LabReading(),
     val summary: LabSummary = LabSummary(),
-    /** Every change of the incoming speed, with the time since the lab started, oldest first. */
     val speedLog: List<String> = emptyList(),
     val message: String = "",
 )
 
-/**
- * The Transition lab's player side (design phase 7, ADR 0093): two ExoPlayers of its own, apart from the session, and
- * the same [TwoPlayerCrossfadeEngine] the app uses, driven by a small host of its own. It plays the plan from
- * [TransitionConfig.labLeadMs] before the switch point to [AFTER_MS] after the overlap, reads the beat-phase error and
- * the incoming speed every [READING_MS], and can change the speed mid-play (1.0, 1.04, 1.0) to hear whether that is
- * audible. A drift test plays both songs aligned for [DRIFT_MS] without any overlap. Everything runs on the thread of
- * [scope], which must be the main thread.
- */
 @OptIn(UnstableApi::class)
 class TransitionLab(
     private val context: Context,
     private val scope: CoroutineScope,
-    /** The numbers of the next run; the lab's sliders replace it (ADR 0113). Runs already playing keep their own. */
     var config: TransitionConfig = TransitionConfig(),
 ) {
     private val mutableState = MutableStateFlow(LabState())
     val state: StateFlow<LabState> = mutableState.asStateFlow()
     private var session: Session? = null
 
-    /** Phase lock (ADR 0096) for the next run, off by default as in the app; the lab's switch sets it. */
     var phaseLock: Boolean = config.phaseLockEnabled
 
-    /** The bass swap (slice 3) for the next run, on as in the app; the lab's switch turns it off for A/B listening. */
     var bassSwap: Boolean = true
 
     private var abQueue: ArrayDeque<Boolean> = ArrayDeque()
@@ -114,10 +93,6 @@ class TransitionLab(
         begin("") { Session(setup, bassSwap).also { it.startDrift() } }
     }
 
-    /**
-     * The bass swap A/B (ADR 0113): the same pair twice with the same numbers, first with the swap off (A), then,
-     * when that run is over, with it on (B). The Bass swap switch does not matter here.
-     */
     fun startBassAb(setup: LabSetup) {
         abSetup = setup
         abQueue = ArrayDeque(listOf(false, true))
@@ -136,7 +111,6 @@ class TransitionLab(
         }
     }
 
-    /** 1.0, then 1.04 for [SPEED_TEST_MS], then 1.0 again, on the player that is playing the incoming song. */
     fun changeSpeed() {
         session?.speedTest()
     }
@@ -161,14 +135,12 @@ class TransitionLab(
         session = create()
     }
 
-    /** A run is over: the next of an A/B pair, or the end. */
     private fun runOver() = if (abQueue.isEmpty()) stop() else nextAb()
 
     private inner class Session(
         private val setup: LabSetup,
         swap: Boolean,
     ) {
-        /** The numbers of this run, as the sliders had them when it began. */
         private val config = this@TransitionLab.config
         private val bassPlayers = BassPlayers(config)
         private val attributes =
@@ -213,7 +185,6 @@ class TransitionLab(
         fun startDrift() {
             first.setMediaItem(item(setup.outgoing), setup.plan.switchPointMs)
             second.setMediaItem(item(setup.incoming), setup.plan.incomingStartMs)
-            // The incoming song plays at the planned speed, so the drift is the error of the stretch itself.
             if (setup.plan.incomingSpeed != 1f) second.playbackParameters = PlaybackParameters(setup.plan.incomingSpeed)
             first.volume = DRIFT_VOLUME
             second.volume = DRIFT_VOLUME
@@ -240,7 +211,6 @@ class TransitionLab(
             second.release()
         }
 
-        /** The ease-back runs after the overlap; the lab keeps playing until it is done (file ms are close enough). */
         private fun easeBackMs(): Long {
             val last = setup.plan.easeBack.lastOrNull() ?: return 0L
             return (last.atMs - setup.plan.incomingStartMs - setup.plan.incomingSpanMs).coerceAtLeast(0L) +
@@ -342,7 +312,6 @@ class TransitionLab(
         )
     }
 
-    /** The playback engine's part for the lab: plans once and notes the two players at the hand-over. */
     private class LabHost(
         first: ExoPlayer,
         private val plan: PlannedTransition,
@@ -368,7 +337,6 @@ class TransitionLab(
             finishedAt = System.nanoTime()
         }
 
-        /** The player of the incoming song once the overlap has started, otherwise null. */
         fun incomingOrNull(): ExoPlayer? = if (retiring == null) null else active
 
         fun sinceFinishedMs(): Long = (System.nanoTime() - finishedAt) / NANOS_PER_MS
@@ -377,7 +345,6 @@ class TransitionLab(
     companion object {
         const val READING_MS = 100L
 
-        /** The lab plays this long after the overlap, then stops. */
         const val AFTER_MS = 10_000L
 
         const val DRIFT_MS = 30_000L

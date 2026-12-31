@@ -19,7 +19,6 @@ interface ArtistDao {
     @Query("SELECT * FROM artist WHERE name = :name")
     suspend fun byName(name: String): ArtistEntity?
 
-    /** Every main artist with its in-library song count, 0 included. */
     @Query(
         "SELECT artist.id, artist.name, COUNT(song.id) AS songCount FROM artist " +
             "LEFT JOIN song ON song.artist_id = artist.id AND song.in_library = 1 GROUP BY artist.id",
@@ -32,7 +31,6 @@ interface ArtistDao {
         to: Long,
     )
 
-    /** A mix that already has [to] keeps one seed: the ignored row is left for [dropMixSeeds]. */
     @Query("UPDATE OR IGNORE mix_seed SET ref_id = :to WHERE kind = 'artist' AND ref_id = :from")
     suspend fun moveMixSeeds(
         from: Long,
@@ -42,7 +40,6 @@ interface ArtistDao {
     @Query("DELETE FROM mix_seed WHERE kind = 'artist' AND ref_id = :id")
     suspend fun dropMixSeeds(id: Long)
 
-    /** A photo [to] already has is kept: the ignored row is left for [dropImageChoice]. */
     @Query("UPDATE OR IGNORE artist_image_override SET artist_id = :to WHERE artist_id = :from")
     suspend fun moveImageChoice(
         from: Long,
@@ -147,14 +144,12 @@ interface SongFeatureDao {
     @Query("DELETE FROM song_feature")
     suspend fun deleteAll()
 
-    /** The display name of every featured artist on a song: the main artist when matched, else the raw text. */
     @Query(
         "SELECT COALESCE(artist.name, song_feature.raw_name) AS name FROM song_feature " +
             "LEFT JOIN artist ON artist.id = song_feature.artist_id WHERE song_feature.song_id = :songId",
     )
     suspend fun namesFor(songId: Long): List<String>
 
-    /** The same names for every song, in title order, so an index rebuild reads the table once. */
     @Query(
         "SELECT song_feature.song_id, COALESCE(artist.name, song_feature.raw_name) AS name FROM song_feature " +
             "LEFT JOIN artist ON artist.id = song_feature.artist_id ORDER BY song_feature.song_id, song_feature.id",

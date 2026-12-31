@@ -7,15 +7,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** When the engine wants the queue saved (ADR 0036). */
 internal interface QueueSaving {
-    /** The queue changed: save after a short pause, so a burst of changes writes once. */
     fun changed()
 
-    /** Pause, stop or an interval while playing: save now, with the position as it is. */
     fun saveNow()
 
-    /** The service is closing: save before returning. */
     fun saveBlocking()
 }
 
@@ -27,11 +23,7 @@ internal object NoQueueSaving : QueueSaving {
     override fun saveBlocking() = Unit
 }
 
-/**
- * Saves the [queue] and the [positionMs] of the current song to the [store]. The state is captured on the caller's
- * thread (the queue is not thread safe) and written on [io], one write at a time, in order. A store that fails
- * loses that save and nothing else: playing never depends on it.
- */
+// Capture the state on the caller's thread: the queue is not thread safe.
 internal class QueueSaver(
     private val queue: PlayQueue,
     private val store: QueueStore,
@@ -66,7 +58,6 @@ internal class QueueSaver(
         withContext(io) { persist(saved) }
     }
 
-    /** An empty queue is not saved: it clears what was. */
     private fun capture(): SavedQueue? =
         if (queue.size == 0) null else SavedQueue(queue.snapshot(), positionMs().coerceAtLeast(0))
 

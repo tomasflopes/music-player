@@ -142,7 +142,6 @@ class SyncAdaptersTest {
             .query("SELECT profiler_version FROM sound_profile ORDER BY song_id, profiler_version")
             .use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) } }
 
-    /** Version 2 is invented: only 1 exists (ADR 0149). */
     @Test
     fun aPartialImportOfANewVersionKeepsTheOldRowsAndAFullOneReplacesThem() =
         runBlocking {
@@ -190,7 +189,6 @@ class SyncAdaptersTest {
             assertEquals(emptyList<Int>(), versions())
         }
 
-    /** The scan work is held by a worker that finishes only when the test says so. */
     @Test
     fun requestAndAwaitReturnsAfterTheScanWorkFinishes() {
         val config =

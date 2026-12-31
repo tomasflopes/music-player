@@ -8,7 +8,6 @@ import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.ports.PlayHistoryWriter
 import dev.tomasflopes.musicplayer.playback.queue.QueueEntry
 
-/** Keeps every appended row, in order, so a test can read the log back. */
 internal class RecordingHistory : PlayHistoryWriter {
     val events = mutableListOf<PlayEvent>()
 

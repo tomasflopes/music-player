@@ -31,13 +31,11 @@ import java.nio.charset.StandardCharsets
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** The import cannot run as asked; the message is shown to the owner as it is. */
 open class ProfileImportException(
     message: String,
     cause: Throwable? = null,
 ) : Exception(message, cause)
 
-/** The export was made by a profiler version this build can't read (ADR 0056, 0065, 0149). Nothing is written. */
 class ProfilerVersionMismatchException(
     val found: Int,
     val readable: Set<Int>,
@@ -46,17 +44,11 @@ class ProfilerVersionMismatchException(
             "${readable.sorted().joinToString(" and ")}. Update the app, or run the Mac analyser of that version.",
     )
 
-/** What one import did. [matched] counts in-library songs only; [retiredMatched] is kept but not counted (ADR 0057). */
 data class ProfileImportResult(
     val matched: Int,
     val retiredMatched: Int,
 )
 
-/**
- * Imports a Mac export (ADR 0056, 0057, 0065) through SAF. Reads the file one line at a time, so the 45 MB export
- * never sits in memory as one string. Matching is by NFC relative path and exact size. Importing twice writes the
- * same rows again, so nothing changes.
- */
 @Singleton
 class ProfileImporter
     @Inject
@@ -69,12 +61,10 @@ class ProfileImporter
         private val rollout: RoomProfileRollout,
         private val store: ProfileRolloutStore,
     ) {
-        /** Songs with a profile for the current file and active version, and the others (ADR 0058, 0149). */
         @OptIn(ExperimentalCoroutinesApi::class)
         fun observeSummary(): Flow<AnalysisSummaryRow> =
             rollout.observe().flatMapLatest { db.soundProfileDao().observeSummary(it) }
 
-        /** Imports the export at [uri]. [onProgress] gets the fraction of the file read, from 0 to 1. */
         suspend fun importFrom(
             uri: Uri,
             onProgress: (Float) -> Unit = {},
@@ -84,7 +74,6 @@ class ProfileImporter
             return importFrom(input ?: throw ProfileImportException("The file cannot be opened."), size, onProgress)
         }
 
-        /** Imports the export in [input] (closed afterwards). [totalBytes] only scales [onProgress]. */
         suspend fun importFrom(
             input: InputStream,
             totalBytes: Long,
@@ -107,9 +96,7 @@ class ProfileImporter
                                 importLines(reader, root.relativePath)
                             }
                         }
-                    // The import may have completed a new version: the old rows go then (ADR 0149).
                     rollout.removeSuperseded()
-                    // The songs the file did not cover stay queued for the phone (ADR 0059).
                     analysis.request()
                     result
                 } catch (e: ExportFormatException) {
@@ -138,7 +125,6 @@ class ProfileImporter
             var retired = 0
             var lineNumber = 1
 
-            // A line is only known to be complete once the next one has been read: the last one may be half written.
             var pending: String? = null
             var pendingNumber = 0
             var line = reader.readLine()
@@ -156,7 +142,6 @@ class ProfileImporter
                 }
                 line = reader.readLine()
             }
-            // The last line: a half-written tail is ignored, a complete one is a song.
             var whole = true
             pending?.let { last ->
                 val record = ProfileExportCodec.parseSong(last)
@@ -169,7 +154,6 @@ class ProfileImporter
                 }
             }
             flush(batch)
-            // A file that matches no song says nothing about this library: it may be of another folder (ADR 0149).
             if (whole && matched + retired > 0) store.completeImport(header.profilerVersion)
             return ProfileImportResult(matched, retired)
         }
@@ -234,7 +218,6 @@ class ProfileImporter
         }
     }
 
-/** Counts the bytes read through it and reports the running total. */
 private class CountingInputStream(
     input: InputStream,
     private val onRead: (Long) -> Unit,

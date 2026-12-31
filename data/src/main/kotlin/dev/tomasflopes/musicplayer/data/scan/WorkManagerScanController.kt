@@ -18,10 +18,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
-/**
- * Scans run as the unique work `library-scan`. A request while one runs queues exactly one more
- * ([ScanRequestRule], ADR 0124), so a change made during a scan is seen by the next one.
- */
 class WorkManagerScanController(
     private val workManager: WorkManager,
     private val bus: ScanProgressBus,
@@ -35,10 +31,6 @@ class WorkManagerScanController(
         scope.launch { requests.withLock { enqueue() } }
     }
 
-    /**
-     * Requests a scan by the same rule, then waits until no scan runs or waits ([isScanSettled]).
-     * After [timeoutMs] it returns anyway: the caller's later steps heal on the next run.
-     */
     suspend fun requestAndAwait(timeoutMs: Long = SCAN_WAIT_MS) {
         requests.withLock { enqueue() }
         withTimeoutOrNull(timeoutMs) {
@@ -68,6 +60,5 @@ class WorkManagerScanController(
 
 private const val SCAN_WAIT_MS = 10 * 60 * 1000L
 
-/** No scan runs, waits or is blocked. */
 fun isScanSettled(states: List<WorkInfo.State>): Boolean =
     states.none { it == WorkInfo.State.RUNNING || it == WorkInfo.State.ENQUEUED || it == WorkInfo.State.BLOCKED }

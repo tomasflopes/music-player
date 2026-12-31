@@ -4,7 +4,6 @@ import android.media.AudioManager
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Test
 
-/** The audiofx [BassControl] (ADR 0102) against the shared contract; needs a device with an Equalizer. */
 class AudioFxBassControlTest {
     @Test
     fun contract() {

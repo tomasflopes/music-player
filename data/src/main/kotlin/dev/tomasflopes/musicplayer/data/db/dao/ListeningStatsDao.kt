@@ -5,7 +5,6 @@ import androidx.room.Dao
 import androidx.room.Query
 import dev.tomasflopes.musicplayer.data.db.entity.PlayEventEntity
 
-/** An id with how many log rows it has. */
 data class IdPlays(
     val id: Long,
     val plays: Int,
@@ -31,16 +30,11 @@ data class ListenedBucketRow(
     val listened: Long,
 )
 
-/** `CountedPlay.counts` in SQL: enough listening, or a completed play of a shorter song (ADR 0150). */
 private const val COUNTED_PLAY = """
     (listened_ms >= :minListenedMs OR (song_duration_ms < :minListenedMs AND (ended_by = 'completed'
         OR (song_duration_ms > 0 AND CAST(listened_ms AS REAL) / song_duration_ms > :completedFraction))))
 """
 
-/**
- * Aggregates over the listening log for Wrapped (ADR 0088). Read only: every query is a GROUP BY or a single
- * range scan on `started_at`, and the ranges are half-open (`>= from AND < to`). Ranking is by plays, then by id.
- */
 @Dao
 interface ListeningStatsDao {
     @Query(
@@ -120,7 +114,6 @@ interface ListeningStatsDao {
         maxSongMs: Long,
     ): List<ListenedBucketRow>
 
-    /** `ListenedTime.countedMs` in SQL: a possible row counts what was listened, up to the duration. */
     @Query(
         """
         SELECT COALESCE(SUM(MIN(listened_ms, song_duration_ms)), 0) FROM play_event
@@ -197,7 +190,6 @@ interface ListeningStatsDao {
         bucketMs: Long,
     ): List<BucketRow>
 
-    /** Rows, not an aggregate: only for rules that read neighbouring rows (most skipped). */
     @Query("SELECT * FROM play_event WHERE started_at >= :from AND started_at < :to ORDER BY started_at, id")
     suspend fun rowsInOrder(
         from: Long,

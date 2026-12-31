@@ -21,10 +21,6 @@ import dev.tomasflopes.musicplayer.data.scan.LibraryAssembler.sortKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * One scan: list the files, plan against what is known, read the tags of new and changed files, write in
- * batches. Songs are never deleted and `date_added` is never overwritten (plan C4).
- */
 class LibraryScanner(
     private val lister: SongFileLister,
     private val tagSources: (MediaFile) -> TagSource,
@@ -42,7 +38,6 @@ class LibraryScanner(
 
     suspend fun listFiles(root: MusicRoot): List<MediaFile> = lister.list(root)
 
-    /** The scan from the file list on; split out so tests can take a file away. */
     suspend fun scanFiles(
         root: MusicRoot,
         found: List<MediaFile>,
@@ -85,7 +80,6 @@ class LibraryScanner(
         onProgress(ScanProgress(ScanPhase.DONE, found.size, found.size))
     }
 
-    /** One artist per [artistKey][dev.tomasflopes.musicplayer.core.search.artistKey] (ADR 0165). */
     private suspend fun mergeArtistSpellings() {
         val dao = db.artistDao()
         ArtistSpellings.merges(dao.allWithSongCount()).forEach { (from, to) ->
@@ -97,7 +91,6 @@ class LibraryScanner(
         }
     }
 
-    /** Recomputes song_feature from the current titles and known main artists (ADR 0007, §7.11). */
     private suspend fun writeFeaturedArtists() {
         val artists = ArtistNameIndex(db.artistDao().allWithSongCount())
         val songs = db.songDao().allSongTitles()
@@ -118,7 +111,6 @@ class LibraryScanner(
         }
     }
 
-    /** Resolves artists, albums and folders once per scan and writes songs. Runs inside transactions. */
     private class Writes(
         private val db: MusicDatabase,
         private val root: MusicRoot,

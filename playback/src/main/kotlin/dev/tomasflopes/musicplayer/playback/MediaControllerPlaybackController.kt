@@ -36,14 +36,6 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 
-/**
- * The app's side of playback: a MediaController to the service, the same kind a car or headset uses. Queue
- * contents are read from the [PlayQueue] (service and app share a process) and turned into [PlaybackState].
- *
- * Media3 requires a MediaController to be called on its application thread, so every command hops to the main looper
- * (or runs inline when already on it): any thread may call the commands (ADR 0083). [controller] and [waiting] are
- * only touched on that looper.
- */
 @Suppress("TooManyFunctions")
 internal class MediaControllerPlaybackController(
     context: Context,
@@ -61,19 +53,14 @@ internal class MediaControllerPlaybackController(
     private val mainLooper = Looper.getMainLooper()
     private val main = Handler(mainLooper)
 
-    // Main looper only.
     private var controller: MediaController? = null
     private val waiting = mutableListOf<(MediaController) -> Unit>()
 
-    // What the last publish was built from, so an event that changes nothing in the window reads
-    // no database (ADR 0077).
     private var publishedIds: List<SongId>? = null
     private var publishedSongs: Map<SongId, Song> = emptyMap()
 
-    // The last position handed out, to any collector. Main looper only.
     private var shown = PlaybackPosition()
 
-    // Wakes every position flow: any player event (a seek, a pause, a new song) and the controller connecting.
     private val positionNudges =
         MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
@@ -82,8 +69,6 @@ internal class MediaControllerPlaybackController(
         positionNudges
             .onStart { emit(Unit) }
             .transformLatest {
-                // Reads the player only; no database and no PlaybackState. Stops with the collector, and stops
-                // looping while paused until the next player event nudges it.
                 while (true) {
                     emit(readPosition())
                     if (controller?.isPlaying != true) break
@@ -185,7 +170,6 @@ internal class MediaControllerPlaybackController(
 
     override fun cycleRepeatMode() =
         withController {
-            // The controller's own value: it changes at once, the queue only when the service handles the command.
             it.repeatMode =
                 when (repeatModeOf(it)) {
                     RepeatMode.OFF -> Player.REPEAT_MODE_ALL
@@ -207,7 +191,6 @@ internal class MediaControllerPlaybackController(
         args: android.os.Bundle,
     ) = withController { it.sendCustomCommand(command, args) }
 
-    /** Runs [action] on the main looper: inline when already there, posted otherwise. Queued until connected. */
     private fun withController(action: (MediaController) -> Unit) {
         if (Looper.myLooper() == mainLooper) runOnMain(action) else main.post { runOnMain(action) }
     }
@@ -278,7 +261,6 @@ internal class MediaControllerPlaybackController(
     }
 
     private companion object {
-        /** The player events that change [PlaybackState]; the custom commands announce themselves as mode events. */
         val QUEUE_EVENTS =
             intArrayOf(
                 Player.EVENT_MEDIA_ITEM_TRANSITION,
