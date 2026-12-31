@@ -17,6 +17,4 @@ object ArtSize {
     val mini = 48.dp
     val row = 52.dp
     val card = 96.dp
-    val header = 200.dp
-    val hero = 300.dp
 }

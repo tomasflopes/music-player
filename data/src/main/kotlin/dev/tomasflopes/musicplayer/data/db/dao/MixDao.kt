@@ -46,9 +46,6 @@ interface MixDao {
     fun observeAll(): Flow<List<MixEntity>>
 
     @Query("SELECT * FROM mix WHERE id = :id")
-    fun observe(id: Long): Flow<MixEntity?>
-
-    @Query("SELECT * FROM mix WHERE id = :id")
     suspend fun get(id: Long): MixEntity?
 
     @Query("$VISIBLE_SEEDS ORDER BY mix_seed.mix_id, mix_seed.position")

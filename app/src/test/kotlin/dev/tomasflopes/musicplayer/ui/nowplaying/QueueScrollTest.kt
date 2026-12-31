@@ -7,7 +7,6 @@ import dev.tomasflopes.musicplayer.core.model.SongId
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -15,7 +14,6 @@ class QueueScrollTest {
     @Test
     fun `rows run played, header, then up next`() {
         val layout = QueueLayout(playedCount = 3)
-        assertEquals(0, layout.playedHeaderIndex)
         assertEquals(4, layout.headerIndex)
         assertEquals(5, layout.upNextHeaderIndex)
     }
@@ -23,7 +21,6 @@ class QueueScrollTest {
     @Test
     fun `with nothing played the header is the first row and the initial position`() {
         val layout = QueueLayout(playedCount = 0)
-        assertNull(layout.playedHeaderIndex)
         assertEquals(0, layout.headerIndex)
         assertEquals(1, layout.upNextHeaderIndex)
     }

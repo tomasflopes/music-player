@@ -10,7 +10,6 @@ import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistReader
 import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistStore
 import dev.tomasflopes.musicplayer.core.model.ports.AlbumReader
 import dev.tomasflopes.musicplayer.core.model.ports.ArtistReader
-import dev.tomasflopes.musicplayer.core.model.ports.FolderReader
 import dev.tomasflopes.musicplayer.core.model.ports.LibraryChanges
 import dev.tomasflopes.musicplayer.core.model.ports.PlayEventSource
 import dev.tomasflopes.musicplayer.core.model.ports.PlayHistoryReader
@@ -32,7 +31,6 @@ import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 import dev.tomasflopes.musicplayer.data.repo.RoomAlbumReader
 import dev.tomasflopes.musicplayer.data.repo.RoomArtistReader
 import dev.tomasflopes.musicplayer.data.repo.RoomFeatureReader
-import dev.tomasflopes.musicplayer.data.repo.RoomFolderReader
 import dev.tomasflopes.musicplayer.data.repo.RoomLibraryChanges
 import dev.tomasflopes.musicplayer.data.repo.RoomPlayHistory
 import dev.tomasflopes.musicplayer.data.repo.RoomPlaylistAdds
@@ -96,8 +94,6 @@ object RepositoryModule {
     @Provides fun artistReader(db: MusicDatabase): ArtistReader = RoomArtistReader(db)
 
     @Provides fun albumReader(db: MusicDatabase): AlbumReader = RoomAlbumReader(db)
-
-    @Provides fun folderReader(db: MusicDatabase): FolderReader = RoomFolderReader(db)
 
     @Provides @Singleton
     fun playHistory(db: MusicDatabase): RoomPlayHistory = RoomPlayHistory(db)

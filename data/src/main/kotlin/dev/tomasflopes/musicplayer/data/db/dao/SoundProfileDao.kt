@@ -178,17 +178,6 @@ interface SoundProfileDao {
     suspend fun soundStamp(profilerVersion: Int): SoundStamp
 
     @Query(
-        "SELECT substr(sound_profile.features, 1, $HEAD_BYTES) " +
-            "FROM sound_profile JOIN song ON song.id = sound_profile.song_id " +
-            "WHERE song.id = :songId AND song.in_library = 1 AND sound_profile.profiler_version = :profilerVersion " +
-            "AND sound_profile.file_size = song.file_size AND length(sound_profile.features) >= $HEAD_BYTES",
-    )
-    suspend fun soundHead(
-        songId: Long,
-        profilerVersion: Int,
-    ): ByteArray?
-
-    @Query(
         "SELECT sound_profile.features " +
             "FROM sound_profile JOIN song ON song.id = sound_profile.song_id " +
             "WHERE song.id = :songId AND song.in_library = 1 AND sound_profile.profiler_version = :profilerVersion " +

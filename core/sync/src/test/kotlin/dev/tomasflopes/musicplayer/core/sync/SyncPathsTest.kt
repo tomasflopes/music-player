@@ -18,7 +18,5 @@ class SyncPathsTest {
     @Test fun `partial names round trip`() {
         val p = SyncPaths.partialPath("a/b.c.mp3", 12)
         assertEquals("a/b.c.mp3.12.partial", p)
-        assertEquals("a/b.c.mp3" to 12L, SyncPaths.parsePartial(p))
-        assertEquals(null, SyncPaths.parsePartial("a/b.mp3"))
     }
 }

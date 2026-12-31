@@ -114,6 +114,4 @@ object FeaturedArtistParser {
         word: String,
         key: String,
     ) = key.isEmpty() || word.lowercase() in JOINING_WORDS
-
-    fun markerIndex(title: String): Int? = MARKER.find(title)?.range?.start
 }

@@ -5,7 +5,6 @@ import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.AlbumOrder
 import dev.tomasflopes.musicplayer.core.model.Artist
 import dev.tomasflopes.musicplayer.core.model.ArtistId
-import dev.tomasflopes.musicplayer.core.model.Folder
 import dev.tomasflopes.musicplayer.core.model.NaturalOrder
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongArtists
@@ -17,7 +16,6 @@ import dev.tomasflopes.musicplayer.core.model.log.SearchEvent
 import dev.tomasflopes.musicplayer.core.model.log.SearchItemType
 import dev.tomasflopes.musicplayer.core.model.ports.AlbumReader
 import dev.tomasflopes.musicplayer.core.model.ports.ArtistReader
-import dev.tomasflopes.musicplayer.core.model.ports.FolderReader
 import dev.tomasflopes.musicplayer.core.model.ports.LastPlayedMixSource
 import dev.tomasflopes.musicplayer.core.model.ports.LibraryChanges
 import dev.tomasflopes.musicplayer.core.model.ports.PlayEventSource
@@ -100,13 +98,6 @@ class RoomAlbumReader(
 
     override fun observeArtistAlbums(id: ArtistId): Flow<List<Album>> =
         db.albumDao().observeByArtist(id.value).map { rows -> rows.map { it.toAlbum() } }
-}
-
-class RoomFolderReader(
-    private val db: MusicDatabase,
-) : FolderReader {
-    override fun observeChildren(parentPath: String?): Flow<List<Folder>> =
-        db.folderDao().observeChildren(parentPath).map { rows -> rows.map { it.toFolder() } }
 }
 
 class RoomPlayHistory(

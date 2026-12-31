@@ -119,22 +119,7 @@ interface FolderDao {
 
     @Query("SELECT * FROM folder WHERE path = :path")
     suspend fun byPath(path: String): FolderEntity?
-
-    @Query(
-        "SELECT folder.path, folder.name, folder.parent_path, " +
-            "(SELECT COUNT(*) FROM song WHERE song.in_library = 1 AND " +
-            "(song.folder_path = folder.path OR song.folder_path LIKE folder.path || '/%')) AS song_count " +
-            "FROM folder WHERE folder.parent_path IS :parentPath ORDER BY folder.name",
-    )
-    fun observeChildren(parentPath: String?): Flow<List<FolderRow>>
 }
-
-data class FolderRow(
-    val path: String,
-    val name: String,
-    @ColumnInfo(name = "parent_path") val parentPath: String?,
-    @ColumnInfo(name = "song_count") val songCount: Int,
-)
 
 @Dao
 interface SongFeatureDao {

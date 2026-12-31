@@ -9,8 +9,6 @@ import dev.tomasflopes.musicplayer.core.model.SongId
 internal class QueueLayout(
     private val playedCount: Int,
 ) {
-    val playedHeaderIndex: Int? get() = if (playedCount > 0) 0 else null
-
     val headerIndex: Int get() = if (playedCount > 0) 1 + playedCount else 0
 
     val upNextHeaderIndex: Int get() = headerIndex + 1

@@ -13,7 +13,4 @@ interface PlaylistAddEventDao {
 
     @Query("SELECT * FROM playlist_add_event WHERE at >= :since ORDER BY at, id")
     fun observeSince(since: Long): Flow<List<PlaylistAddEventEntity>>
-
-    @Query("SELECT COUNT(*) FROM playlist_add_event")
-    suspend fun count(): Int
 }

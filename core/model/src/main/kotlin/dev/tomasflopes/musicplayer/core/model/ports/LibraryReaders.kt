@@ -4,7 +4,6 @@ import dev.tomasflopes.musicplayer.core.model.Album
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.Artist
 import dev.tomasflopes.musicplayer.core.model.ArtistId
-import dev.tomasflopes.musicplayer.core.model.Folder
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.SongRef
@@ -40,8 +39,4 @@ interface AlbumReader {
     fun observeAlbum(id: AlbumId): Flow<Album?>
 
     fun observeArtistAlbums(id: ArtistId): Flow<List<Album>>
-}
-
-interface FolderReader {
-    fun observeChildren(parentPath: String?): Flow<List<Folder>>
 }

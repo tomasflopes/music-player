@@ -83,11 +83,4 @@ object SyncPaths {
             val name = partialName(path.substringAfterLast('/'), version)
             if (dir.isEmpty()) name else "$dir/$name"
         }
-
-    fun parsePartial(partial: String): Pair<String, Long>? {
-        val stem = partial.takeIf { it.endsWith(PARTIAL) }?.removeSuffix(PARTIAL)
-        val dot = stem?.lastIndexOf('.') ?: -1
-        val version = if (stem == null || dot < 0) null else stem.substring(dot + 1).toLongOrNull()
-        return version?.let { stem!!.substring(0, dot) to it }
-    }
 }

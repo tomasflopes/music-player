@@ -33,12 +33,6 @@ class FeaturedArtistParserTest {
     }
 
     @Test
-    fun marker_position() {
-        assertEquals(5, FeaturedArtistParser.markerIndex("Song feat X"))
-        assertEquals(null, FeaturedArtistParser.markerIndex("Song feat"))
-    }
-
-    @Test
     fun words_in_brackets_after_the_marker_are_raw() {
         assertEquals(
             listOf("Filipe Ret", "(Prod.", "Portugal", "no", "Beat)"),
