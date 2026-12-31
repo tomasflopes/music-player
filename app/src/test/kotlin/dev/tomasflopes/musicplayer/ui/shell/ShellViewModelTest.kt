@@ -5,25 +5,23 @@ import dev.tomasflopes.musicplayer.core.model.ports.MusicRootResolver
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.FakeScanController
 import dev.tomasflopes.musicplayer.fakes.FakeSettingsRepository
+import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
 import dev.tomasflopes.musicplayer.fakes.testSong
 import dev.tomasflopes.musicplayer.playback.PlaybackPosition
 import dev.tomasflopes.musicplayer.playback.PlaybackState
 import dev.tomasflopes.musicplayer.ui.components.PlayingSong
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@ExtendWith(MainDispatcherExtension::class)
 class ShellViewModelTest {
     private val settings = FakeSettingsRepository()
     private val scanner = FakeScanController()
@@ -37,12 +35,6 @@ class ShellViewModelTest {
         }
 
     private fun viewModel() = ShellViewModel(settings, resolver, scanner, playback)
-
-    @BeforeEach
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @AfterEach
-    fun tearDown() = Dispatchers.resetMain()
 
     @Test
     fun `a picked folder is saved and scanned once`() {

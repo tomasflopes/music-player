@@ -20,9 +20,9 @@ import dev.tomasflopes.musicplayer.core.taste.helper.LocalDay
 import dev.tomasflopes.musicplayer.fakes.FakeDynamicListProvider
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
+import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
 import dev.tomasflopes.musicplayer.fakes.testSong
 import dev.tomasflopes.musicplayer.playback.PlaybackState
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -31,14 +31,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -48,6 +45,10 @@ private const val NOW = 1_800_000_000_000L
 @OptIn(ExperimentalCoroutinesApi::class)
 class LookingForViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
+
+    @JvmField
+    @RegisterExtension
+    val main = MainDispatcherExtension { dispatcher }
     private val playback = FakePlaybackController()
     private val log = MutableStateFlow(emptyList<PlayEvent>())
     private val askedSince = mutableListOf<Long>()
@@ -81,12 +82,6 @@ class LookingForViewModelTest {
                         sinceEpochMs
                 }
         }
-
-    @BeforeEach
-    fun setUp() = Dispatchers.setMain(dispatcher)
-
-    @AfterEach
-    fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel(): LookingForViewModel {
         playback.playbackState.value = playing(1)

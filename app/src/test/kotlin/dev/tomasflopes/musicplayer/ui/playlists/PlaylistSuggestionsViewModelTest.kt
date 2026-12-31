@@ -25,28 +25,26 @@ import dev.tomasflopes.musicplayer.core.taste.suggest.SuggestionRanker
 import dev.tomasflopes.musicplayer.core.taste.suggest.TasteScoreFilter
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
+import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
 import dev.tomasflopes.musicplayer.fakes.testSong
 import dev.tomasflopes.musicplayer.playback.PlayRequest
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.coroutines.EmptyCoroutineContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@ExtendWith(MainDispatcherExtension::class)
 class PlaylistSuggestionsViewModelTest {
     private val songs =
         (1L..6L).map { testSong(it, artistId = it, albumId = 1) } + testSong(7, artistId = 7, albumId = 7)
@@ -54,12 +52,6 @@ class PlaylistSuggestionsViewModelTest {
     private val dismissals = InMemoryDismissals()
     private val clock = Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC)
     private val playback = FakePlaybackController()
-
-    @BeforeEach
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @AfterEach
-    fun tearDown() = Dispatchers.resetMain()
 
     private val board =
         object : ScoreBoard {

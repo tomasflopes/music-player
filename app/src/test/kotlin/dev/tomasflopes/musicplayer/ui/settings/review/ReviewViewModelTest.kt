@@ -15,25 +15,24 @@ import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.FakeSettingsRepository
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
 import dev.tomasflopes.musicplayer.fakes.FakeSyncController
+import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
 import dev.tomasflopes.musicplayer.fakes.testSong
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@ExtendWith(MainDispatcherExtension::class)
 class ReviewViewModelTest {
     private val writer = InMemoryLibraryWriter()
     private val reviews = InMemoryReviewStore()
@@ -63,7 +62,6 @@ class ReviewViewModelTest {
 
     @BeforeEach
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         runBlocking {
             listOf("a.mp3", "b.mp3", "c.mp3").forEach {
                 writer.writePartial(it, 1, false) { out -> out.write(1) }
@@ -72,9 +70,6 @@ class ReviewViewModelTest {
             reviews.replacePending(listOf("a.mp3", "b.mp3", "c.mp3"), 1)
         }
     }
-
-    @AfterEach
-    fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.viewModel(): ReviewViewModel {
         val review =

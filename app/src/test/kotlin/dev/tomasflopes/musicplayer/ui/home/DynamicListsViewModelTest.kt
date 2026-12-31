@@ -23,6 +23,7 @@ import dev.tomasflopes.musicplayer.core.taste.score.ScoreBoard
 import dev.tomasflopes.musicplayer.core.taste.score.SongScore
 import dev.tomasflopes.musicplayer.fakes.FakeDynamicListProvider
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
+import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
 import dev.tomasflopes.musicplayer.fakes.testSong
 import dev.tomasflopes.musicplayer.ui.home.sections.DynamicListCard
 import dev.tomasflopes.musicplayer.ui.home.sections.DynamicListsViewModel
@@ -30,7 +31,6 @@ import dev.tomasflopes.musicplayer.ui.home.sections.ListTileLook
 import dev.tomasflopes.musicplayer.ui.home.sections.PlainTileLook
 import dev.tomasflopes.musicplayer.ui.home.sections.TopHundredTileLook
 import dev.tomasflopes.musicplayer.ui.home.sections.lookFor
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -42,14 +42,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -62,6 +59,7 @@ private object NoScores : ScoreBoard {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@ExtendWith(MainDispatcherExtension::class)
 class DynamicListsViewModelTest {
     private val recentlyAdded =
         FakeDynamicListProvider(
@@ -71,12 +69,6 @@ class DynamicListsViewModelTest {
             playSource = PlaySource.RECENTLY_ADDED,
             songs = listOf(testSong(1), testSong(2)),
         )
-
-    @BeforeEach
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @AfterEach
-    fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.subscribed(cards: StateFlow<List<DynamicListCard>>): StateFlow<List<DynamicListCard>> {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { cards.collect {} }

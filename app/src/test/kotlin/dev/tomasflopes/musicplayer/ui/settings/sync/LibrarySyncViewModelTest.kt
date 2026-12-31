@@ -14,24 +14,22 @@ import dev.tomasflopes.musicplayer.fakes.FakeSettingsRepository
 import dev.tomasflopes.musicplayer.fakes.FakeSyncController
 import dev.tomasflopes.musicplayer.fakes.FakeSyncSettingsStore
 import dev.tomasflopes.musicplayer.fakes.FakeSyncTokenStore
-import kotlinx.coroutines.Dispatchers
+import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import java.time.Clock
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@ExtendWith(MainDispatcherExtension::class)
 class LibrarySyncViewModelTest {
     private val settings = FakeSyncSettingsStore(SyncSettings(enabled = true))
     private val tokens = FakeSyncTokenStore()
@@ -55,12 +53,6 @@ class LibrarySyncViewModelTest {
             }
             held
         }
-
-    @BeforeEach
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @AfterEach
-    fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.viewModel(): LibrarySyncViewModel {
         val model =

@@ -8,28 +8,26 @@ import dev.tomasflopes.musicplayer.fakes.FakeDynamicListProvider
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.FakeSettingsRepository
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
+import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
 import dev.tomasflopes.musicplayer.fakes.testSong
 import dev.tomasflopes.musicplayer.playback.PlayRequest
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@ExtendWith(MainDispatcherExtension::class)
 class DynamicListViewModelTest {
     private val now = Instant.parse("2026-11-13T12:00:00Z")
     private val clock = Clock.fixed(now, ZoneOffset.UTC)
@@ -41,12 +39,6 @@ class DynamicListViewModelTest {
     private val twentyFiveDays = testSong(3, dateAddedEpochSec = daysAgo(25))
     private val old = testSong(4, dateAddedEpochSec = daysAgo(400))
     private val library = FakeSongReader(songs = listOf(old, twentyFiveDays, fiveDays, eighteenDays))
-
-    @BeforeEach
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @AfterEach
-    fun tearDown() = Dispatchers.resetMain()
 
     private fun daysAgo(days: Long) = now.epochSecond - days * SECONDS_PER_DAY
 

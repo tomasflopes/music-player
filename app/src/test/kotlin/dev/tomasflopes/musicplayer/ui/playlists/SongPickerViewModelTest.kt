@@ -6,23 +6,18 @@ import dev.tomasflopes.musicplayer.core.model.playlists.CreatePlaylist
 import dev.tomasflopes.musicplayer.core.model.playlists.InMemoryPlaylists
 import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistId
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
+import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
 import dev.tomasflopes.musicplayer.fakes.testSong
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@ExtendWith(MainDispatcherExtension::class)
 class SongPickerViewModelTest {
     private val songs =
         listOf(
@@ -33,12 +28,6 @@ class SongPickerViewModelTest {
     private val store = InMemoryPlaylists(songs)
     private val clock = Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC)
     private val add = AddSongsToPlaylist(store, clock)
-
-    @BeforeEach
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @AfterEach
-    fun tearDown() = Dispatchers.resetMain()
 
     private suspend fun opened(vararg inside: Long): Pair<SongPickerViewModel, PlaylistId> {
         val id = (CreatePlaylist(store, clock)("Gym", inside.map(::SongId)) as CreatePlaylist.Result.Created).id

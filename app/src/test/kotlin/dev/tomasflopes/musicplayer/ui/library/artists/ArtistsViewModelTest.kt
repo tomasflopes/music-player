@@ -3,33 +3,22 @@ package dev.tomasflopes.musicplayer.ui.library.artists
 import dev.tomasflopes.musicplayer.core.model.Artist
 import dev.tomasflopes.musicplayer.core.model.Section
 import dev.tomasflopes.musicplayer.fakes.FakeArtistReader
+import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
 import dev.tomasflopes.musicplayer.fakes.testArtist
 import dev.tomasflopes.musicplayer.ui.library.IndexedList
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@ExtendWith(MainDispatcherExtension::class)
 class ArtistsViewModelTest {
     private val ed = testArtist(1, "Ed")
     private val kendrick = testArtist(2, "Kendrick Lamar")
     private val weeknd = testArtist(3, "The Weeknd")
     private val library = listOf(ed, kendrick, weeknd)
-
-    @BeforeEach
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @AfterEach
-    fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel() = ArtistsViewModel(FakeArtistReader(library))
 

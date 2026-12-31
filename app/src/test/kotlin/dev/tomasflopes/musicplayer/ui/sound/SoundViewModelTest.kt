@@ -5,17 +5,15 @@ import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import dev.tomasflopes.musicplayer.core.model.transition.TransitionProfileSource
-import kotlinx.coroutines.Dispatchers
+import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@ExtendWith(MainDispatcherExtension::class)
 class SoundViewModelTest {
     private var space = spaceOf(1L, 2L)
     private val source =
@@ -25,12 +23,6 @@ class SoundViewModelTest {
     private val profiles = TransitionProfileSource { profile() }
     private val viewModel =
         SoundViewModel(SoundRankings(source, UnconfinedTestDispatcher()), profiles)
-
-    @BeforeEach
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @AfterEach
-    fun tearDown() = Dispatchers.resetMain()
 
     private fun spaceOf(vararg ids: Long): SoundSpace {
         val dim = SoundVectorizer.DIM

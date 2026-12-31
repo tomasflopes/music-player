@@ -11,6 +11,7 @@ import dev.tomasflopes.musicplayer.core.taste.lanes.LaneScoreBoard
 import dev.tomasflopes.musicplayer.core.taste.mix.MixEngine
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
+import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
 import dev.tomasflopes.musicplayer.fakes.testSong
 import dev.tomasflopes.musicplayer.lanes.FakeLog
 import dev.tomasflopes.musicplayer.lanes.StartLane
@@ -19,26 +20,21 @@ import dev.tomasflopes.musicplayer.lanes.testLanes
 import dev.tomasflopes.musicplayer.radio.ShortMessages
 import dev.tomasflopes.musicplayer.refill.refillLibrary
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@ExtendWith(MainDispatcherExtension::class)
 class LanesViewModelTest {
     private val songs: List<Song> =
         (1L..60L).map { testSong(it, artistId = it, artistName = "Artist $it", hasCover = true) }
@@ -73,12 +69,6 @@ class LanesViewModelTest {
             .toLocalDate()
             .toEpochDay()
     private val playback = FakePlaybackController()
-
-    @BeforeEach
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @AfterEach
-    fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel(active: Int = 1): LanesViewModel {
         val lanes = testLanes(version = active, songs = songs, space = space)

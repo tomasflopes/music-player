@@ -13,39 +13,31 @@ import dev.tomasflopes.musicplayer.fakes.FakeScanController
 import dev.tomasflopes.musicplayer.fakes.FakeSettingsEntry
 import dev.tomasflopes.musicplayer.fakes.FakeSettingsRepository
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
+import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
 import dev.tomasflopes.musicplayer.ui.home.dynamiclist.DaysError
 import dev.tomasflopes.musicplayer.ui.home.dynamiclist.DynamicListUiState
 import dev.tomasflopes.musicplayer.ui.home.dynamiclist.DynamicListViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import java.time.Clock
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@ExtendWith(MainDispatcherExtension::class)
 class SettingsViewModelTest {
     private val config = LibraryConfig()
     private val settings = FakeSettingsRepository()
     private val artistPhotos = FakeArtistPhotoSettings()
     private val scanner = FakeScanController()
-
-    @BeforeEach
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @AfterEach
-    fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel(vararg entries: FakeSettingsEntry) =
         SettingsViewModel(settings, artistPhotos, config, scanner, entries.toSet())

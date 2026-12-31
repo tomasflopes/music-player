@@ -13,23 +13,18 @@ import dev.tomasflopes.musicplayer.core.model.mixes.MixStore
 import dev.tomasflopes.musicplayer.core.model.mixes.UpdateMix
 import dev.tomasflopes.musicplayer.fakes.FakeArtistReader
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
+import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
 import dev.tomasflopes.musicplayer.fakes.testSong
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import java.time.Clock
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@ExtendWith(MainDispatcherExtension::class)
 class MixEditorViewModelTest {
     private val stored = Mix(MixId(7), "Old", listOf(MixSeed(MixSeedKind.SONG, 3)), 0, 0)
     private val created = mutableListOf<Pair<String, List<MixSeed>>>()
@@ -66,12 +61,6 @@ class MixEditorViewModelTest {
 
             override suspend fun delete(id: MixId) = Unit
         }
-
-    @BeforeEach
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @AfterEach
-    fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel(handle: SavedStateHandle) =
         MixEditorViewModel(
