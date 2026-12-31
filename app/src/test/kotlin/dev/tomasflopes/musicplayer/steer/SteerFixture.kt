@@ -5,7 +5,6 @@ import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.mixes.Mix
 import dev.tomasflopes.musicplayer.core.model.mixes.MixId
-import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import dev.tomasflopes.musicplayer.core.model.undo.SingleUndoSlot
@@ -13,14 +12,15 @@ import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
 import dev.tomasflopes.musicplayer.core.taste.config.RadioConfig
 import dev.tomasflopes.musicplayer.core.taste.config.SteerConfig
 import dev.tomasflopes.musicplayer.core.taste.steer.SteerPolicy
+import dev.tomasflopes.musicplayer.fakes.FakeMixReader
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
+import dev.tomasflopes.musicplayer.fakes.FakeShortMessages
+import dev.tomasflopes.musicplayer.fakes.FakeSoundVectorSource
 import dev.tomasflopes.musicplayer.fakes.testSong
 import dev.tomasflopes.musicplayer.lanes.Lanes
 import dev.tomasflopes.musicplayer.lanes.testLanes
 import dev.tomasflopes.musicplayer.playback.PlaybackState
 import dev.tomasflopes.musicplayer.playback.RefillSignal
-import dev.tomasflopes.musicplayer.radio.ShortMessages
-import dev.tomasflopes.musicplayer.refill.FakeMixReader
 import dev.tomasflopes.musicplayer.refill.RefillBatch
 import dev.tomasflopes.musicplayer.refill.RefillSource
 
@@ -30,7 +30,8 @@ internal class SteerFixture(
 ) {
     val playback = FakePlaybackController()
     val undo = SingleUndoSlot()
-    val shown = mutableListOf<String>()
+    private val messages = FakeShortMessages()
+    val shown get() = messages.shown
     val asked = mutableListOf<RefillSignal>()
 
     var batch: List<Song> = songs(2L..11L)
@@ -77,16 +78,10 @@ internal class SteerFixture(
     val steerQueue =
         SteerQueue(
             playback,
-            object : SoundVectorSource {
-                override suspend fun space() = space
-            },
+            FakeSoundVectorSource(space),
             { setOf(source) },
             undo,
-            object : ShortMessages {
-                override fun show(text: String) {
-                    shown += text
-                }
-            },
+            messages,
             SteerPolicy(),
             SteerConfig(),
             RadioConfig(),

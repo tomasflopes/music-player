@@ -6,18 +6,16 @@ import dev.tomasflopes.musicplayer.core.model.mixes.CreateMix
 import dev.tomasflopes.musicplayer.core.model.mixes.DeleteMix
 import dev.tomasflopes.musicplayer.core.model.mixes.Mix
 import dev.tomasflopes.musicplayer.core.model.mixes.MixId
-import dev.tomasflopes.musicplayer.core.model.mixes.MixReader
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeed
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeedKind
 import dev.tomasflopes.musicplayer.core.model.mixes.MixStore
 import dev.tomasflopes.musicplayer.core.model.mixes.UpdateMix
 import dev.tomasflopes.musicplayer.fakes.FakeArtistReader
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
+import dev.tomasflopes.musicplayer.fakes.FakeStoredMixReader
 import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
 import dev.tomasflopes.musicplayer.fakes.testSong
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -28,14 +26,7 @@ import java.time.Clock
 class MixEditorViewModelTest {
     private val stored = Mix(MixId(7), "Old", listOf(MixSeed(MixSeedKind.SONG, 3)), 0, 0)
     private val created = mutableListOf<Pair<String, List<MixSeed>>>()
-    private val mixes =
-        object : MixReader {
-            override fun observeMixes(): Flow<List<Mix>> = flowOf(listOf(stored))
-
-            override fun observeMix(id: MixId): Flow<Mix?> = flowOf(stored.takeIf { it.id == id })
-
-            override suspend fun mix(id: MixId): Mix? = stored.takeIf { it.id == id }
-        }
+    private val mixes = FakeStoredMixReader(stored)
     private val store =
         object : MixStore {
             override suspend fun create(

@@ -48,13 +48,13 @@ import dev.tomasflopes.musicplayer.core.taste.score.PastScorer
 import dev.tomasflopes.musicplayer.core.taste.score.TasteScorer
 import dev.tomasflopes.musicplayer.core.taste.stats.ListeningClock
 import dev.tomasflopes.musicplayer.core.taste.stats.MostSkipped
+import dev.tomasflopes.musicplayer.fakes.FakeMixReader
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
+import dev.tomasflopes.musicplayer.fakes.FakeShortMessages
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
+import dev.tomasflopes.musicplayer.fakes.FakeSoundVectorSource
 import dev.tomasflopes.musicplayer.lanes.Lanes
 import dev.tomasflopes.musicplayer.lanes.StartLane
-import dev.tomasflopes.musicplayer.radio.ShortMessages
-import dev.tomasflopes.musicplayer.refill.FakeMixReader
-import dev.tomasflopes.musicplayer.refill.FixedVectors
 import dev.tomasflopes.musicplayer.refill.MixRefillSource
 import dev.tomasflopes.musicplayer.refill.RefillLibrary
 import dev.tomasflopes.musicplayer.refill.signal
@@ -140,7 +140,7 @@ class FullSizeLogBenchmarkTest {
                 board,
                 SoundAwareDiscoverPolicy(DiscoverConfig(), fallback = DiscoverPolicy(DiscoverConfig())),
                 DailySeed(DiscoverProvider.ID, clock),
-                FixedVectors(space),
+                FakeSoundVectorSource(space),
             )
         private val rewind =
             RewindProvider(
@@ -165,7 +165,7 @@ class FullSizeLogBenchmarkTest {
         private val mixSource =
             MixRefillSource(
                 FakeMixReader(Mix(MixId(1), "Invented mix", seeds, 1, 1)),
-                FixedVectors(space),
+                FakeSoundVectorSource(space),
                 library,
                 mixScores,
                 MixEngine(mixConfig),
@@ -183,7 +183,7 @@ class FullSizeLogBenchmarkTest {
 
                     override fun observe() = flowOf(laneConfig.profilerVersion)
                 }
-            return Lanes(FixedVectors(cold), version, songs, events, laneConfig, Dispatchers.Default)
+            return Lanes(FakeSoundVectorSource(cold), version, songs, events, laneConfig, Dispatchers.Default)
         }
 
         private val warmLanes = coldLanes()
@@ -191,9 +191,7 @@ class FullSizeLogBenchmarkTest {
         private suspend fun laneBatch(): Int {
             val playback = FakePlaybackController()
             val quiet =
-                object : ShortMessages {
-                    override fun show(text: String) = Unit
-                }
+                FakeShortMessages()
             StartLane(
                 warmLanes,
                 library,

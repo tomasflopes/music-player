@@ -2,16 +2,15 @@ package dev.tomasflopes.musicplayer.lanes
 
 import dev.tomasflopes.musicplayer.core.analysis.ActiveProfilerVersion
 import dev.tomasflopes.musicplayer.core.model.Song
-import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
 import dev.tomasflopes.musicplayer.core.model.ports.PlayEventSource
-import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import dev.tomasflopes.musicplayer.core.taste.config.Lane
 import dev.tomasflopes.musicplayer.core.taste.config.LaneConfig
+import dev.tomasflopes.musicplayer.fakes.FakePlayEventSource
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
+import dev.tomasflopes.musicplayer.fakes.FakeSoundVectorSource
 import dev.tomasflopes.musicplayer.fakes.testSong
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import java.time.ZoneOffset
 
@@ -36,23 +35,14 @@ internal fun laneSpace(): SoundSpace {
     return SoundSpace(ids, 7, values, FloatArray(ids.size) { if (ids[it] <= 120) 0.2f else 0.8f })
 }
 
-internal class FakeLog(
-    var rows: List<PlayEvent> = emptyList(),
-) : PlayEventSource {
-    override fun observeSince(sinceEpochMs: Long): Flow<List<PlayEvent>> = flowOf(rows)
-}
-
 internal fun testLanes(
-    log: PlayEventSource = FakeLog(),
+    log: PlayEventSource = FakePlayEventSource(),
     version: Int = 1,
     songs: List<Song> = laneSongs,
     space: SoundSpace = laneSpace(),
 ): Lanes =
     Lanes(
-        vectors =
-            object : SoundVectorSource {
-                override suspend fun space() = space
-            },
+        vectors = FakeSoundVectorSource(space),
         version =
             object : ActiveProfilerVersion {
                 override suspend fun current() = version

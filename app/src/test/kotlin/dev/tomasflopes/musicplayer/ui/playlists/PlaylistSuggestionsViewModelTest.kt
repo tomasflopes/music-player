@@ -12,9 +12,6 @@ import dev.tomasflopes.musicplayer.core.model.ports.SongArtistSource
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.ref
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
-import dev.tomasflopes.musicplayer.core.taste.score.ArtistScore
-import dev.tomasflopes.musicplayer.core.taste.score.ScoreBoard
-import dev.tomasflopes.musicplayer.core.taste.score.SongScore
 import dev.tomasflopes.musicplayer.core.taste.suggest.AlbumLinkFilter
 import dev.tomasflopes.musicplayer.core.taste.suggest.ArtistLinkFilter
 import dev.tomasflopes.musicplayer.core.taste.suggest.DismissedNeighbourFilter
@@ -23,14 +20,17 @@ import dev.tomasflopes.musicplayer.core.taste.suggest.SoundSuggestionRanker
 import dev.tomasflopes.musicplayer.core.taste.suggest.SuggestionPlace
 import dev.tomasflopes.musicplayer.core.taste.suggest.SuggestionRanker
 import dev.tomasflopes.musicplayer.core.taste.suggest.TasteScoreFilter
+import dev.tomasflopes.musicplayer.fakes.EmptyScoreBoard
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
 import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
 import dev.tomasflopes.musicplayer.fakes.testSong
 import dev.tomasflopes.musicplayer.playback.PlayRequest
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -38,10 +38,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneOffset
-import kotlin.coroutines.EmptyCoroutineContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @ExtendWith(MainDispatcherExtension::class)
@@ -52,13 +48,6 @@ class PlaylistSuggestionsViewModelTest {
     private val dismissals = InMemoryDismissals()
     private val clock = Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC)
     private val playback = FakePlaybackController()
-
-    private val board =
-        object : ScoreBoard {
-            override fun observeRanked(): Flow<List<SongScore>> = flowOf(emptyList())
-
-            override fun observeArtistRanked(): Flow<List<ArtistScore>> = flowOf(emptyList())
-        }
 
     private val artists =
         SongArtistSource { ids ->
@@ -72,7 +61,7 @@ class PlaylistSuggestionsViewModelTest {
                 dismissals = dismissals,
                 library = FakeSongReader(songs = songs),
                 artists = artists,
-                board = board,
+                board = EmptyScoreBoard,
                 ranker =
                     SuggestionRanker(
                         setOf(ArtistLinkFilter(), AlbumLinkFilter(), TasteScoreFilter(), DismissedNeighbourFilter()),

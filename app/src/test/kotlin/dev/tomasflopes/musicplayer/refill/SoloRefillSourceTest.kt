@@ -7,6 +7,7 @@ import dev.tomasflopes.musicplayer.core.taste.config.RadioConfig
 import dev.tomasflopes.musicplayer.core.taste.config.SoloExtensionConfig
 import dev.tomasflopes.musicplayer.core.taste.lists.RadioPolicy
 import dev.tomasflopes.musicplayer.fakes.FakeSettingsRepository
+import dev.tomasflopes.musicplayer.fakes.FakeSoundVectorSource
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -22,7 +23,7 @@ class SoloRefillSourceTest {
     private fun source(profiled: List<Long> = refillSongs.map { it.id.value }) =
         SoloRefillSource(
             settings,
-            FixedVectors(spaceOf(profiled)),
+            FakeSoundVectorSource(spaceOf(profiled)),
             refillLibrary(),
             RadioPolicy(solo.radioConfig(radio)),
             solo,
@@ -95,7 +96,7 @@ class SoloRefillSourceTest {
             val source =
                 SoloRefillSource(
                     settings,
-                    FixedVectors(space),
+                    FakeSoundVectorSource(space),
                     refillLibrary(),
                     RadioPolicy(solo.radioConfig(radio)),
                     solo,

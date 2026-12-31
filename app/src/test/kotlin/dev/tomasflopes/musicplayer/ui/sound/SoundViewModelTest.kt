@@ -2,9 +2,9 @@ package dev.tomasflopes.musicplayer.ui.sound
 
 import dev.tomasflopes.musicplayer.core.analysis.SoundVectorizer
 import dev.tomasflopes.musicplayer.core.model.SongId
-import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import dev.tomasflopes.musicplayer.core.model.transition.TransitionProfileSource
+import dev.tomasflopes.musicplayer.fakes.FakeSoundVectorSource
 import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -15,11 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 @OptIn(ExperimentalCoroutinesApi::class)
 @ExtendWith(MainDispatcherExtension::class)
 class SoundViewModelTest {
-    private var space = spaceOf(1L, 2L)
-    private val source =
-        object : SoundVectorSource {
-            override suspend fun space() = this@SoundViewModelTest.space
-        }
+    private val source = FakeSoundVectorSource(spaceOf(1L, 2L))
     private val profiles = TransitionProfileSource { profile() }
     private val viewModel =
         SoundViewModel(SoundRankings(source, UnconfinedTestDispatcher()), profiles)
@@ -52,7 +48,7 @@ class SoundViewModelTest {
     @Test
     fun `a new version of the space is ranked again`() {
         viewModel.show(SongId(2))
-        space = spaceOf(1L, 2L, 3L)
+        source.space = spaceOf(1L, 2L, 3L)
 
         viewModel.show(SongId(2))
 

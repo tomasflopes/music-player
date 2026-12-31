@@ -12,7 +12,9 @@ import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
 import dev.tomasflopes.musicplayer.core.taste.mix.MixEngine
 import dev.tomasflopes.musicplayer.core.taste.mix.MixLearning
 import dev.tomasflopes.musicplayer.core.taste.shuffle.BatchOrdering
+import dev.tomasflopes.musicplayer.fakes.FakeMixReader
 import dev.tomasflopes.musicplayer.fakes.FakeMixScoreBoard
+import dev.tomasflopes.musicplayer.fakes.FakeSoundVectorSource
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -32,7 +34,7 @@ class MixRefillSourceTest {
     private fun source(mixes: FakeMixReader) =
         MixRefillSource(
             mixes,
-            FixedVectors(spaceOf()),
+            FakeSoundVectorSource(spaceOf()),
             refillLibrary(),
             board,
             MixEngine(config, ordering = BatchOrdering.Identity),
@@ -85,7 +87,7 @@ class MixRefillSourceTest {
     @Test
     fun `a mix whose seeds have no profile gives nothing`() =
         runTest {
-            val vectors = FixedVectors(spaceOf(listOf(5, 6, 7)))
+            val vectors = FakeSoundVectorSource(spaceOf(listOf(5, 6, 7)))
             val source =
                 MixRefillSource(
                     FakeMixReader(mix(1)),
@@ -132,7 +134,7 @@ class MixRefillSourceTest {
     private fun steeredSource() =
         MixRefillSource(
             FakeMixReader(mix(1)),
-            FixedVectors(levelled),
+            FakeSoundVectorSource(levelled),
             refillLibrary(),
             board,
             MixEngine(config, ordering = BatchOrdering.Identity),

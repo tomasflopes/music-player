@@ -6,7 +6,6 @@ import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.log.StartedBy
 import dev.tomasflopes.musicplayer.core.model.ports.HeardSongSource
-import dev.tomasflopes.musicplayer.core.model.ports.PlayEventSource
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.taste.config.DiscoverConfig
 import dev.tomasflopes.musicplayer.core.taste.config.ShuffleRefillConfig
@@ -15,11 +14,10 @@ import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverRefill
 import dev.tomasflopes.musicplayer.core.taste.lists.HeardRule
 import dev.tomasflopes.musicplayer.core.taste.lists.HeardSongs
 import dev.tomasflopes.musicplayer.core.taste.lists.TasteShufflePolicy
-import dev.tomasflopes.musicplayer.core.taste.score.ArtistScore
-import dev.tomasflopes.musicplayer.core.taste.score.ScoreBoard
-import dev.tomasflopes.musicplayer.core.taste.score.SongScore
+import dev.tomasflopes.musicplayer.fakes.EmptyScoreBoard
+import dev.tomasflopes.musicplayer.fakes.FakePlayEventSource
 import dev.tomasflopes.musicplayer.fakes.FakeSettingsRepository
-import kotlinx.coroutines.flow.Flow
+import dev.tomasflopes.musicplayer.fakes.FakeSoundVectorSource
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -30,15 +28,15 @@ import org.junit.jupiter.api.Test
 class ShuffleAndDiscoverRefillSourceTest {
     private val settings = FakeSettingsRepository()
 
-    private object NoScores : ScoreBoard {
-        override fun observeRanked(): Flow<List<SongScore>> = flowOf(emptyList())
-
-        override fun observeArtistRanked(): Flow<List<ArtistScore>> = flowOf(emptyList())
-    }
-
     private val shuffleConfig = ShuffleRefillConfig()
     private val shuffle =
-        ShuffleRefillSource(settings, refillLibrary(), NoScores, TasteShufflePolicy(shuffleConfig), shuffleConfig)
+        ShuffleRefillSource(
+            settings,
+            refillLibrary(),
+            EmptyScoreBoard,
+            TasteShufflePolicy(shuffleConfig),
+            shuffleConfig,
+        )
 
     private fun discover(heard: Set<Long> = emptySet()) =
         discover(HeardSongSource { flowOf(heard.mapTo(HashSet(), ::SongId)) })
@@ -49,8 +47,8 @@ class ShuffleAndDiscoverRefillSourceTest {
             settings,
             refillLibrary(),
             heard,
-            NoScores,
-            FixedVectors(spaceOf()),
+            EmptyScoreBoard,
+            FakeSoundVectorSource(spaceOf()),
             DiscoverRefill(DiscoverPolicy(config), config),
             config,
         )
@@ -99,10 +97,7 @@ class ShuffleAndDiscoverRefillSourceTest {
         PlayEvent(SongId(60), at, 2_000, 200_000, EndedBy.SKIPPED, PlaySource.ALBUM, StartedBy.NAV, false)
 
     private suspend fun batchAfter(vararg rows: PlayEvent): List<Long> {
-        val log =
-            object : PlayEventSource {
-                override fun observeSince(sinceEpochMs: Long) = flowOf(rows.toList())
-            }
+        val log = FakePlayEventSource(rows.toList())
         val queued = refs(*(1L..59L).toList().toLongArray())
         val source = discover(HeardSongs(log, HeardRule()))
         return source.batch(signal(RefillSeed.Discover, queued)).songs.map { it.id.value }

@@ -9,15 +9,15 @@ import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
 import dev.tomasflopes.musicplayer.core.taste.lanes.LaneRotation
 import dev.tomasflopes.musicplayer.core.taste.lanes.LaneScoreBoard
 import dev.tomasflopes.musicplayer.core.taste.mix.MixEngine
+import dev.tomasflopes.musicplayer.fakes.FakePlayEventSource
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
+import dev.tomasflopes.musicplayer.fakes.FakeShortMessages
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
 import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
 import dev.tomasflopes.musicplayer.fakes.testSong
-import dev.tomasflopes.musicplayer.lanes.FakeLog
 import dev.tomasflopes.musicplayer.lanes.StartLane
 import dev.tomasflopes.musicplayer.lanes.laneConfig
 import dev.tomasflopes.musicplayer.lanes.testLanes
-import dev.tomasflopes.musicplayer.radio.ShortMessages
 import dev.tomasflopes.musicplayer.refill.refillLibrary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -82,13 +82,11 @@ class LanesViewModelTest {
             StartLane(
                 lanes,
                 refillLibrary(songs),
-                LaneScoreBoard(FakeLog(), TasteConfig(), MixConfig()),
+                LaneScoreBoard(FakePlayEventSource(), TasteConfig(), MixConfig()),
                 MixEngine(),
                 MixConfig(),
                 playback,
-                object : ShortMessages {
-                    override fun show(text: String) = Unit
-                },
+                FakeShortMessages(),
             )
         return LanesViewModel(lanes, start, FakeSongReader(songs = songs), version, laneConfig, clock)
     }

@@ -13,8 +13,9 @@ import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
 import dev.tomasflopes.musicplayer.core.taste.lanes.LaneScoreBoard
 import dev.tomasflopes.musicplayer.core.taste.mix.MixEngine
 import dev.tomasflopes.musicplayer.core.taste.shuffle.BatchOrdering
+import dev.tomasflopes.musicplayer.fakes.FakePlayEventSource
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
-import dev.tomasflopes.musicplayer.radio.ShortMessages
+import dev.tomasflopes.musicplayer.fakes.FakeShortMessages
 import dev.tomasflopes.musicplayer.refill.LaneRefillSource
 import dev.tomasflopes.musicplayer.refill.refillLibrary
 import dev.tomasflopes.musicplayer.refill.refs
@@ -30,11 +31,11 @@ class LanePlayTest {
     private val now = Instant.parse("2026-11-20T12:00:00Z").toEpochMilli()
     private val day = LaneDay(1, now / 86_400_000)
     private val config = MixConfig(seed = 7)
-    private val log = FakeLog()
+    private val log = FakePlayEventSource()
     private val scores = LaneScoreBoard(log, TasteConfig(), config)
     private val engine = MixEngine(config, ordering = BatchOrdering.Identity)
     private val playback = FakePlaybackController()
-    private val shown = mutableListOf<String>()
+    private val messages = FakeShortMessages()
 
     private fun start(lanes: Lanes = testLanes(log)) =
         StartLane(
@@ -44,11 +45,7 @@ class LanePlayTest {
             engine,
             config,
             playback,
-            object : ShortMessages {
-                override fun show(text: String) {
-                    shown += text
-                }
-            },
+            messages,
         )
 
     private fun source(lanes: Lanes = testLanes(log)) =
@@ -124,7 +121,7 @@ class LanePlayTest {
             start(other)(day)
 
             assertTrue(playback.requests.isEmpty())
-            assertEquals(listOf(StartLane.NO_SONGS), shown)
+            assertEquals(listOf(StartLane.NO_SONGS), messages.shown)
         }
 
     @Test

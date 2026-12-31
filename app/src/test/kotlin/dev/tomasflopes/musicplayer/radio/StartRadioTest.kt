@@ -2,16 +2,15 @@ package dev.tomasflopes.musicplayer.radio
 
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
-import dev.tomasflopes.musicplayer.core.model.ports.PlayedSinceSource
-import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import dev.tomasflopes.musicplayer.core.taste.config.RadioConfig
 import dev.tomasflopes.musicplayer.core.taste.lists.RadioPolicy
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
+import dev.tomasflopes.musicplayer.fakes.FakePlayedSinceSource
+import dev.tomasflopes.musicplayer.fakes.FakeShortMessages
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
+import dev.tomasflopes.musicplayer.fakes.FakeSoundVectorSource
 import dev.tomasflopes.musicplayer.fakes.testSong
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -21,33 +20,8 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 class StartRadioTest {
-    private class FakeVectors(
-        private val space: SoundSpace,
-    ) : SoundVectorSource {
-        override suspend fun space(): SoundSpace = space
-    }
-
-    private class FakePlayedSince(
-        private val ids: Set<SongId> = emptySet(),
-    ) : PlayedSinceSource {
-        val asked = mutableListOf<Long>()
-
-        override fun observePlayedIdsSince(sinceEpochMs: Long): Flow<Set<SongId>> {
-            asked += sinceEpochMs
-            return flowOf(ids)
-        }
-    }
-
-    private class RecordingMessages : ShortMessages {
-        val shown = mutableListOf<String>()
-
-        override fun show(text: String) {
-            shown += text
-        }
-    }
-
     private val playback = FakePlaybackController()
-    private val messages = RecordingMessages()
+    private val messages = FakeShortMessages()
     private val now = Instant.parse("2026-11-16T12:00:00Z")
     private val clock = Clock.fixed(now, ZoneOffset.UTC)
     private val config = RadioConfig(seed = 7)
@@ -56,11 +30,11 @@ class StartRadioTest {
 
     private fun radio(
         profiled: List<Long> = songs.map { it.id.value },
-        played: FakePlayedSince = FakePlayedSince(),
+        played: FakePlayedSinceSource = FakePlayedSinceSource(),
     ) = StartRadio(
         songs = FakeSongReader(songs = songs),
         vectors =
-            FakeVectors(
+            FakeSoundVectorSource(
                 SoundSpace(profiled.toLongArray(), 1, profiled.map { it.toFloat() }.toFloatArray()),
             ),
         played = played,
@@ -95,7 +69,7 @@ class StartRadioTest {
     @Test
     fun `asks the log about the last two days`() =
         runTest {
-            val played = FakePlayedSince()
+            val played = FakePlayedSinceSource()
 
             radio(played = played)(SongId(5))
 

@@ -8,7 +8,6 @@ import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.log.StartedBy
 import dev.tomasflopes.musicplayer.core.model.ports.HeardSongSource
-import dev.tomasflopes.musicplayer.core.model.ports.PlayEventSource
 import dev.tomasflopes.musicplayer.core.model.ports.PlaylistAddSource
 import dev.tomasflopes.musicplayer.core.model.ports.SearchEventSource
 import dev.tomasflopes.musicplayer.core.taste.lists.DailySeed
@@ -18,10 +17,9 @@ import dev.tomasflopes.musicplayer.core.taste.lists.RewindLogs
 import dev.tomasflopes.musicplayer.core.taste.lists.RewindPolicy
 import dev.tomasflopes.musicplayer.core.taste.lists.RewindProvider
 import dev.tomasflopes.musicplayer.core.taste.lists.TopHundredProvider
-import dev.tomasflopes.musicplayer.core.taste.score.ArtistScore
-import dev.tomasflopes.musicplayer.core.taste.score.ScoreBoard
-import dev.tomasflopes.musicplayer.core.taste.score.SongScore
+import dev.tomasflopes.musicplayer.fakes.EmptyScoreBoard
 import dev.tomasflopes.musicplayer.fakes.FakeDynamicListProvider
+import dev.tomasflopes.musicplayer.fakes.FakePlayEventSource
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
 import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
 import dev.tomasflopes.musicplayer.fakes.testSong
@@ -51,12 +49,6 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.coroutines.EmptyCoroutineContext
-
-private object NoScores : ScoreBoard {
-    override fun observeRanked(): Flow<List<SongScore>> = flowOf(emptyList())
-
-    override fun observeArtistRanked(): Flow<List<ArtistScore>> = flowOf(emptyList())
-}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @ExtendWith(MainDispatcherExtension::class)
@@ -107,7 +99,7 @@ class DynamicListsViewModelTest {
                     HeardSongSource {
                         flowOf(setOf(SongId(1)))
                     },
-                    NoScores,
+                    EmptyScoreBoard,
                     DiscoverPolicy(),
                     DailySeed(DiscoverProvider.ID, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)),
                     computeOn = EmptyCoroutineContext,
@@ -137,10 +129,7 @@ class DynamicListsViewModelTest {
                     StartedBy.PICKED,
                     false,
                 )
-            val log =
-                object : PlayEventSource {
-                    override fun observeSince(sinceEpochMs: Long): Flow<List<PlayEvent>> = flowOf(listOf(lovedThen))
-                }
+            val log = FakePlayEventSource(listOf(lovedThen))
             val library = FakeSongReader(songs = listOf(testSong(1, artistId = 1), testSong(2, artistId = 2)))
             val rewind =
                 RewindProvider(

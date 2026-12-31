@@ -1,26 +1,23 @@
 package dev.tomasflopes.musicplayer.mix
 
-import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.mixes.Mix
 import dev.tomasflopes.musicplayer.core.model.mixes.MixId
-import dev.tomasflopes.musicplayer.core.model.mixes.MixReader
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeed
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeedKind
-import dev.tomasflopes.musicplayer.core.model.ports.PlayedSinceSource
-import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
 import dev.tomasflopes.musicplayer.core.taste.mix.MixEngine
 import dev.tomasflopes.musicplayer.core.taste.mix.MixLearning
 import dev.tomasflopes.musicplayer.core.taste.shuffle.BatchOrdering
+import dev.tomasflopes.musicplayer.fakes.FakeMixReader
 import dev.tomasflopes.musicplayer.fakes.FakeMixScoreBoard
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
+import dev.tomasflopes.musicplayer.fakes.FakePlayedSinceSource
+import dev.tomasflopes.musicplayer.fakes.FakeShortMessages
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
+import dev.tomasflopes.musicplayer.fakes.FakeSoundVectorSource
 import dev.tomasflopes.musicplayer.fakes.testSong
-import dev.tomasflopes.musicplayer.radio.ShortMessages
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -30,42 +27,9 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 class StartMixTest {
-    private class FakeMixes(
-        private val mix: Mix?,
-    ) : MixReader {
-        override fun observeMixes(): Flow<List<Mix>> = flowOf(listOfNotNull(mix))
-
-        override fun observeMix(id: MixId): Flow<Mix?> = flowOf(mix)
-
-        override suspend fun mix(id: MixId): Mix? = mix?.takeIf { it.id == id }
-    }
-
-    private class FakeVectors(
-        private val space: SoundSpace,
-    ) : SoundVectorSource {
-        override suspend fun space(): SoundSpace = space
-    }
-
-    private class FakePlayedSince : PlayedSinceSource {
-        val asked = mutableListOf<Long>()
-
-        override fun observePlayedIdsSince(sinceEpochMs: Long): Flow<Set<SongId>> {
-            asked += sinceEpochMs
-            return flowOf(emptySet())
-        }
-    }
-
-    private class RecordingMessages : ShortMessages {
-        val shown = mutableListOf<String>()
-
-        override fun show(text: String) {
-            shown += text
-        }
-    }
-
     private val playback = FakePlaybackController()
-    private val messages = RecordingMessages()
-    private val played = FakePlayedSince()
+    private val messages = FakeShortMessages()
+    private val played = FakePlayedSinceSource()
     private val board = FakeMixScoreBoard()
     private val now = Instant.parse("2026-11-16T12:00:00Z")
     private val config = MixConfig(seed = 7)
@@ -80,9 +44,12 @@ class StartMixTest {
         exists: Boolean = true,
         learning: MixLearning = MixLearning.EMPTY,
     ) = StartMix(
-        mixes = FakeMixes(if (exists) Mix(id, "Run", seeds, 1, 1) else null),
+        mixes = FakeMixReader(if (exists) Mix(id, "Run", seeds, 1, 1) else null),
         songs = FakeSongReader(songs = songs),
-        vectors = FakeVectors(SoundSpace(profiled.toLongArray(), 1, profiled.map { it.toFloat() }.toFloatArray())),
+        vectors =
+            FakeSoundVectorSource(
+                SoundSpace(profiled.toLongArray(), 1, profiled.map { it.toFloat() }.toFloatArray()),
+            ),
         played = played,
         scores = board.also { it.learning = learning },
         playback = playback,
