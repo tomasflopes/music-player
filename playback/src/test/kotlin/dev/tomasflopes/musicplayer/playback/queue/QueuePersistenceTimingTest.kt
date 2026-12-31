@@ -12,11 +12,11 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.random.Random
 
-/** The queue can hold the whole library: 16 000 songs. Prints the medians; asserts only a loose bound. */
+/** 16 000 songs, the whole library. Prints the best of five and fails only when many times slower. */
 class QueuePersistenceTimingTest {
     @TempDir lateinit var dir: File
 
-    private fun median(block: () -> Unit): Long {
+    private fun best(block: () -> Unit): Long {
         repeat(WARMUPS) { block() }
         val times =
             (1..RUNS).map {
@@ -24,7 +24,7 @@ class QueuePersistenceTimingTest {
                 block()
                 (System.nanoTime() - start) / NANOS_PER_MS
             }
-        return times.sorted()[RUNS / 2]
+        return times.min()
     }
 
     @Test
@@ -41,15 +41,15 @@ class QueuePersistenceTimingTest {
         val inLibrary = library.map { it.songId }.toSet()
         val expected = queue.snapshot()
 
-        val saveMs = median { store.save(SavedQueue(queue.snapshot(), POSITION)) }
+        val saveMs = best { store.save(SavedQueue(queue.snapshot(), POSITION)) }
         val restored = PlayQueue(PlainShuffle(), Random(1))
         val restoreMs =
-            median {
+            best {
                 val resolved = QueueRestorer.resolve(store.load()!!, inLibrary)!!
                 restored.restore(resolved.snapshot)
             }
 
-        println("QUEUE-PERSISTENCE $SONGS songs: save median ${saveMs}ms, restore median ${restoreMs}ms")
+        println("QUEUE-PERSISTENCE $SONGS songs: save ${saveMs}ms, restore ${restoreMs}ms")
         println("QUEUE-PERSISTENCE file size ${size()} bytes")
         assertEquals(expected, restored.snapshot())
         assertTrue(saveMs < LOOSE_BOUND_MS, "save took $saveMs ms")
@@ -65,9 +65,9 @@ class QueuePersistenceTimingTest {
         const val SEED = 20_261_114
         const val POSITION = 93_000L
         const val WARMUPS = 3
-        const val RUNS = 9
+        const val RUNS = 5
         const val NANOS_PER_MS = 1_000_000L
-        const val LOOSE_BOUND_MS = 2_000L
+        const val LOOSE_BOUND_MS = 200L
         const val MAX_BYTES_PER_SONG = 48
     }
 }

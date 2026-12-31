@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.random.Random
+import kotlin.system.measureTimeMillis
 
 class PlayQueueTest {
     @Test
@@ -122,12 +123,15 @@ class PlayQueueTest {
         val queue = PlayQueue(PlainShuffle(), Random(1))
         queue.replace(songs, 0, PlaySource.SHUFFLE_ALL, shuffled = true)
 
-        val start = System.nanoTime()
-        queue.replace(songs, 0, PlaySource.SHUFFLE_ALL, shuffled = true)
-        queue.window(20, 20)
-        val ms = (System.nanoTime() - start) / 1_000_000
+        val best =
+            (1..5).minOf {
+                measureTimeMillis {
+                    queue.replace(songs, 0, PlaySource.SHUFFLE_ALL, shuffled = true)
+                    queue.window(20, 20)
+                }
+            }
 
-        assertTrue(ms < 200, "took $ms ms")
+        assertTrue(best < 100, "best of five took $best ms")
         assertEquals(16_000, queue.size)
     }
 

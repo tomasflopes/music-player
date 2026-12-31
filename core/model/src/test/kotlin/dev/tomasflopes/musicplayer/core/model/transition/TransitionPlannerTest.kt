@@ -71,6 +71,15 @@ class TransitionPlannerTest {
         val incomingBarMs = 60_000.0 / 121.0 * 4
         val bars = (plan.incomingStartMs - 800.0) / incomingBarMs
         assertEquals(bars.toLong().toDouble(), bars, 1e-3)
+        val apart =
+            BeatPhase.errorMs(
+                plan.outgoingGrid!!,
+                plan.switchPointMs.toDouble(),
+                plan.incomingGrid!!,
+                plan.incomingStartMs.toDouble(),
+                plan.incomingSpeed.toDouble(),
+            )
+        assertEquals(0.0, apart, 2.0)
     }
 
     @Test

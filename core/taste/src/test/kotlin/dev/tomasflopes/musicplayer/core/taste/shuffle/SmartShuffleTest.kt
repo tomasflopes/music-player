@@ -151,16 +151,16 @@ class SmartShuffleTest : ShuffleStrategyContract() {
         repeat(5) { strategy().order(items, Random(it)) }
 
         val times =
-            (0 until 15).map {
+            (0 until 5).map {
                 val start = System.nanoTime()
                 val order = strategy().order(items, Random(100 + it))
                 val ms = (System.nanoTime() - start) / 1_000_000.0
                 assertTrue(closest(order) >= minDistance)
                 ms
             }
-        val median = times.sorted()[times.size / 2]
-        println("smart shuffle 16000 songs, 1500 artists: median $median ms")
+        val best = times.min()
+        println("smart shuffle 16000 songs, 1500 artists: best $best ms")
 
-        assertTrue(median < 250, "median $median ms")
+        assertTrue(best < 100, "best of five took $best ms")
     }
 }

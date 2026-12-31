@@ -52,6 +52,8 @@ internal class Screen {
     ): T {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() <= deadline) {
+            // Without this the cache can keep a button's old label for good, e.g. "Play" while it plays.
+            automation.clearCache()
             probe()?.let { return it }
             Thread.sleep(POLL_MS)
         }

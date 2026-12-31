@@ -30,8 +30,11 @@ import dev.tomasflopes.musicplayer.data.db.macWait
 import dev.tomasflopes.musicplayer.data.db.rollout
 import dev.tomasflopes.musicplayer.data.db.rolloutStore
 import dev.tomasflopes.musicplayer.data.db.songEntity
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -182,6 +185,16 @@ class AnalysisBatchWorkerTest {
     private suspend fun uniqueWork(): List<WorkInfo> =
         workManager.getWorkInfosForUniqueWorkFlow(WorkManagerAnalysisScheduler.UNIQUE_NAME).first()
 
+    private suspend fun theEnqueuedJob(): WorkInfo =
+        withContext(Dispatchers.Default) {
+            withTimeout(SETTLE_MS) {
+                workManager
+                    .getWorkInfosForUniqueWorkFlow(WorkManagerAnalysisScheduler.UNIQUE_NAME)
+                    .first { it.singleOrNull()?.state == WorkInfo.State.ENQUEUED }
+                    .single()
+            }
+        }
+
     /** Version 2 is invented: only 1 exists (ADR 0149). */
     @Test
     fun aBatchThatCompletesANewVersionDeletesTheOldRows() =
@@ -247,7 +260,7 @@ class AnalysisBatchWorkerTest {
 
             assertEquals(1, db.soundProfileDao().failedAttempts(bad, 1))
             assertEquals(1, db.soundProfileDao().countWaiting(1, 1, 3))
-            assertEquals(WorkInfo.State.ENQUEUED, uniqueWork().single().state)
+            theEnqueuedJob()
         }
 
     @Test
@@ -258,7 +271,7 @@ class AnalysisBatchWorkerTest {
             worker(msPerSong = 1_000L, budgetMs = 1_500L).startWork().get()
 
             assertEquals(1, db.soundProfileDao().countWaiting(1, 1, 3))
-            assertEquals(WorkInfo.State.ENQUEUED, uniqueWork().single().state)
+            theEnqueuedJob()
         }
 
     @Test
@@ -308,12 +321,13 @@ class AnalysisBatchWorkerTest {
 
             scheduler.request()
 
-            val info = uniqueWork().single { it.state == WorkInfo.State.ENQUEUED }
+            val info = theEnqueuedJob()
             assertFalse(info.constraints.requiresCharging())
         }
 
     private companion object {
         const val RATE = 8_000
+        const val SETTLE_MS = 10_000L
         const val NINE_MINUTES_MS = 9 * 60 * 1_000L
     }
 }

@@ -36,7 +36,6 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -113,6 +112,16 @@ class PlaybackServiceTest {
         }
     }
 
+    private fun untilThePositionSettles() =
+        runBlocking {
+            withTimeout(WAIT_MS) {
+                do {
+                    val last = positionMs()
+                    delay(SETTLE_MS)
+                } while (positionMs() != last)
+            }
+        }
+
     private fun current() = playback.state.value.current
 
     /** Everything the position flow emits to one collector in [forMs], collected on the main thread. */
@@ -171,20 +180,18 @@ class PlaybackServiceTest {
         until("playing") { playback.state.value.isPlaying }
         val before = playback.state.value
         val positionBefore = positionMs()
-        val nextBefore = before.upcoming.first().id
+        val orderBefore = before.upcoming.map { it.id }
 
         playback.setShuffle(true)
 
-        until("shuffled") { playback.state.value.shuffle }
+        until("shuffled into a new order") {
+            playback.state.value.shuffle &&
+                playback.state.value.upcoming
+                    .map { it.id } != orderBefore
+        }
         assertEquals(before.current?.id, current()?.id)
         assertTrue(playback.state.value.isPlaying)
         assertTrue(positionMs() >= positionBefore)
-        assertNotEquals(
-            nextBefore,
-            playback.state.value.upcoming
-                .first()
-                .id,
-        )
     }
 
     @Test
@@ -244,6 +251,7 @@ class PlaybackServiceTest {
         until("playing") { playback.state.value.isPlaying }
         playback.togglePlayPause()
         until("paused") { !playback.state.value.isPlaying }
+        untilThePositionSettles()
 
         assertEquals(1, collectPositions(TICK_WINDOW_MS).size)
     }
