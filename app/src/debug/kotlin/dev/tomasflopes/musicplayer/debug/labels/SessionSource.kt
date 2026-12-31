@@ -37,7 +37,6 @@ fun interface FileSizes {
     suspend fun all(): Map<Long, Long>
 }
 
-@Suppress("LongParameterList")
 class LibrarySessionSource
     @Inject
     constructor(

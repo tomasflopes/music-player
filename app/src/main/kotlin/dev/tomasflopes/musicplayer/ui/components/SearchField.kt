@@ -19,7 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -30,7 +29,6 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private val FieldHeight = 52.dp
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun SearchField(
     query: String,

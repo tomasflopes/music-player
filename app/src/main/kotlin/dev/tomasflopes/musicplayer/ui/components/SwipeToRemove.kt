@@ -1,6 +1,5 @@
 package dev.tomasflopes.musicplayer.ui.components
 
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
@@ -16,7 +15,6 @@ import kotlinx.coroutines.delay
 
 private const val RESET_AFTER_REMOVE_MS = 400L
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SwipeToRemove(
     onRemove: () -> Unit,

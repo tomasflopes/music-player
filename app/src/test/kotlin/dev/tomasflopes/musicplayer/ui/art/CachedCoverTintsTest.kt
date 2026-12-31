@@ -1,7 +1,6 @@
 package dev.tomasflopes.musicplayer.ui.art
 
 import dev.tomasflopes.musicplayer.fakes.testSong
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
@@ -10,7 +9,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class CachedCoverTintsTest {
     private val red = IntArray(16) { 0xFFCC2222.toInt() }
 

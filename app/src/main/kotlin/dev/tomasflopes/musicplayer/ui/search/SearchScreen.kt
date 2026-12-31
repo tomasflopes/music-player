@@ -31,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -115,7 +114,6 @@ fun SearchScreen(
     SearchContent(query, state, searching, actions, focusRequest, transition)
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun SearchContent(
     query: String,

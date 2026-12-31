@@ -2,7 +2,6 @@ package dev.tomasflopes.musicplayer.ui.helper
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,7 +37,6 @@ fun LookingForHost(
     if (choices.isNotEmpty()) LookingForCard(choices, viewModel::choose, viewModel::close, modifier)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LookingForCard(
     choices: List<HelperChoice>,

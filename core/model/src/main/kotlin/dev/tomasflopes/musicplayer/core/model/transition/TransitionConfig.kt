@@ -1,6 +1,5 @@
 package dev.tomasflopes.musicplayer.core.model.transition
 
-@Suppress("LongParameterList")
 data class TransitionConfig(
     val minConfidence: Float = 0.5f,
     val calibratedMinConfidence: Float = 0.15f,

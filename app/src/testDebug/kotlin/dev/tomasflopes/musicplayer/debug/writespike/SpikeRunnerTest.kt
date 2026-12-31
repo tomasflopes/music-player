@@ -1,7 +1,6 @@
 package dev.tomasflopes.musicplayer.debug.writespike
 
 import android.content.IntentSender
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -90,7 +89,6 @@ private fun anyIntentSender(): IntentSender {
 
 private const val HISTORY = "names/01 Plain.mp3"
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class SpikeRunnerTest {
     private val time = TestTimeSource()
     private val disk = FakeDisk((1..5).associate { "bulk/00$it.mp3" to byteArrayOf(it.toByte()) }.toMutableMap())

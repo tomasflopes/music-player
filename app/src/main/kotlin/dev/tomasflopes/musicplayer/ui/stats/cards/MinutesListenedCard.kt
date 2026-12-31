@@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -59,7 +58,6 @@ class MinutesListenedCard
 
         override fun hasContent(data: WrappedData) = data.stats.minutesListened > 0
 
-        @OptIn(ExperimentalLayoutApi::class)
         @Composable
         override fun Content(
             data: WrappedData,

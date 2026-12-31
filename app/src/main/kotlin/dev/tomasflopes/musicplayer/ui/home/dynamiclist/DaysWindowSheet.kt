@@ -2,7 +2,6 @@ package dev.tomasflopes.musicplayer.ui.home.dynamiclist
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -27,7 +26,6 @@ internal fun daysLabel(days: Int): String = if (days == 1) "Last day" else "Last
 
 internal fun canApplyDays(custom: String): Boolean = custom.isNotBlank()
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DaysWindowSheet(
     window: DaysWindow,

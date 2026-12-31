@@ -1,6 +1,5 @@
 package dev.tomasflopes.musicplayer.ui.components
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
@@ -24,7 +23,6 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private const val SELECTED_ALPHA = 0.18f
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SongRow(
     song: Song,

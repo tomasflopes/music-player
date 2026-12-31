@@ -191,7 +191,6 @@ class SyncTestRunner
                         onHeld(
                             "kill test: holding ${file.path} at $served of ${file.size} bytes; kill pid ${android.os.Process.myPid()}",
                         )
-                        @Suppress("LoopWithTooManyJumpStatements")
                         while (true) Thread.sleep(HOLD_MS)
                     }
                 }

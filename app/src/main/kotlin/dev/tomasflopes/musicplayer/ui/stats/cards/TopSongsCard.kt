@@ -1,6 +1,5 @@
 package dev.tomasflopes.musicplayer.ui.stats.cards
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -77,7 +76,6 @@ class TopSongsCard
         }
     }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SongLine(
     rank: Int,
