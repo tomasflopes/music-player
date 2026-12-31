@@ -14,6 +14,7 @@ internal class VirtualPlayer(
     var durationMs: Long = 60_000L,
     var stepMs: Long = 0,
     var stepPhaseMs: Long = 0,
+    var startDelayMs: Long = 0,
 ) {
     var playWhenReady = false
         private set
@@ -23,6 +24,8 @@ internal class VirtualPlayer(
         private set
     var ready = true
     var hasItem = false
+        private set
+    var firstSoundAt = -1L
         private set
     val calls = mutableListOf<String>()
     private var basePosition = 0L
@@ -64,11 +67,17 @@ internal class VirtualPlayer(
 
     private fun rebase() {
         basePosition = position
-        baseTime = now()
+        baseTime = maxOf(baseTime, now())
     }
 
     private fun changePlayWhenReady(value: Boolean) {
         rebase()
+        if (value && !playWhenReady) {
+            baseTime = now() + startDelayMs
+            firstSoundAt = baseTime
+        } else if (!value) {
+            baseTime = now()
+        }
         playWhenReady = value
     }
 

@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.sqrt
@@ -43,6 +44,7 @@ class TwoPlayerTransitionEngineTest {
         private val plan: PlannedTransition,
         private val clock: () -> Long,
     ) : CrossfadeHost {
+        var transitions = 1
         var retiring: ExoPlayer? = null
         var startedAt = -1L
         var outgoingPositionAtStart = -1L
@@ -50,11 +52,12 @@ class TwoPlayerTransitionEngineTest {
         var incomingVolumeAtStart = -1f
         var started = 0
         var finished = 0
-        private var planned = false
+        private var planned = 0
 
         override val activePlayer: ExoPlayer get() = active
 
-        override suspend fun planNext(): PlannedTransition? = if (planned) null else plan.also { planned = true }
+        override suspend fun planNext(): PlannedTransition? =
+            if (planned == transitions) null else plan.also { planned++ }
 
         override suspend fun fadeStarted(incoming: ExoPlayer) {
             startedAt = clock()
@@ -417,7 +420,7 @@ class TwoPlayerTransitionEngineTest {
     @Test
     fun `with phase lock on an incoming song that is ahead is slowed by the largest nudge`() =
         runTest {
-            val config = TransitionConfig(phaseLockEnabled = true)
+            val config = TransitionConfig(phaseLockEnabled = true, startLagMs = 0)
             val s =
                 setup(
                     overlapPlan(overlapMs = LONG_OVERLAP_MS, incomingStartMs = OFFSET_START_MS, grids = GRID),
@@ -435,7 +438,7 @@ class TwoPlayerTransitionEngineTest {
             val s =
                 setup(
                     overlapPlan(overlapMs = LONG_OVERLAP_MS, grids = GRID),
-                    config = TransitionConfig(phaseLockEnabled = true),
+                    config = TransitionConfig(phaseLockEnabled = true, startLagMs = 0),
                 )
 
             advance(SWITCH_MS + LONG_OVERLAP_MS / 2)
@@ -447,7 +450,7 @@ class TwoPlayerTransitionEngineTest {
     @Test
     fun `a phase error that stays above the limit for two bars turns the rest into an equal-power fade`() =
         runTest {
-            val config = TransitionConfig(phaseLockEnabled = true)
+            val config = TransitionConfig(phaseLockEnabled = true, startLagMs = 0)
             val s =
                 setup(
                     overlapPlan(overlapMs = LONG_OVERLAP_MS, incomingStartMs = OFFSET_START_MS, grids = GRID),
@@ -587,6 +590,113 @@ class TwoPlayerTransitionEngineTest {
             }
         }
     }
+
+    private val beatPlan = overlapPlan(grids = GRID)
+
+    @Test
+    fun `the second beat match makes up for the start delay measured in the first`() {
+        listOf(0L, 40L, 150L).forEach { delayMs ->
+            runTest {
+                val s = setup(beatPlan)
+                s.host.transitions = 2
+                s.outgoing.startDelayMs = delayMs
+                s.spare.startDelayMs = delayMs
+
+                advance(SWITCH_MS + OVERLAP_MS + 1_000)
+                val secondSwitchAt = s.spare.firstSoundAt + SWITCH_MS - INCOMING_START_MS
+                advance(secondSwitchAt - currentTime + 1_000)
+
+                assertEquals(2, s.host.started)
+                assertEquals(
+                    secondSwitchAt.toDouble(),
+                    s.outgoing.firstSoundAt.toDouble(),
+                    BEAT_TOLERANCE_MS,
+                    "start delay $delayMs",
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `a beat match asks for the incoming song the start lag early`() =
+        runTest {
+            val s = setup(beatPlan)
+
+            advance(SWITCH_MS + 100)
+
+            assertEquals((SWITCH_MS - TransitionConfig().startLagMs).toDouble(), s.host.startedAt.toDouble(), 1.0)
+        }
+
+    @Test
+    fun `the measured start lag is kept for the next transition`() =
+        runTest {
+            val s = setup(beatPlan)
+            s.spare.startDelayMs = 150
+
+            advance(SWITCH_MS + 3_800)
+            assertNull(s.engine.measuredStartLagMs, "not before four seconds")
+            advance(400)
+
+            assertEquals(150L, s.engine.measuredStartLagMs)
+        }
+
+    @Test
+    fun `the start lag is kept within its limit`() =
+        runTest {
+            val s = setup(beatPlan)
+            s.spare.startDelayMs = 400
+
+            advance(SWITCH_MS + 5_000)
+
+            assertEquals(TransitionConfig().maxStartLagMs, s.engine.measuredStartLagMs)
+        }
+
+    @Test
+    fun `a pause, a seek or a speed change in the first four seconds teaches nothing`() {
+        listOf<(Setup) -> Unit>(
+            {
+                it.spare.player.pause()
+                it.engine.onPlayingChanged(false)
+                it.spare.player.play()
+                it.engine.onPlayingChanged(true)
+            },
+            { it.spare.load(20_000) },
+            { it.spare.load(500) },
+            { it.spare.player.speedUp() },
+        ).forEach { disturb ->
+            runTest {
+                val s = setup(beatPlan)
+                advance(SWITCH_MS + 2_000)
+
+                disturb(s)
+                advance(OVERLAP_MS)
+
+                assertNull(s.engine.measuredStartLagMs)
+            }
+        }
+    }
+
+    @Test
+    fun `an overlap shorter than four seconds teaches nothing`() =
+        runTest {
+            val s = setup(overlapPlan(overlapMs = 3_000, grids = GRID))
+
+            advance(SWITCH_MS + 8_000)
+
+            assertNull(s.engine.measuredStartLagMs)
+        }
+
+    @Test
+    fun `a talking outro starts at its switch point and teaches nothing`() =
+        runTest {
+            val s = setup(talkPlan())
+            s.spare.startDelayMs = 150
+
+            advance(SWITCH_MS + 6_000)
+
+            assertEquals(SWITCH_MS.toDouble(), s.host.startedAt.toDouble(), 1.0)
+            assertNull(s.engine.measuredStartLagMs)
+        }
 
     private fun talkPlan() =
         overlapPlan(

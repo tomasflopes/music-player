@@ -34,6 +34,10 @@ data class TransitionConfig(
     val talkMaxMatchDb: Float = DEFAULT_TALK_MAX_MATCH_DB,
     val labLeadMs: Long = 15_000,
     val preloadLeadMs: Long = 8_000,
+    val startLagMs: Long = 40,
+    val maxStartLagMs: Long = 250,
+    val startLagSettleMs: Long = 1_000,
+    val startLagLearnMs: Long = 4_000,
 ) {
     private companion object {
         const val DEFAULT_OVERLAP_BARS = 6

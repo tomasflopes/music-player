@@ -48,6 +48,8 @@ class TwoPlayerCrossfadeEngine(
         val easeBack: List<SpeedStep> = emptyList(),
         var stretched: Boolean = false,
         var bassCurve: BassCurve? = null,
+        val onBeat: Boolean = false,
+        var meter: StartLagMeter? = null,
     )
 
     private var host: CrossfadeHost? = null
@@ -56,6 +58,9 @@ class TwoPlayerCrossfadeEngine(
     private var job: Job? = null
     private var easeJob: Job? = null
     private var easing: ExoPlayer? = null
+
+    var measuredStartLagMs: Long? = null
+        private set
 
     override fun attach(host: CrossfadeHost) {
         this.host = host
@@ -77,6 +82,7 @@ class TwoPlayerCrossfadeEngine(
             resetSpeed(running.retiring)
             resetSpeed(running.incoming)
             abandonMatch(running)
+            running.meter = null
             running.stretched = false
             resetBass(running)
         }
@@ -147,12 +153,14 @@ class TwoPlayerCrossfadeEngine(
         var started: Boolean? = null
         var wait = TICK_MS
         val clock = PositionClock(now)
+        val lagMs = startLagMs(overlap)
         while (started == null) {
             delay(wait)
             val active = host.activePlayer
             val speed = active.playbackParameters.speed
             val untilSwitch = overlap.switchPointMs - clock.look(active.currentPosition, speed, active.isPlaying)
             val late = untilSwitch < -LATE_START_MS
+            val untilStart = untilSwitch - (lagMs * speed).toLong()
             if (!preloaded && untilSwitch <= overlap.overlapMs + config.preloadLeadMs) {
                 if (late) {
                     started = false
@@ -161,15 +169,24 @@ class TwoPlayerCrossfadeEngine(
                     preloaded = true
                 }
             }
-            val atSwitch = preloaded && untilSwitch <= 0 && active.isPlaying
-            if (started == null && atSwitch) {
+            val atStart = preloaded && untilStart <= 0 && active.isPlaying
+            if (started == null && atStart) {
                 started = !late && player.playbackState == Player.STATE_READY
                 if (started) runFade(host, overlapFade(active, player, overlap))
             }
-            wait = if (preloaded && untilSwitch in 1..TICK_MS) ceil(untilSwitch / speed).toLong() else TICK_MS
+            wait = nextWaitMs(preloaded, untilStart, speed)
         }
         return started == true
     }
+
+    private fun startLagMs(overlap: TransitionPlan.Overlap): Long =
+        if (overlap.onBeat) measuredStartLagMs ?: config.startLagMs else 0L
+
+    private fun nextWaitMs(
+        preloaded: Boolean,
+        untilStartMs: Long,
+        speed: Float,
+    ): Long = if (preloaded && untilStartMs in 1..TICK_MS) ceil(untilStartMs / speed).toLong() else TICK_MS
 
     private fun overlapFade(
         active: ExoPlayer,
@@ -186,7 +203,10 @@ class TwoPlayerCrossfadeEngine(
         easeBack = overlap.easeBack,
         stretched = overlap.incomingSpeed != 1f,
         bassCurve = overlap.bass,
+        onBeat = overlap.onBeat,
     )
+
+    private val TransitionPlan.Overlap.onBeat: Boolean get() = outgoingGrid != null && incomingGrid != null
 
     private fun phaseLockFor(overlap: TransitionPlan.Overlap): PhaseLock? {
         val outgoingGrid = overlap.outgoingGrid
@@ -209,6 +229,7 @@ class TwoPlayerCrossfadeEngine(
         incoming.volume = 0f
         running.bassCurve?.let { applyBass(running, it, 0f) }
         if (running.stretched) incoming.playbackParameters = PlaybackParameters(running.speed)
+        if (running.onBeat) running.meter = StartLagMeter(now, config, running.startOffsetMs, running.speed)
         incoming.playWhenReady = true
         host.fadeStarted(incoming)
         running.handedOver = true
@@ -228,6 +249,7 @@ class TwoPlayerCrossfadeEngine(
             running.incoming.volume = running.curve.incoming(progress)
             running.retiring.volume = running.curve.outgoing(progress)
             running.bassCurve?.let { applyBass(running, it, progress) }
+            running.meter?.look(running.incoming)?.let { measuredStartLagMs = it }
             val outgoingState = running.retiring.playbackState
             val outgoingOver = outgoingState == Player.STATE_ENDED || outgoingState == Player.STATE_IDLE
             if (progress >= 1f || outgoingOver) return
