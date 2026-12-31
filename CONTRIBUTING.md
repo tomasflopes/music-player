@@ -19,7 +19,7 @@ Solo project, written so a future feature is "add code in one place".
 
 ## Before you push
 
-`./gradlew check` must pass (the pre-push hook runs it). One branch per feature; small commits.
+`./gradlew check` must pass (the pre-push hook runs it, after `scripts/check-private.sh`, ADR 0175). One branch per feature; small commits.
 
 ## How to add a feature
 
