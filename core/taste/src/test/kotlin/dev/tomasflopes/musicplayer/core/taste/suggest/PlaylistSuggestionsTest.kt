@@ -40,6 +40,8 @@ class PlaylistSuggestionsTest {
         artists = artists,
         board = FakeScoreBoard(ranked),
         ranker = ranker,
+        vectors = FixedSound(),
+        soundRanker = SoundSuggestionRanker(),
         config = config,
         computeOn = EmptyCoroutineContext,
     )
@@ -59,7 +61,7 @@ class PlaylistSuggestionsTest {
     @Test
     fun `playlist songs and dismissed songs are never suggested`() =
         runTest {
-            val library = (1L..6L).map { suggestSong(it, artist = 10) }
+            val library = (1L..6L).map { suggestSong(it, album = 1) }
             val playlists = InMemoryPlaylists(library)
             val id = playlistWith(playlists, 1, 2)
             dismissals.dismiss(id, SongId(3), 1)
@@ -70,7 +72,7 @@ class PlaylistSuggestionsTest {
     @Test
     fun `an empty playlist suggests nothing`() =
         runTest {
-            val library = (1L..4L).map { suggestSong(it, artist = 10) }
+            val library = (1L..4L).map { suggestSong(it, album = 1) }
             val playlists = InMemoryPlaylists(library)
 
             assertEquals(emptyList<Long>(), suggestions(library, playlists).page(playlistWith(playlists)))
@@ -88,7 +90,7 @@ class PlaylistSuggestionsTest {
     @Test
     fun `a library that is all in the playlist suggests nothing`() =
         runTest {
-            val library = (1L..3L).map { suggestSong(it, artist = 10) }
+            val library = (1L..3L).map { suggestSong(it, album = 1) }
             val playlists = InMemoryPlaylists(library)
 
             assertEquals(emptyList<Long>(), suggestions(library, playlists).page(playlistWith(playlists, 1, 2, 3)))
@@ -97,7 +99,7 @@ class PlaylistSuggestionsTest {
     @Test
     fun `about ten are shown, never more`() =
         runTest {
-            val library = (1L..16L).map { suggestSong(it, artist = 10) }
+            val library = (1L..16L).map { suggestSong(it, album = 1) }
             val playlists = InMemoryPlaylists(library)
 
             assertEquals(10, suggestions(library, playlists).page(playlistWith(playlists, 1)).size)
@@ -106,7 +108,7 @@ class PlaylistSuggestionsTest {
     @Test
     fun `a song the user loves comes first among equally related songs`() =
         runTest {
-            val library = (1L..4L).map { suggestSong(it, artist = 10) }
+            val library = (1L..4L).map { suggestSong(it, album = 1) }
             val playlists = InMemoryPlaylists(library)
             val ranked = listOf(SongScore(SongId(4), 6.0, lastPlayedAtEpochMs = 0))
 
@@ -144,14 +146,14 @@ class PlaylistSuggestionsTest {
 
             dismissals.dismiss(id, SongId(5), 1)
 
-            assertEquals(listOf(3L, 4L, 5L), before)
+            assertEquals(listOf(3L, 4L), before)
             assertEquals(listOf(4L, 3L), suggestions(library, playlists).page(id))
         }
 
     @Test
     fun `the picker waits for two songs, the page for one`() =
         runTest {
-            val library = (1L..5L).map { suggestSong(it, artist = 10) }
+            val library = (1L..5L).map { suggestSong(it, album = 1) }
             val playlists = InMemoryPlaylists(library)
             val id = playlistWith(playlists, 1)
             val subject = suggestions(library, playlists)
@@ -167,7 +169,7 @@ class PlaylistSuggestionsTest {
     @Test
     fun `adding a song or dismissing one refreshes the list that is being watched`() =
         runTest {
-            val library = (1L..5L).map { suggestSong(it, artist = 10) }
+            val library = (1L..5L).map { suggestSong(it, album = 1) }
             val playlists = InMemoryPlaylists(library)
             val id = playlistWith(playlists, 1)
             val seen = mutableListOf<List<Long>>()
@@ -187,7 +189,7 @@ class PlaylistSuggestionsTest {
     @Test
     fun `each song's artists are looked up once while the list is watched`() =
         runTest {
-            val library = (1L..5L).map { suggestSong(it, artist = 10) }
+            val library = (1L..5L).map { suggestSong(it, album = 1) }
             val playlists = InMemoryPlaylists(library)
             val id = playlistWith(playlists, 1)
             val artists = FakeSongArtists(library)

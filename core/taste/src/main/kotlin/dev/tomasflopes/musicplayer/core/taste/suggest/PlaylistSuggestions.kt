@@ -9,8 +9,11 @@ import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistId
 import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistReader
 import dev.tomasflopes.musicplayer.core.model.ports.SongArtistSource
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
+import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
+import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import dev.tomasflopes.musicplayer.core.taste.config.SuggestionConfig
 import dev.tomasflopes.musicplayer.core.taste.score.ScoreBoard
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -31,6 +34,8 @@ class PlaylistSuggestions(
     private val artists: SongArtistSource,
     private val board: ScoreBoard,
     private val ranker: SuggestionRanker,
+    private val vectors: SoundVectorSource,
+    private val soundRanker: SoundSuggestionRanker,
     private val config: SuggestionConfig = SuggestionConfig(),
     private val computeOn: CoroutineContext = Dispatchers.Default,
 ) {
@@ -53,7 +58,8 @@ class PlaylistSuggestions(
             val scores = readScores()
             val known = HashMap<SongId, SongArtists>()
             val minimum = minimum(place)
-            emitAll(inputs(id).map { suggest(it, scores, known, minimum) })
+            val sound = readSpace()?.let(soundRanker::over)
+            emitAll(inputs(id).map { suggest(it, scores, known, sound, minimum) })
         }.distinctUntilChanged().flowOn(computeOn)
 
     private fun inputs(id: PlaylistId): Flow<Inputs> =
@@ -73,10 +79,22 @@ class PlaylistSuggestions(
             artists = board.observeArtistRanked().first().associate { it.artistId to it.score },
         )
 
+    private suspend fun readSpace(): SoundSpace? =
+        try {
+            vectors.space()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (
+            @Suppress("TooGenericExceptionCaught") ignored: Exception,
+        ) {
+            null
+        }
+
     private suspend fun suggest(
         inputs: Inputs,
         scores: Scores,
         known: MutableMap<SongId, SongArtists>,
+        sound: SoundSuggestionRanker.Run?,
         minimum: Int,
     ): List<Song> {
         if (inputs.members.size < minimum) return emptyList()
@@ -90,6 +108,38 @@ class PlaylistSuggestions(
                 songScores = scores.songs,
                 artistScores = scores.artists,
             )
-        return ranker.rank(inputs.library.filter { it.id !in taken }, context, config.size)
+        val refused = refusedArtists(context)
+        val candidates = inputs.library.filter { it.id !in taken && it.artistId !in refused }
+        return places(
+            bySound = sound?.rank(inputs.members, candidates, scores.artists).orEmpty(),
+            byLink = ranker.rank(candidates, context, candidates.size),
+        )
+    }
+
+    private fun refusedArtists(context: SuggestionContext): Set<ArtistId> =
+        context.dismissedMainArtists
+            .filter { (artist, dismissed) ->
+                dismissed >= config.dismissed.refusedAfter && dismissed > (context.memberMainArtists[artist] ?: 0)
+            }.keys
+
+    private fun places(
+        bySound: List<Song>,
+        byLink: List<Song>,
+    ): List<Song> {
+        val used = HashSet<ArtistId>()
+
+        fun take(
+            from: List<Song>,
+            count: Int,
+        ) = from
+            .asSequence()
+            .filter { used.add(it.artistId) }
+            .take(count)
+            .toList()
+
+        val sound = take(bySound, minOf(config.sound.places, config.size))
+        val linked = take(byLink, config.size - sound.size)
+        val more = take(bySound, config.size - sound.size - linked.size)
+        return sound + more + linked
     }
 }

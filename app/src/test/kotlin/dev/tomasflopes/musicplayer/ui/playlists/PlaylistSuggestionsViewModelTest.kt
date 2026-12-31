@@ -8,6 +8,8 @@ import dev.tomasflopes.musicplayer.core.model.playlists.InMemoryDismissals
 import dev.tomasflopes.musicplayer.core.model.playlists.InMemoryPlaylists
 import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistId
 import dev.tomasflopes.musicplayer.core.model.ports.SongArtistSource
+import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
+import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import dev.tomasflopes.musicplayer.core.taste.score.ArtistScore
 import dev.tomasflopes.musicplayer.core.taste.score.ScoreBoard
 import dev.tomasflopes.musicplayer.core.taste.score.SongScore
@@ -15,6 +17,7 @@ import dev.tomasflopes.musicplayer.core.taste.suggest.AlbumLinkFilter
 import dev.tomasflopes.musicplayer.core.taste.suggest.ArtistLinkFilter
 import dev.tomasflopes.musicplayer.core.taste.suggest.DismissedNeighbourFilter
 import dev.tomasflopes.musicplayer.core.taste.suggest.PlaylistSuggestions
+import dev.tomasflopes.musicplayer.core.taste.suggest.SoundSuggestionRanker
 import dev.tomasflopes.musicplayer.core.taste.suggest.SuggestionPlace
 import dev.tomasflopes.musicplayer.core.taste.suggest.SuggestionRanker
 import dev.tomasflopes.musicplayer.core.taste.suggest.TasteScoreFilter
@@ -42,7 +45,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlaylistSuggestionsViewModelTest {
     private val songs =
-        (1L..6L).map { testSong(it, artistId = 10, albumId = it) } + testSong(7, artistId = 20, albumId = 7)
+        (1L..6L).map { testSong(it, artistId = it, albumId = 1) } + testSong(7, artistId = 7, albumId = 7)
     private val playlists = InMemoryPlaylists(songs)
     private val dismissals = InMemoryDismissals()
     private val clock = Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC)
@@ -77,6 +80,11 @@ class PlaylistSuggestionsViewModelTest {
                     SuggestionRanker(
                         setOf(ArtistLinkFilter(), AlbumLinkFilter(), TasteScoreFilter(), DismissedNeighbourFilter()),
                     ),
+                vectors =
+                    object : SoundVectorSource {
+                        override suspend fun space() = SoundSpace(LongArray(0), 1, FloatArray(0))
+                    },
+                soundRanker = SoundSuggestionRanker(),
                 computeOn = EmptyCoroutineContext,
             ),
             AddSongsToPlaylist(playlists, clock),

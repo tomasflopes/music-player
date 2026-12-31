@@ -6,6 +6,8 @@ import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongArtists
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.ports.SongArtistSource
+import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
+import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 
 internal fun suggestSong(
     id: Long,
@@ -60,4 +62,22 @@ internal fun contextOf(
             song.id to SongArtists(song.artistId, featured[song.id].orEmpty().map(::ArtistId))
         }
     return SuggestionContext(members, dismissed, artists, songScores, artistScores)
+}
+
+internal class FixedSound(
+    vararg points: Pair<Long, Double>,
+) : SoundVectorSource {
+    private val space =
+        SoundSpace(
+            songIds = LongArray(points.size) { points[it].first },
+            dim = 1,
+            values = FloatArray(points.size) { points[it].second.toFloat() },
+        )
+    var reads = 0
+        private set
+
+    override suspend fun space(): SoundSpace {
+        reads++
+        return space
+    }
 }

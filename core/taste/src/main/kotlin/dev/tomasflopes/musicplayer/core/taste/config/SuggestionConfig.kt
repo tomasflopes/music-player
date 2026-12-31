@@ -51,15 +51,18 @@ data class DismissedRule(
     val artist: Double = 1.5,
     val album: Double = 1.0,
     val maxCount: Int = 3,
+    val refusedAfter: Int = 3,
 ) {
     init {
         require(artist.isFinite() && artist >= 0) { "artist must not be negative: $artist" }
         require(album.isFinite() && album >= 0) { "album must not be negative: $album" }
         require(maxCount >= 1) { "maxCount must be at least 1: $maxCount" }
+        require(refusedAfter >= 1) { "refusedAfter must be at least 1: $refusedAfter" }
     }
 }
 
 data class SoundRule(
+    val places: Int = 8,
     val tasteWeight: Double = 0.35,
     val scale: Double = 6.0,
     val closest: Int = 600,
@@ -68,6 +71,7 @@ data class SoundRule(
     val loudnessTolerance: Double? = 0.1,
 ) {
     init {
+        require(places >= 0) { "places must not be negative: $places" }
         require(tasteWeight.isFinite() && tasteWeight >= 0) { "tasteWeight must not be negative: $tasteWeight" }
         require(scale.isFinite() && scale > 0) { "scale must be positive: $scale" }
         require(closest >= 1) { "closest must be at least 1: $closest" }
