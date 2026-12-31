@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test
 import kotlin.random.Random
 
 class MixEngineTest {
-    /** A song by [artist] (default: an artist of its own), with a title and file name no other test song shares. */
     private fun by(
         id: Long,
         artist: Long = id,
@@ -91,7 +90,6 @@ class MixEngineTest {
 
     @Test
     fun `an artist seed is the centroid of its profiled songs`() {
-        // Artist 7 has songs 10 and 30 (centroid 20); the others are spread so song 20 is the only one on it.
         val library = (1L..40L).map { by(it, artist = if (it == 10L || it == 30L) 7 else it + 100) }
 
         val batch =
@@ -107,7 +105,6 @@ class MixEngineTest {
 
     @Test
     fun `every artist seed opens the batch with its own songs`() {
-        // Each seed artist's two songs lie far apart, so their centroid sits among strangers' songs.
         val crowd = (1L..120L).map { by(it, artist = it + 1000) }
         val library = crowd + listOf(by(201, artist = 7), by(202, artist = 7), by(301, artist = 8), by(302, artist = 8))
         val points =
@@ -208,7 +205,6 @@ class MixEngineTest {
 
     @Test
     fun `a refill has no opening songs`() {
-        // The artist's two songs lie far apart, so its centroid sits among the other songs.
         val library = (1L..40L).map { by(it, artist = if (it <= 2) 500 else it) }
         val space =
             line(

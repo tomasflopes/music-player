@@ -10,10 +10,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
-/**
- * Playlists kept in memory, behaving like the Room ones: a song is in a playlist once, and a song that is not in
- * [library] is retired, so it is hidden but keeps its place. A test changes [library] to retire or revive songs.
- */
 class InMemoryPlaylists(
     songs: List<Song> = emptyList(),
 ) : PlaylistReader,
@@ -38,7 +34,6 @@ class InMemoryPlaylists(
 
     private val state = MutableStateFlow(State())
 
-    /** Every stored song id in position order, retired ones included. */
     fun storedSongs(id: PlaylistId): List<SongId> =
         state.value.lists[id]
             ?.rows

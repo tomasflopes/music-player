@@ -11,7 +11,6 @@ import dev.tomasflopes.musicplayer.core.tags.RawTags
 
 internal enum class Numbering { FULL, PARTLY, NONE }
 
-/** One album as the app will group it, its songs already in [AlbumOrder]. */
 internal data class AuditAlbum(
     val key: AlbumKey,
     val songs: List<Song>,
@@ -26,7 +25,6 @@ internal data class AuditAlbum(
             }
         }
 
-    /** `disc-track` of every (disc, track) pair used by more than one song. */
     val duplicates: List<String>
         get() =
             songs
@@ -42,7 +40,6 @@ internal data class AuditAlbum(
     private fun position(song: Song) = "${song.discNumber ?: 1}-${song.trackNumber ?: "?"}"
 }
 
-/** Applies the app's own rules (DisplayFallbacks, AlbumKey, AlbumOrder) to what the reader found. */
 internal object AuditAlbums {
     fun group(read: List<Pair<String, RawTags>>): List<AuditAlbum> =
         read
@@ -53,7 +50,6 @@ internal object AuditAlbums {
             ).map { (key, songs) -> AuditAlbum(key, songs.sortedWith(AlbumOrder)) }
             .sortedWith(compareBy({ it.key.title }, { it.key.albumArtist }))
 
-    /** `null` when the song has no album. */
     private fun song(
         path: String,
         tags: RawTags,
@@ -85,7 +81,6 @@ internal object AuditAlbums {
 
 private const val CSV_SPECIAL = ",\"\r\n"
 
-/** One CSV line; fields with a comma, quote or line break are quoted. */
 internal fun csvLine(values: List<Any?>): String =
     values.joinToString(",") { value ->
         val text = value?.toString().orEmpty()

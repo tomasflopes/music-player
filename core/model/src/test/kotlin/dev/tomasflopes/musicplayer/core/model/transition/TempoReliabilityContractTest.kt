@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Every [TempoReliability] meets the contract (ADR 0098); a new rule adds one line here. */
 class TempoReliabilityContractTest {
     private fun failures(factory: () -> TempoReliability) =
         TempoReliabilityContract

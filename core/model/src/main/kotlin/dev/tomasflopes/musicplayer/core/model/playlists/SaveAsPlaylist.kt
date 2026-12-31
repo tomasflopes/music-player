@@ -3,10 +3,6 @@ package dev.tomasflopes.musicplayer.core.model.playlists
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 
-/**
- * "Save as playlist": the songs of a list or of the queue, as a new playlist (design 7.12, ADR 0044).
- * Never Shuffle all (that list is the whole library, not a choice), and at most [MAX_SONGS] songs.
- */
 class SaveAsPlaylist(
     private val create: CreatePlaylist,
 ) {
@@ -20,7 +16,6 @@ class SaveAsPlaylist(
 
         data object Empty : Result
 
-        /** The list came from Shuffle all. */
         data object ShuffleAll : Result
 
         data class TooManySongs(
@@ -28,10 +23,6 @@ class SaveAsPlaylist(
         ) : Result
     }
 
-    /**
-     * [sources] are the play sources behind [songs]: one for a list screen, the non-manual entries' sources for the
-     * queue. Any [PlaySource.SHUFFLE_ALL] among them refuses the save. A song in [songs] twice goes in once.
-     */
     suspend operator fun invoke(
         name: String,
         songs: List<SongId>,

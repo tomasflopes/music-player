@@ -2,7 +2,6 @@ package dev.tomasflopes.musicplayer.core.tags
 
 import java.io.File
 
-/** Writes [SampleLibrary] to disk: ten seconds of silence per file, with the tags each file is expected to have. */
 object SampleLibraryGenerator {
     private const val SECONDS = 10
     private val V2_2_IDS = listOf("TT2", "TP1", "TP2", "TAL", "TRK", "TPA")
@@ -16,7 +15,6 @@ object SampleLibraryGenerator {
         }
     }
 
-    /** Entry point of the `generateSamples` Gradle task. The only argument is the output directory. */
     @JvmStatic
     fun main(args: Array<String>) {
         writeTo(File(args.single()))

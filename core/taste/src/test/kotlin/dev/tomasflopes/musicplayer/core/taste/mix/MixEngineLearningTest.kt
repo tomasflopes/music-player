@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.random.Random
 
-/** ADR 0085: what a mix learned from its own rows steers the next batch; the engine stays pure. */
 class MixEngineLearningTest {
     private fun by(
         id: Long,
@@ -39,9 +38,6 @@ class MixEngineLearningTest {
 
     private fun List<Song>.ids() = map { it.id.value }
 
-    // Two arms in a plane. The seed S (id 100) sits at the origin; x_k (id k) at (10k, 0) and y_k (id 20 + k) at
-    // (0, 10k), k = 1..8. With density rank 3, S, x1 and every arm song have a reach of 10 (y8 has 20), so a song's key
-    // against S alone is k for both arms, and a liked x1 pulls the x arm one step closer.
     private val seedSong = 100L
     private val plane: List<Song> = (1L..8L).map { by(it) } + (21L..28L).map { by(it) } + by(seedSong)
     private val planeSpace =
@@ -88,7 +84,6 @@ class MixEngineLearningTest {
 
     @Test
     fun `a liked song beyond the gate is not an anchor, so the batch is the one without learning`() {
-        // x5 is 5 reaches from the seed, far past the gate of 1.5.
         assertEquals(inPlane(MixLearning.EMPTY), inPlane(learning(liked = listOf(5))))
     }
 
@@ -191,8 +186,6 @@ class MixEngineLearningTest {
         assertTrue(batches(2_000).all { it.containsAll((1L..22L).toList()) })
     }
 
-    // The slice 2 batches of this fixture, captured from the engine before learning existed (golden): an empty
-    // MixLearning must reproduce them exactly.
     private val goldenLibrary = (1L..100L).map { by(it, artist = it % 17) }
     private val goldenSpace =
         SoundSpace((1L..100L).toList().toLongArray(), 1, (1..100).map { it.toFloat() }.toFloatArray())

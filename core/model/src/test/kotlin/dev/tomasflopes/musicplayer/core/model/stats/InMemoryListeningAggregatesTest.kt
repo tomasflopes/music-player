@@ -3,7 +3,6 @@ package dev.tomasflopes.musicplayer.core.model.stats
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The in-memory reference implementation meets the contract the Room one must meet too. */
 class InMemoryListeningAggregatesTest {
     @Test
     fun `the in-memory aggregates meet the contract`() {

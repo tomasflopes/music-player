@@ -4,10 +4,6 @@ import java.io.InputStream
 
 private const val FF = 0xFF
 
-/**
- * The body of an ID3v2 tag: reads stop where the tag ends, and [truncated] says whether the file ended first.
- * Skipping never loads the skipped bytes, which is what keeps multi-megabyte cover art out of memory.
- */
 internal class TagBodyStream(
     private val file: InputStream,
     size: Int,
@@ -60,10 +56,6 @@ internal class TagBodyStream(
         skip(remaining)
     }
 
-    /**
-     * Seeks over all but the last byte and then reads that one: a file stream happily seeks past the end of
-     * its file, so only a read proves the bytes exist.
-     */
     private fun skipSome(count: Long): Long {
         val seeked = if (count > 1) file.skip(count - 1) else 0L
         val advanced =
@@ -79,7 +71,6 @@ internal class TagBodyStream(
     }
 }
 
-/** Undoes ID3v2 unsynchronisation while reading: the zero byte the writer put after every FF is dropped. */
 internal class UnsynchronisedInputStream(
     private val stored: InputStream,
 ) : InputStream() {

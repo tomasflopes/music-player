@@ -24,7 +24,6 @@ private const val LOG_GAIN = 10.0
 private const val DEAD_BAND = 1e-3f
 private const val BEAT_SLACK_SECONDS = 2.0 * HOP / SAMPLE_RATE
 
-/** The profiler of ADR 0065: one pass, hand-written FFT 1024/512 at 22.05 kHz, no library. */
 class HandBuiltProfilerV1 : SoundProfiler {
     override val version: Int = VERSION
 
@@ -120,7 +119,6 @@ class HandBuiltProfilerV1 : SoundProfiler {
             frames++
         }
 
-        /** Updates the spectrum accumulators with the current frame and returns its spectral flux. */
         private fun spectrumStep(
             rms: Double,
             crossings: Int,
@@ -201,7 +199,6 @@ class HandBuiltProfilerV1 : SoundProfiler {
         ) {
             if (tempo.tempoBpm <= 0.0) return
             val period = 60.0 / tempo.tempoBpm
-            // An onset shows up in the first frame whose window ends just after it, so beats are read at frame ends.
             var first = (tempo.beatOffsetFrames * HOP + FFT_SIZE) / SAMPLE_RATE
             val start = frameCentre(span.musicStart, span)
             if (first < start - BEAT_SLACK_SECONDS) first += ceil((start - first) / period) * period

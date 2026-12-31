@@ -9,7 +9,6 @@ import kotlin.math.log10
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** The low shelf of the bass swap (design phase 7, slice 3): response, flat state and the run through samples. */
 class BiquadTest {
     private val sampleRate = 44_100
 

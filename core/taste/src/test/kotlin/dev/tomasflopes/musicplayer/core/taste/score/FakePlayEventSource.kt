@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
-/** A log in memory that re-emits when a row is appended, like Room does, and remembers what it was asked for. */
 internal class FakePlayEventSource(
     initial: List<PlayEvent> = emptyList(),
 ) : PlayEventSource {
@@ -27,7 +26,6 @@ internal class FakePlayEventSource(
     }
 }
 
-/** A play of [song] that went to the end under shuffle: worth +1. */
 internal fun completedPlay(
     song: Long,
     at: Long,

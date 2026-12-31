@@ -12,7 +12,6 @@ internal val UTC: ZoneId = ZoneId.of("UTC")
 
 internal fun epoch(iso: String): Long = Instant.parse(iso).toEpochMilli()
 
-/** One log row; the defaults are a song played to the end under shuffle. */
 internal fun row(
     song: Long,
     at: Long,
@@ -22,7 +21,6 @@ internal fun row(
     source: PlaySource = PlaySource.SHUFFLE_ALL,
 ) = PlayEvent(SongId(song), at, listenedMs, durationMs, endedBy, source, StartedBy.AUTO, shuffle = true)
 
-/** A skip [listenedMs] into a 200 s song. */
 internal fun skip(
     song: Long,
     at: Long,

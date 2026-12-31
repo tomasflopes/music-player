@@ -5,7 +5,6 @@ import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
 
-/** The reference implementation: the rules written the plain way, over lists. [append] adds a row, like a play. */
 class InMemoryListeningAggregates(
     songs: List<ContractSong>,
     plays: List<PlayEvent>,

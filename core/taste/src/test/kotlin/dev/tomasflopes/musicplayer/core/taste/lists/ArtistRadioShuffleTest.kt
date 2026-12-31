@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.random.Random
 
-/** ADR 0086: an artist radio batch is shuffled after it is chosen; the choice itself is the policy's, unchanged. */
 class ArtistRadioShuffleTest {
     private val artist = ArtistId(1000)
 
@@ -20,7 +19,6 @@ class ArtistRadioShuffleTest {
         artist: Long = id,
     ): Song = song(id, 0).copy(artistId = ArtistId(artist), tagArtistName = "artist $artist")
 
-    // Ten songs of the artist and 190 of 19 other artists, on a line so the distance is the id gap.
     private val library = (1L..10L).map { by(it, 1000) } + (11L..200L).map { by(it, artist = it % 19) }
     private val space = SoundSpace((1L..200L).toList().toLongArray(), 1, (1..200).map { it.toFloat() }.toFloatArray())
     private val config = RadioConfig()

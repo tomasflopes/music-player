@@ -5,7 +5,6 @@ import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
 
-/** Which period an instant is in, which periods have data, and which are closed, all in one zone. */
 class PeriodCalendar(
     private val zone: ZoneId,
 ) {
@@ -20,7 +19,6 @@ class PeriodCalendar(
         }
     }
 
-    /** The months before the current one back to the month of [earliestPlayAtEpochMs], newest first. */
     fun pastMonths(
         earliestPlayAtEpochMs: Long?,
         nowEpochMs: Long,
@@ -36,7 +34,6 @@ class PeriodCalendar(
         return months
     }
 
-    /** The current year back to the year of [earliestPlayAtEpochMs], newest first. */
     fun years(
         earliestPlayAtEpochMs: Long?,
         nowEpochMs: Long,
@@ -59,7 +56,6 @@ class PeriodCalendar(
 
     fun range(period: StatsPeriod): TimeRange = period.range(zone)
 
-    /** True once [graceMs] have passed since the period ended: no row can still arrive for it. */
     fun isClosed(
         period: StatsPeriod,
         nowEpochMs: Long,

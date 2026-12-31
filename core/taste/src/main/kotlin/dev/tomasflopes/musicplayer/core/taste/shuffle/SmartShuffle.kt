@@ -6,11 +6,6 @@ import dev.tomasflopes.musicplayer.core.taste.config.SmartShuffleConfig
 import java.util.TreeSet
 import kotlin.random.Random
 
-/**
- * Random order with no song by the same main artist inside the next [SmartShuffleConfig.artistGap] tracks
- * (design §7.8, ADR 0035). When the list cannot be spaced that far (few artists, or one with too many songs) the gap
- * is relaxed to the widest one that fits; whatever still cannot be spaced is placed as far apart as it can.
- */
 class SmartShuffle(
     private val config: SmartShuffleConfig = SmartShuffleConfig(),
 ) : ShuffleStrategy {
@@ -41,18 +36,12 @@ class SmartShuffle(
         return ArtistSpacer(byArtist, gap, preceding.takeLast(gap), random).place(items.size)
     }
 
-    /** The widest gap, up to the configured one, at which the biggest artist's songs still fit in [total]. */
     private fun relaxedGap(
         largest: Int,
         total: Int,
     ): Int = if (largest <= 1) config.artistGap else minOf(config.artistGap, (total - largest) / (largest - 1))
 }
 
-/**
- * Places songs one by one: a random song among the artists not placed in the last [gap] tracks, except that an
- * artist who would no longer fit if skipped goes first. Artists are drawn in proportion to their songs left, so
- * the draw is uniform over the eligible songs. O(n log artists).
- */
 private class ArtistSpacer(
     byArtist: Map<ArtistId, MutableList<SongRef>>,
     private val gap: Int,
@@ -105,7 +94,6 @@ private class ArtistSpacer(
         cooldown.addLast(Cooldown(artist, position))
     }
 
-    /** Artists placed at least [gap] + 1 tracks ago may play again. */
     private fun release(position: Int) {
         while (cooldown.isNotEmpty() && cooldown.first().position + gap + 1 <= position) {
             val entry = cooldown.removeFirst()
@@ -118,7 +106,6 @@ private class ArtistSpacer(
 
     private fun isCurrent(entry: Cooldown) = lastPosition[entry.artist] == entry.position
 
-    /** The eligible artist with the most songs left, once skipping it would leave it (almost) too little room. */
     private fun urgent(left: Int): Int? {
         if (byRemaining.isEmpty()) return null
         val top = byRemaining.last()
@@ -128,7 +115,6 @@ private class ArtistSpacer(
 
     private fun sample(): Int? = if (weightTotal == 0) null else weights.find(random.nextInt(weightTotal))
 
-    /** Nobody is free: relax by letting the artist who has waited longest play. */
     private fun oldestCooling(): Int? {
         while (cooldown.isNotEmpty()) {
             val entry = cooldown.removeFirst()
@@ -166,7 +152,6 @@ private class ArtistSpacer(
     }
 }
 
-/** Prefix sums over artist weights, to draw an artist in proportion to its weight. */
 private class Fenwick(
     private val size: Int,
 ) {
@@ -183,7 +168,6 @@ private class Fenwick(
         }
     }
 
-    /** The index whose weight range holds [target], 0 <= target < total. */
     fun find(target: Int): Int {
         var position = 0
         var rest = target

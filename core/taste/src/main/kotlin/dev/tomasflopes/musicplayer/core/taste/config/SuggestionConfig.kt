@@ -1,16 +1,8 @@
 package dev.tomasflopes.musicplayer.core.taste.config
 
-/**
- * Every tunable number behind playlist suggestions (design 7.13, ADR 0051), in one place like [TasteConfig]. A
- * filter's points add up; a song is shown only when at least one relevance check gave points and the total is above
- * zero.
- */
 data class SuggestionConfig(
-    /** How many suggestions the owner sees at a time. */
     val size: Int = 10,
-    /** Songs a playlist needs before its page suggests anything. */
     val minSongsOnPage: Int = 1,
-    /** Songs a new playlist needs before the picker suggests anything ("once 2-3 songs are added"). */
     val minSongsInPicker: Int = 2,
     val artist: ArtistLinkRule = ArtistLinkRule(),
     val album: AlbumLinkRule = AlbumLinkRule(),
@@ -24,7 +16,6 @@ data class SuggestionConfig(
     }
 }
 
-/** A suggestion shares an artist with a playlist song: the same main artist, or a featured link either way. */
 data class ArtistLinkRule(
     val main: Double = 3.0,
     val featured: Double = 2.0,
@@ -35,7 +26,6 @@ data class ArtistLinkRule(
     }
 }
 
-/** A suggestion is on the same album as a playlist song. */
 data class AlbumLinkRule(
     val weight: Double = 2.0,
 ) {
@@ -44,11 +34,6 @@ data class AlbumLinkRule(
     }
 }
 
-/**
- * Taste ranks the suggestions, it never qualifies one. The song's score and its main artist's score each go through
- * `tanh(score / scale)`, so a few big scores cannot drown the relevance checks: a song is worth at most [song]
- * points and an artist at most [artist], either way up or down.
- */
 data class TasteRankRule(
     val song: Double = 1.5,
     val artist: Double = 1.0,
@@ -61,10 +46,6 @@ data class TasteRankRule(
     }
 }
 
-/**
- * Dismissing a song pushes down what is like it, for that playlist only: each dismissed song by the same main artist
- * costs [artist] points and each on the same album [album], counting at most [maxCount] dismissed songs of each.
- */
 data class DismissedRule(
     val artist: Double = 1.5,
     val album: Double = 1.0,

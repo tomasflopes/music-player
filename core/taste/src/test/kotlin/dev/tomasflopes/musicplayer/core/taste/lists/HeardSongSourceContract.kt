@@ -13,10 +13,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** Every [HeardSongSource] over the listening log must pass these. */
 @OptIn(ExperimentalCoroutinesApi::class)
 abstract class HeardSongSourceContract {
-    /** A source over an empty log, and the way to append to that log. */
     abstract fun subject(): Pair<HeardSongSource, (PlayEvent) -> Unit>
 
     @Test

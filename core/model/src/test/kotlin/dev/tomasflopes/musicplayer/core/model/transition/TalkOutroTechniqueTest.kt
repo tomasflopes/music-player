@@ -7,10 +7,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * The plan of the talking outro on synthetic profiles (design phase 7, slice 4, ADR 0104). The outgoing song is 180 s
- * long with a body to 160 s and 18 s of quiet tail; the incoming one is 120 BPM with its first beat at 0.5 s.
- */
 class TalkOutroTechniqueTest {
     private val technique = TalkOutroTechnique()
     private val on = TransitionConfig(talkEnabled = true)
@@ -183,7 +179,6 @@ class TalkOutroTechniqueTest {
 
     @Test
     fun `a louder incoming body lowers the held level by the difference in decibels`() {
-        // outgoing body 0.2; incoming body 0.4 is 6.02 dB louder, so the held level drops from -12 to about -18 dB
         val matched = overlap(plan(incoming = loudIncoming(0.4f)))
         val flat = overlap(plan(incoming = loudIncoming(0.4f), config = on.copy(talkLevelMatch = false)))
 

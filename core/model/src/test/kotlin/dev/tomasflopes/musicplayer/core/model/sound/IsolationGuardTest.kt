@@ -9,14 +9,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class IsolationGuardTest {
-    // The 10th-nearest rule is the default; these tests use rank 2 so a small line is enough.
     private val guard = IsolationGuard(IsolationGuardConfig(rank = 2))
 
-    /**
-     * One dimension. Songs 1..20 (artist "other") sit at 10.0, 10.1 .. 11.9. The seed (100, artist "seed") sits alone
-     * at 0. Own songs are farther than the cluster: 104 (artist "x", featuring "seed") at 30, 101, 102, 103 and 105
-     * (artist "seed") at 31, 32, 33 and 34. Rank-2 distances: the cluster 0.2, the seed 10.1, the threshold 1.5.
-     */
     private val ids = (1L..20L).toList() + listOf(100L, 101L, 102L, 103L, 104L, 105L)
     private val positions =
         (0..19).map { 10f + it * 0.1f } + listOf(0f, 31f, 32f, 33f, 30f, 34f)
@@ -58,7 +52,6 @@ class IsolationGuardTest {
     fun `an isolated seed gets 3 of 10 slots from its own and featured artists, all ordered by distance`() {
         val found = blend(seedRow)
 
-        // 7 nearest by sound (songs 1..7), then the 3 nearest own songs: 104 (featured), 101, 102.
         assertEquals(listOf(1L, 2, 3, 4, 5, 6, 7, 104, 101, 102), found)
     }
 

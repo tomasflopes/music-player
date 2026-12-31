@@ -4,7 +4,6 @@ import dev.tomasflopes.musicplayer.core.sync.SyncDecision.Plan
 import dev.tomasflopes.musicplayer.core.sync.SyncDecision.Refused
 import java.text.Normalizer
 
-/** Compares the published list with the phone and says what a sync should do. */
 class SyncPlanner(
     private val config: SyncConfig = SyncConfig(),
 ) {
@@ -12,7 +11,6 @@ class SyncPlanner(
 
     private fun refusal(input: SyncInput): Refused? {
         val files = input.manifest.files
-        // Long: the products can pass Int.MAX_VALUE.
         val shrunk = files.size * 100L < config.minKeptPercent.toLong() * input.synced.size
         val reason =
             when {
@@ -64,10 +62,6 @@ class SyncPlanner(
         )
     }
 
-    /**
-     * Pairs each wanted path with at most one candidate, and each candidate with at most one wanted path. All exact
-     * (NFC) matches are taken first, then matches ignoring case, because phone storage ignores case.
-     */
     private fun match(
         wanted: List<String>,
         candidates: Collection<String>,

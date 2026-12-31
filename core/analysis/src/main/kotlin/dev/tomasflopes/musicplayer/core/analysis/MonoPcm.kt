@@ -2,13 +2,11 @@ package dev.tomasflopes.musicplayer.core.analysis
 
 private const val MS_PER_SECOND = 1_000L
 
-/** Mono PCM that remembers where in the song it starts, so a seek that landed early still cuts the right window. */
 class MonoPcm(
     val sampleRate: Int,
     val startMs: Long,
     val samples: FloatArray,
 ) {
-    /** The part from [fromMs] (song time) for [lengthMs], clipped to what this buffer holds. */
     fun window(
         fromMs: Long,
         lengthMs: Long,
@@ -19,7 +17,6 @@ class MonoPcm(
     }
 }
 
-/** Mono is the average of the channels. Done here, once, for both decoders (ADR 0053). */
 object MonoDownmix {
     fun toMono(pcm: PcmBuffer): MonoPcm {
         if (pcm.channels == 1) return MonoPcm(pcm.sampleRate, pcm.startMs, pcm.samples)

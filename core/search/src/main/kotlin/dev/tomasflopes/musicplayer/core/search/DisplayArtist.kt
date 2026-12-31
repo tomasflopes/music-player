@@ -6,13 +6,7 @@ private val TITLE_SEPARATOR = Regex("""\s[-–—]\s""")
 private val FEATURING_TAIL = Regex("""(?i)\s+(?:feat|ft)\.?\s.*$""")
 private val CREDIT_SPLIT = Regex("""(?i)\s*(?:[,;/&+]|\band\b|\bx\b|\b(?:feat|ft)\b\.?)\s*""")
 
-/**
- * The artist a song shows. Some files carry a playlist-like artist tag (`Guitarra`) while the file is named
- * `Rui Veloso - Anel de Rubi.mp3`. When the artist parsed from the file name does not match the tag, the file-name
- * artist is shown. Display only: grouping, artist pages and shuffles keep using the tag artist.
- */
 object DisplayArtist {
-    /** [tagArtist] unless [fileName] names a different artist (see [fromFileName] and [matches]). */
     fun of(
         tagArtist: String,
         fileName: String,
@@ -21,11 +15,6 @@ object DisplayArtist {
         return if (matches(tagArtist, fromFile)) tagArtist else fromFile
     }
 
-    /**
-     * The `Artist` of an `Artist - Title` file name, or null when there is none. Drops the extension, a leading
-     * track number (`01 `, `01.`, `01 - `, but never `21 Savage`) and a trailing `feat.` credit. Only a spaced
-     * hyphen or dash separates artist from title, so `Jay-Z` is not split.
-     */
     fun fromFileName(fileName: String): String? {
         val stem =
             fileName
@@ -39,10 +28,6 @@ object DisplayArtist {
             .takeIf { it.isNotEmpty() && it.any(Char::isLetter) }
     }
 
-    /**
-     * True when [fileArtist] is the same artist as [tagArtist]: equal after folding (case, accents, punctuation,
-     * `$` as `s`), or one name of a credit such as `Rui Veloso & Carlos`.
-     */
     fun matches(
         tagArtist: String,
         fileArtist: String,

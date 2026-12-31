@@ -7,11 +7,6 @@ import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import dev.tomasflopes.musicplayer.core.taste.lists.Candidate
 import dev.tomasflopes.musicplayer.core.taste.lists.duplicateKey
 
-/**
- * The songs that open a mix batch (ADR 0076): for every artist seed, its own songs closest to its sound, so a mix
- * always plays the artists it was made from. The distance-only ranking does not guarantee that: a seed artist's songs
- * can sit far from their own centroid while other artists' songs sit close to it.
- */
 internal object MixOpening {
     fun of(
         seeds: List<MixSeed>,

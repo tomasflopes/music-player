@@ -13,25 +13,17 @@ private const val SYNCHSAFE_MAX = 0x7F
 private const val NUL: Byte = 0
 private val NOTHING = ByteArray(0)
 
-/** One frame of an ID3v2 tag. Usable until the next call to [Id3v2Frames.next]. */
 internal class Id3v2Frame(
     val id: String,
-    /** `compressed` or `encrypted` when the payload cannot be used as it is stored, otherwise `null`. */
     val unreadableBecause: String?,
     val size: Int,
-    /** v2.4 only: the size if the writer stored a plain 32-bit number, not a synchsafe one, when that differs. */
     val plainSize: Int?,
     val unsynchronised: Boolean,
     val prefixSize: Int,
 ) {
-    /** The most bytes the payload can take up, whichever way the size was written. */
     val maxSize: Int get() = plainSize ?: size
 }
 
-/**
- * Walks the frames of one ID3v2 tag, front to back, over a stream that ends where the tag body ends.
- * A payload is only loaded when [payload] is called; otherwise [next] skips it.
- */
 internal class Id3v2Frames(
     private val header: Id3v2Header,
     tagBody: InputStream,
@@ -44,7 +36,6 @@ internal class Id3v2Frames(
     private var unconsumed: Id3v2Frame? = null
     private var finished = false
 
-    /** The next frame, or `null` at the padding, at the end of the tag, or where the tag stops making sense. */
     fun next(): Id3v2Frame? {
         val frame = if (!finished && moveToFrameStart()) readFrameHeader() else null
         finished = frame == null
@@ -52,10 +43,6 @@ internal class Id3v2Frames(
         return frame
     }
 
-    /**
-     * The frame's content, without its grouping byte and data-length prefix and with unsynchronisation
-     * undone. `null` when the tag ends before the frame does. Check [Id3v2Frame.maxSize] first: this allocates it.
-     */
     fun payload(frame: Id3v2Frame): ByteArray? {
         val stored = consume(frame, keep = true)
         val content = if (stored != null && frame.unsynchronised) resynchronise(stored) else stored
@@ -91,11 +78,6 @@ internal class Id3v2Frames(
         }
     }
 
-    /**
-     * Reads or skips the stored payload. For a v2.4 frame whose size could be either synchsafe or plain, the
-     * synchsafe reading is tried first; if what follows it is neither a frame, padding nor the end of the
-     * tag, the writer used plain sizes (old iTunes) and the frame runs on to the plain size.
-     */
     private fun consume(
         frame: Id3v2Frame,
         keep: Boolean,
@@ -131,7 +113,6 @@ internal class Id3v2Frames(
         UnsynchronisedInputStream(ByteArrayInputStream(stored)).readBytes()
 }
 
-/** Which bit of a frame's format-flags byte means what. The layout changed between v2.3 and v2.4. */
 private class FrameFlagBits(
     val compressed: Int = 0,
     val encrypted: Int = 0,
@@ -140,7 +121,6 @@ private class FrameFlagBits(
     val dataLengthIndicator: Int = 0,
 )
 
-/** How frame headers (and the extended header) are laid out in the tag's version, and how to read one. */
 private class FrameHeaderLayout(
     private val header: Id3v2Header,
 ) {
@@ -165,12 +145,9 @@ private class FrameHeaderLayout(
 
     fun startsWithFrameId(frameHeader: ByteArray): Boolean = id(frameHeader).all { it in 'A'..'Z' || it in '0'..'9' }
 
-    /** `null` when the frame claims to be larger than the whole tag. */
     fun frame(frameHeader: ByteArray): Id3v2Frame? {
-        // The size field is as long as the id: three bytes in v2.2, four after that.
         val sizeBytes = (idSize until 2 * idSize).map { frameHeader[it].toInt() and BYTE_MASK }
         val plainSize = plainNumber(sizeBytes)
-        // Only v2.4 stores frame sizes synchsafe, and a byte above 7F proves a writer did not.
         val synchsafe = header.major == V2_4 && sizeBytes.all { it <= SYNCHSAFE_MAX }
         val size = if (synchsafe) synchsafe(*sizeBytes.toIntArray()).toLong() else plainSize
         val flags = if (header.major == V2_2) 0 else frameHeader[FORMAT_FLAGS_INDEX].toInt() and BYTE_MASK
@@ -185,10 +162,8 @@ private class FrameHeaderLayout(
         ).takeIf { size <= header.tagSize }
     }
 
-    /** How many bytes of the extended header follow its four size bytes. Negative when the size is nonsense. */
     fun extendedHeaderRest(sizeField: ByteArray): Long {
         val sizeBytes = sizeField.map { it.toInt() and BYTE_MASK }
-        // v2.4 counts the size field itself and stores the number synchsafe; v2.3 does neither.
         return if (header.major == V2_4) {
             synchsafe(*sizeBytes.toIntArray()).toLong() - EXTENDED_HEADER_SIZE_FIELD
         } else {
@@ -223,16 +198,13 @@ private class FrameHeaderLayout(
     }
 }
 
-/** All-or-nothing reads and skips over the tag body, plus a look at the bytes that come next. */
 private class FrameInput(
     tagBody: InputStream,
 ) {
     private val stream = PushbackInputStream(tagBody, MAX_PEEK)
 
-    /** [count] bytes, or `null` when the tag body ends first. */
     fun read(count: Int): ByteArray? = ByteArray(count).takeIf { stream.readNBytes(it, 0, count) == count }
 
-    /** `false` when the tag body ends first. */
     fun skip(count: Long): Boolean {
         var left = count
         var ended = false
@@ -247,7 +219,6 @@ private class FrameInput(
         return !ended
     }
 
-    /** Reads when [keep] is set, otherwise skips and returns an empty array. `null` when the tag body ends first. */
     fun take(
         count: Int,
         keep: Boolean,
@@ -258,7 +229,6 @@ private class FrameInput(
             else -> null
         }
 
-    /** Up to [count] of the next bytes (at most [MAX_PEEK]), without consuming them. */
     fun peek(count: Int): ByteArray {
         val buffer = ByteArray(minOf(count, MAX_PEEK))
         val peeked = buffer.copyOf(stream.readNBytes(buffer, 0, buffer.size))

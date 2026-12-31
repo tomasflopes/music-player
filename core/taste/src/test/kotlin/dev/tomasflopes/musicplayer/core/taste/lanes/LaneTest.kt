@@ -45,14 +45,12 @@ private fun song(
     hasCover = false,
 )
 
-/** Six lanes along the first axis, at 0, 1, 2, 3, 4 and 5. */
 private val CONFIG =
     LaneConfig(
         lanes = (1..6).map { Lane(it, "Lane $it", listOf(it - 1.0) + List(7) { 0.0 }) },
         minSongs = 4,
     )
 
-/** One point per song on the first axis, level 0. */
 private fun points(at: Map<Long, Float>): SoundSpace {
     val ids = at.keys.sorted().toLongArray()
     val values = FloatArray(ids.size * 7)
@@ -76,7 +74,6 @@ class LaneMapTest {
 
         val map = LaneMap.of(space, library, CONFIG)
 
-        // Margins in lane 1: song 3 = 1, song 1 = 0.2, song 2 = 0.
         assertEquals(listOf(3L, 1L, 2L), map.songs(1).map { it.id.value })
         assertEquals(listOf(4L), map.songs(2).map { it.id.value })
         assertNull(map.laneOf(SongId(5)))
@@ -136,7 +133,6 @@ class LaneSeedsTest {
 
     @Test
     fun `copies and isolated songs are skipped`() {
-        // Song 41 is alone, far out in lane 6; all of lane 1's songs but four are one recording.
         val copies = (1L..30L).map { song(it, title = if (it <= 26) "Same" else "Song $it") }
         val far = (1L..30L).associateWith { it * 0.001f } + (31L to 9f)
         val wide = points(far + (32L..60L).associateWith { 5f + it * 0.001f })

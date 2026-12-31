@@ -3,11 +3,6 @@ package dev.tomasflopes.musicplayer.core.taste.mix
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
 
-/**
- * The alternative rule, kept so both can be compared (ADR 0076): one query point, the mean of the anchors, and a key
- * of the distance to it divided by its reach (same units as [AnchorQuery]). Seeds from different sounds average to a
- * point between them where there may be no song at all.
- */
 class CentroidQuery(
     private val config: MixConfig = MixConfig(),
 ) : MixQuery {

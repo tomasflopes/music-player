@@ -16,7 +16,6 @@ import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.coroutines.EmptyCoroutineContext
 
-/** ADR 0084: skips the app caused (mix and radio rows) count `skipShare` of their weight; nothing else changes. */
 class TasteScorerSkipShareTest {
     private val day = 86_400_000L
     private val now = 1_000 * day

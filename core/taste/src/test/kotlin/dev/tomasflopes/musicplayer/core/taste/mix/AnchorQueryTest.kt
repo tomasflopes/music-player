@@ -24,15 +24,12 @@ class AnchorQueryTest : MixQueryContract() {
         val anchors = listOf(doubleArrayOf(5.0), doubleArrayOf(35.0))
         val ranking = notNull(AnchorQuery(MixConfig(densityRank = 3)).ranking(space, anchors))
 
-        // Song 20 is far from both anchors; songs 6 and 34 sit beside one each.
         assertTrue(ranking.keyOf(5) < ranking.keyOf(19))
         assertTrue(ranking.keyOf(33) < ranking.keyOf(19))
     }
 
     @Test
     fun `a crowded anchor does not outrank a sparse one at the same distance`() {
-        // Anchor at 0 has songs 1 apart, anchor at 100 has songs 10 apart. Songs 3 and 130 are 3 and 30 away,
-        // which is the same number of neighbours out for each, so their keys match.
         val ids = LongArray(14) { it + 1L }
         val points = floatArrayOf(0f, 1f, 2f, 3f, 4f, 5f, 6f, 100f, 110f, 120f, 130f, 140f, 150f, 160f)
         val space = SoundSpace(ids, 1, points)

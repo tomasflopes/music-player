@@ -5,7 +5,6 @@ import java.nio.ByteBuffer
 import java.util.zip.CRC32
 import java.util.zip.DeflaterOutputStream
 
-/** A square, solid orange PNG written by hand, so sample covers need no image file and no image library. */
 internal object OrangePng {
     private const val DEFAULT_SIDE = 64
     private const val CHANNELS = 3

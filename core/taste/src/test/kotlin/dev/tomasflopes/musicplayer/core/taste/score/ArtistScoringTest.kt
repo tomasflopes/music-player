@@ -15,7 +15,6 @@ import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** Slice A of phase 2 (ADR 0049): artist scores, added to a playlist, searches. */
 class ArtistScoringTest {
     private val day = 86_400_000L
     private val now = 1_000 * day
@@ -143,7 +142,6 @@ class ArtistScoringTest {
 
         val result = scores(TasteSignals(plays = rows))
 
-        // 2 for the start; song 11 earns 4 + 1 (picked, then completed under shuffle) and song 10 earns 1.
         assertEquals(8.0, result.artist(main)!!, 0.01)
     }
 
@@ -219,7 +217,6 @@ class ArtistScoringTest {
         val result = tuned.scoreAll(TasteSignals(searches = searches), artists, now)
 
         assertEquals(0.5, result.song(11))
-        // The artist search added nothing: the 0.5 is the song's own score rolled up.
         assertEquals(0.5, result.artist(main))
     }
 

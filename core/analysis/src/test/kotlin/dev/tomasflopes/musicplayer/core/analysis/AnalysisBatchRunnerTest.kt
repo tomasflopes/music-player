@@ -10,7 +10,6 @@ class AnalysisBatchRunnerTest {
     private var now = 0L
     private val clock = AnalysisClock { now }
 
-    /** Every decode "takes" one second of fake time; [broken] locations fail like an undecodable file. */
     private inner class FakeSource(
         private val broken: Set<String> = emptySet(),
     ) : PcmSource {
@@ -57,7 +56,6 @@ class AnalysisBatchRunnerTest {
         }
     }
 
-    /** The queue and the store share the state, like the two Room-backed ports do. */
     private class FakeLibrary(
         songs: Int,
         private val ignoresAttempts: Boolean = false,
@@ -129,7 +127,6 @@ class AnalysisBatchRunnerTest {
 
             val first = runner(library).run(deadlineMs = 2_500L)
 
-            // Songs start at 0, 1 and 2 seconds; at 3 seconds the deadline has passed.
             assertEquals(BatchResult(3, 0, finished = false), first)
             val second = runner(library).run(deadlineMs = HOUR)
             assertEquals(BatchResult(2, 0, finished = true), second)

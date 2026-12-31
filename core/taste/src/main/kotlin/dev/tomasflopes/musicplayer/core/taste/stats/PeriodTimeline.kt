@@ -8,17 +8,14 @@ import java.time.Month
 import java.time.MonthDay
 import java.time.ZoneId
 
-/** The local day with the most listening, and how much. */
 data class DayListened(
     val date: LocalDate,
     val listenedMs: Long,
 )
 
-/** The listened time of one period laid over its local days (ADR 0166). */
 object PeriodTimeline {
     private const val MONTHS = 12
 
-    /** One value per day of a month, or per month of a year. */
     fun bars(
         period: StatsPeriod,
         days: Map<LocalDate, Long>,
@@ -30,7 +27,6 @@ object PeriodTimeline {
                 (1..MONTHS).map { month -> days.filterKeys { it.monthValue == month }.values.sum() }
         }
 
-    /** A play belongs to the local day it started. */
     fun days(
         buckets: List<TimeBucketListened>,
         zone: ZoneId,
@@ -39,17 +35,12 @@ object PeriodTimeline {
             .groupBy { Instant.ofEpochMilli(it.bucketStartEpochMs).atZone(zone).toLocalDate() }
             .mapValues { (_, day) -> day.sumOf { it.listenedMs } }
 
-    /** The earliest day on a tie; null when nothing was listened. */
     fun longestDay(days: Map<LocalDate, Long>): DayListened? =
         days.entries
             .sortedBy { it.key }
             .maxByOrNull { it.value }
             ?.let { DayListened(it.key, it.value) }
 
-    /**
-     * Where the stretch of the period before ends, to match a period running at [now]: the same day number (or
-     * date, for a year) and local time; the end of that month, or of 28 February, when there is no such day.
-     */
     fun sameStretchEnd(
         period: StatsPeriod,
         now: LocalDateTime,

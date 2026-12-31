@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class SoundRankingTest {
-    /** Song n has centroid [centroids], bass the reverse of it and the given level. */
     private fun space(
         centroids: List<Float>,
         levels: List<Float>? = centroids,

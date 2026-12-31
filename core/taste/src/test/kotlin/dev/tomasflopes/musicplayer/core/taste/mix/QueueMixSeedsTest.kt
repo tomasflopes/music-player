@@ -54,7 +54,6 @@ class QueueMixSeedsTest {
         hasCover = false,
     )
 
-    /** Rows ten minutes apart, so they never look like a browsing burst. */
     private fun played(
         id: Long,
         listenedMs: Long = 60_000,

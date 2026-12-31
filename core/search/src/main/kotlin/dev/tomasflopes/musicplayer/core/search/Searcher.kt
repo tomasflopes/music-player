@@ -2,12 +2,6 @@ package dev.tomasflopes.musicplayer.core.search
 
 import dev.tomasflopes.musicplayer.core.model.log.SearchItemType
 
-/**
- * Groups the index's matches into the screen's shape: one top result, then Artists / Albums / Songs.
- *
- * Main results only contain exact and whole-word / starts-with matches. Mid-word matches are deliberately
- * kept for "See all", so searching `ed` does not bury the artist Ed under every song containing "ed".
- */
 class Searcher(
     private val index: SearchIndex,
     private val config: SearchConfig = SearchConfig(),
@@ -34,7 +28,6 @@ class Searcher(
         )
     }
 
-    /** "See all": every match of [type], mid-word substring matches last. */
     fun searchAll(
         query: String,
         type: SearchItemType,
@@ -45,8 +38,6 @@ class Searcher(
             .sortedWith(hitOrder)
             .mapNotNull { it.toHit() }
 
-    // "See all" must be offered whenever it would show something the section does not, and that includes the
-    // mid-word matches the section never lists, even when the section itself is not full.
     private fun Map<SearchItemType, Int>.hasMoreThan(
         type: SearchItemType,
         mainCount: Int,

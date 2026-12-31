@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** What every [ArtistImageSource] promises (ADR 0029); each implementation below runs it. */
 abstract class ArtistImageSourceContract {
     abstract fun source(): ArtistImageSource
 

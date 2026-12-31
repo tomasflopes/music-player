@@ -6,10 +6,6 @@ import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import kotlinx.coroutines.runBlocking
 
-/**
- * A song as the contract seeds it: the feature values it varies (tempo and chroma stay 0), and the three ways a
- * profile can be out of date.
- */
 class SoundFixtureSong(
     val key: String,
     val centroid: Float,
@@ -22,7 +18,6 @@ class SoundFixtureSong(
     val currentVersion: Boolean = true,
     val fileUnchanged: Boolean = true,
 ) {
-    /** The 33 stored floats; every value the vectorizer does not read stays 0. */
     fun fixed(): FloatArray =
         FloatArray(SoundProfile.FIXED_SIZE).also {
             it[SoundProfile.MEAN_LOUDNESS] = meanLoudness
@@ -34,36 +29,24 @@ class SoundFixtureSong(
         }
 }
 
-/** The changes a library goes through while the app runs, made to a seeded source. */
 interface SoundLibraryEdits {
-    /** Adds a song with its profile, written now. */
     fun add(song: SoundFixtureSong)
 
-    /** Writes a new profile, written now, for the song with the same key. */
     fun replace(song: SoundFixtureSong)
 
-    /** Takes the song out of the library. */
     fun retire(key: String)
 }
 
-/** A source seeded with the songs of one scenario, and the id each song got (a database picks its own). */
 class SeededSoundSource(
     val source: SoundVectorSource,
     val edits: SoundLibraryEdits,
     val idOf: (String) -> Long,
 )
 
-/** Builds a fresh [SoundVectorSource] holding exactly these songs, each with its profile. */
 fun interface SoundSourceFactory {
     fun create(songs: List<SoundFixtureSong>): SeededSoundSource
 }
 
-/**
- * What every [SoundVectorSource] must do (ADR 0069): list only in-library songs with a profile of the current
- * version made from the current file, normalise over those songs alone, keep rows in ascending song id, and build
- * the space again only when those profiles changed (ADR 0140). Plain code with no test framework, like [PcmSourceContract], so JUnit 5 (`check`, a fake) and
- * JUnit 4 (`deviceCheck`, Room) run the same checks.
- */
 object SoundVectorSourceContract {
     private val library =
         listOf(
@@ -74,7 +57,6 @@ object SoundVectorSourceContract {
         )
     private val extreme = SoundFixtureSong("far", 90_000f, 0.99f, 90f, 1.0f, 9f)
 
-    /** Three songs far from the library, each out of date in one way. */
     private val outOfDate =
         listOf(extreme.copyOf("retired", inLibrary = false), extreme.copyOf("old", currentVersion = false)) +
             extreme.copyOf("replaced", fileUnchanged = false)
@@ -143,7 +125,6 @@ object SoundVectorSourceContract {
         expect(bad == null) { "A value is outside 0..1 or not finite: $bad" }
     }
 
-    /** The in-library songs get the same vectors with or without [other], which the source must not use at all. */
     private fun leftOut(
         factory: SoundSourceFactory,
         other: SoundFixtureSong,

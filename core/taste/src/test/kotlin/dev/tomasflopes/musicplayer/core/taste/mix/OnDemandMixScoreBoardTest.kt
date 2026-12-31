@@ -13,7 +13,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** ADR 0085: a mix's own rows, scored at full weight, become a [MixLearning]. */
 class OnDemandMixScoreBoardTest {
     private val day = 86_400_000L
     private val now = 1_000 * day
@@ -53,7 +52,6 @@ class OnDemandMixScoreBoardTest {
     private fun board(
         vararg rows: PlayEvent,
         config: MixConfig = MixConfig(),
-        // The port hands rows over oldest first; the fixtures below are written in reading order.
         source: FakePlayEventSource = FakePlayEventSource(rows.sortedBy { it.startedAtEpochMs }),
     ) = OnDemandMixScoreBoard(source, TasteConfig(), config)
 
@@ -106,15 +104,14 @@ class OnDemandMixScoreBoardTest {
                     completed(3, at = now - 3 * day),
                 )
 
-            // 3 has two plays, then 2 (played a day ago) before 1 (two days ago).
             assertEquals(listOf(SongId(3), SongId(2), SongId(1)), learning.liked)
         }
 
     @Test
     fun `a song needs a score of at least 0_5 to be liked`() =
         runTest {
-            val weak = completed(1, at = now - 40 * day) // 1 x 0.5^(40/30) = 0.40
-            val strong = completed(2, at = now - 30 * day) // exactly 0.5
+            val weak = completed(1, at = now - 40 * day)
+            val strong = completed(2, at = now - 30 * day)
 
             val learning = learn(weak, strong)
 
@@ -128,7 +125,7 @@ class OnDemandMixScoreBoardTest {
             val two = learn(quickSkip(2, at = now), midSkip(2, at = now))
 
             assertEquals(emptySet<SongId>(), one.banned)
-            assertEquals(setOf(SongId(2)), two.banned) // -2 + -1 = -3, banned at -3.0 or below
+            assertEquals(setOf(SongId(2)), two.banned)
         }
 
     @Test
@@ -143,7 +140,7 @@ class OnDemandMixScoreBoardTest {
     @Test
     fun `a ban fades as the skips decay`() =
         runTest {
-            val old = learn(quickSkip(1, at = now - 60 * day), midSkip(1, at = now - 60 * day)) // -3 x 0.25 = -0.75
+            val old = learn(quickSkip(1, at = now - 60 * day), midSkip(1, at = now - 60 * day))
 
             assertEquals(emptySet<SongId>(), old.banned)
         }
@@ -177,9 +174,8 @@ class OnDemandMixScoreBoardTest {
                 learn(
                     completed(1),
                     completed(2),
-                    stopped(3), // neutral: says nothing
+                    stopped(3),
                     midSkip(4),
-                    // a browsing burst of three quick skips inside a minute: softened, not informative
                     quickSkip(5, at = now - 10 * day),
                     quickSkip(6, at = now - 10 * day + 5_000),
                     quickSkip(7, at = now - 10 * day + 10_000),

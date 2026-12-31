@@ -2,7 +2,6 @@ package dev.tomasflopes.musicplayer.core.sync
 
 import kotlinx.coroutines.flow.Flow
 
-/** What the Library sync screen (slice 4c) shows. */
 data class SyncStatus(
     val running: Boolean = false,
     val progress: SyncProgress? = null,
@@ -15,7 +14,6 @@ data class LastRun(
     val outcome: SyncReport,
 )
 
-/** A run that stopped and waits for the owner. The key ties the answer to the manifest it was asked about. */
 sealed interface PendingDecision {
     val manifestKey: String
 
@@ -33,6 +31,7 @@ sealed interface PendingDecision {
     ) : PendingDecision
 }
 
+// Stored by name in the saved sync report: never rename.
 enum class ReportKind {
     COMPLETED,
     NEEDS_CONFIRMATION,
@@ -55,10 +54,6 @@ enum class ReportKind {
     CRASHED,
 }
 
-/**
- * A small, serializable summary of one run. Which fields count depends on [kind]; the rest stay 0.
- * It never holds the token.
- */
 data class SyncReport(
     val kind: ReportKind,
     val new: Int = 0,
@@ -75,21 +70,17 @@ data class SyncReport(
     val lastSynced: Int = 0,
     val done: Int = 0,
     val total: Int = 0,
-    /** Bytes: needed and available for [ReportKind.NOT_ENOUGH_SPACE]; available for [ReportKind.STORAGE_LOW]. */
     val needed: Long = 0,
     val available: Long = 0,
-    /** A short reason for [ReportKind.MANIFEST_ERROR], or the exception class for [ReportKind.CRASHED]. */
     val detail: String? = null,
     val message: String? = null,
     val profilesFailed: Boolean = false,
-    /** The version of profiles this build can't read, or 0. */
     val unreadableProfiles: Int = 0,
 ) {
     companion object {
         fun crashed(e: Throwable) =
             SyncReport(ReportKind.CRASHED, detail = e.javaClass.simpleName, message = e.message.orEmpty())
 
-        /** [last] is the last progress the run reported; it gives a lost run its "N of M". */
         fun of(
             outcome: SyncOutcome,
             last: SyncProgress? = null,
@@ -184,7 +175,6 @@ sealed interface StartResult {
     ) : StartResult
 }
 
-/** The checks that need no network call. The worker adds the storage check. */
 object SyncPreflight {
     fun blocked(
         settings: SyncSettings,
@@ -200,7 +190,6 @@ object SyncPreflight {
         }
 }
 
-/** Lets a progress update through at most every [intervalMs], and always the last file. */
 class ProgressThrottle(
     private val intervalMs: Long = 500,
 ) {
@@ -221,7 +210,6 @@ interface SyncStatusStore {
     val last: Flow<LastRun?>
     val pending: Flow<PendingDecision?>
 
-    /** Saves both in one write; a null [pending] clears it. */
     suspend fun save(
         last: LastRun,
         pending: PendingDecision?,

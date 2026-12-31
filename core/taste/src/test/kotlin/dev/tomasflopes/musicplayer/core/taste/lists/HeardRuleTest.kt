@@ -39,7 +39,6 @@ class HeardRuleTest {
     @Test
     fun `a completed play of a song shorter than that is enough`() {
         assertEquals(setOf(1L), heard(row(1, 0, 20_000, EndedBy.COMPLETED, durationMs = 20_000)))
-        // The classifier also calls a play past 80 percent completed.
         assertEquals(setOf(1L), heard(row(1, 0, 18_000, durationMs = 20_000)))
     }
 
@@ -83,8 +82,6 @@ class HeardRuleTest {
 
         assertEquals(emptySet<Long>(), heard(row(1, 0, 2_000), row(1, 2_000, 2_000), rule = rule))
     }
-
-    // There is no "burst row over 30 s" case: a burst is made of skips under 15 s (SignalWeights.earlySkipMs).
 
     @Test
     fun `a short row that did not end by a skip is neither a skip nor heard`() {

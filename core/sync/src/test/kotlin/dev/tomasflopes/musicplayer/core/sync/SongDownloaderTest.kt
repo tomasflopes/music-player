@@ -14,7 +14,6 @@ class SongDownloaderTest {
     private val bytes = ByteArray(200_000) { (it * 7).toByte() }
     private val file = ManifestFile("A/b c.mp3", bytes.size.toLong(), 1_700_000_000_000, 0)
 
-    /** Records every path any call touches, so a stray path shows. */
     private class Spy(
         private val inner: InMemoryLibraryWriter,
     ) : LibraryWriter by inner {
@@ -126,7 +125,6 @@ class SongDownloaderTest {
     @Test
     fun `416 below the size restarts once from 0`() {
         partial(10)
-        // The server says 416 for any resume; the second call (from 0) works.
         val flaky =
             object : LibrarySource by source {
                 override suspend fun <T> song(

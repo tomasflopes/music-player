@@ -3,10 +3,6 @@ package dev.tomasflopes.musicplayer.core.taste.lists
 import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.Song
 
-// The steps Discover and Rewind share once their songs are ranked (ADR 0063, 0064): a per-artist cap, a spread, and
-// a hash that gives each song a stable random part. Pure Kotlin, internal to this package.
-
-/** The first songs of a ranked list, at most [maxPerArtist] per main artist, up to [limit]. The cap is hard. */
 internal fun List<Song>.cappedPerArtist(
     maxPerArtist: Int,
     limit: Int,
@@ -24,11 +20,6 @@ internal fun List<Song>.cappedPerArtist(
     return kept
 }
 
-/**
- * Keeps the rank order but no main artist repeats within [gap] songs. When every artist left is inside the gap, the
- * one placed longest ago goes first (the gap relaxes). [preceding] are the main artists of songs that play right
- * before the first one (oldest first), so a refill batch keeps the gap across the seam (ADR 0078).
- */
 internal fun List<Song>.spreadByArtist(
     gap: Int,
     preceding: List<ArtistId> = emptyList(),
@@ -51,10 +42,6 @@ internal fun List<Song>.spreadByArtist(
     return placed
 }
 
-/**
- * Puts the [exploration] songs at even places among the [nearest] ones, keeping the order inside each part (the radio
- * of ADR 0072 and sound-aware Discover of ADR 0071 share it).
- */
 internal fun interleaveEvenly(
     nearest: List<Song>,
     exploration: List<Song>,
@@ -79,13 +66,11 @@ private const val SHIFT_3 = 31
 private const val UNIT_SHIFT = 11
 private const val UNIT_SCALE = 1.0 / (1L shl 53)
 
-/** A value in [0, 1) that depends only on [salt] and [id] (a splitmix64 step). */
 internal fun seededUnit(
     salt: Long,
     id: Long,
 ): Double = (mix64(salt + id * GOLDEN) ushr UNIT_SHIFT) * UNIT_SCALE
 
-/** The splitmix64 finaliser: neighbouring inputs give unrelated outputs. */
 internal fun mix64(value: Long): Long {
     var z = value
     z = (z xor (z ushr SHIFT_1)) * MIX_1

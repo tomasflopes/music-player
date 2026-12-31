@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
-/** Audit 2026-11-14, S11: a rule with a nonsense value is refused when it is built, not scored into NaN. */
 class TasteConfigAuditTest {
     private fun refused(build: () -> Any) {
         assertThrows(IllegalArgumentException::class.java) { build() }

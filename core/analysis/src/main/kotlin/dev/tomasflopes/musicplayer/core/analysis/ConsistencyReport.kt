@@ -4,7 +4,6 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
 
-/** The largest gap on one v1 feature across the songs compared, and how many songs were over the tolerance. */
 data class FeatureGap(
     val name: String,
     val maxGap: Double,
@@ -13,11 +12,6 @@ data class FeatureGap(
     val songsOver: Int,
 )
 
-/**
- * The debug "Consistency report" (ADR 0060): how far a fresh phone analysis is from the profile the Mac made, per v1
- * feature. Tempo is compared in BPM (limit 1), the others as a share of the stored value (limit 2 %), except the two
- * onset-based features, which get 5 % on real music (ADR 0067).
- */
 object ConsistencyReport {
     private const val TEMPO_LIMIT_BPM = 1.0
     private const val RELATIVE_LIMIT = 0.02
@@ -26,7 +20,6 @@ object ConsistencyReport {
     private const val FLOOR = 1e-4
     private const val PERCENT = 100
 
-    /** Each pair is (stored profile, fresh profile) of one song. */
     fun compare(pairs: List<Pair<SoundProfile, SoundProfile>>): List<FeatureGap> =
         (0 until SoundProfile.FEATURE_COUNT).map { index ->
             val isTempo = index == SoundProfile.TEMPO

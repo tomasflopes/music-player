@@ -2,11 +2,6 @@ package dev.tomasflopes.musicplayer.core.taste.suggest
 
 import dev.tomasflopes.musicplayer.core.model.Song
 
-/**
- * Applies every [SuggestionFilter] to the candidates and keeps the best [limit]. A song needs points from at least
- * one relevance check and a total above zero, so a pure random pick is never shown (design 7.13). Best first; ties go
- * to the lower song id so the same input always gives the same list.
- */
 class SuggestionRanker(
     filters: Set<SuggestionFilter>,
 ) {

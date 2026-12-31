@@ -3,7 +3,6 @@ package dev.tomasflopes.musicplayer.core.tags
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 
-/** Counts what a reader pulls into memory, as opposed to what it skips over. */
 internal class RecordingTagSource(
     private val bytes: ByteArray,
 ) : TagSource {

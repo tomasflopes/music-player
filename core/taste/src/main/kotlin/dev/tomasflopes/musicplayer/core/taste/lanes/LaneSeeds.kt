@@ -13,11 +13,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.random.Random
 
-/**
- * The seed songs of a lane's day (ADR 0156): enjoyed songs first, distinct ones after them and in the places the
- * enjoyed ones leave. The same for the same lane, day, library and log, because only rows from before the day count.
- * Empty when the lane has no mix.
- */
 class LaneSeeds(
     private val config: LaneConfig = LaneConfig(),
     private val guard: IsolationGuard = IsolationGuard(),
@@ -36,7 +31,6 @@ class LaneSeeds(
         val picked = mutableListOf<Song>()
         val keys = HashSet<String>()
 
-        // Isolation is asked only about drawn songs: it scans the whole space.
         fun draw(
             from: List<Song>,
             upTo: Int,
@@ -56,7 +50,6 @@ class LaneSeeds(
         return picked
     }
 
-    /** Those of [songs] with a row from before [before] that was listened to for the needed share. */
     private fun enjoyed(
         songs: List<Song>,
         events: List<PlayEvent>,

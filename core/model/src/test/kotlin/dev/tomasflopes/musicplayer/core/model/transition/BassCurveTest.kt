@@ -5,12 +5,7 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-/**
- * The bass schedule (design phase 7, slice 3). At 120 BPM a beat is 500 ms and a bar 2 s, so an overlap of 8 bars
- * lasts 16 s, its middle bar starts at 8 s and the swap of 2 beats takes 1 s (progress 0.5 to 0.5625).
- */
 class BassCurveTest {
-    /** The numbers of slice 3 (ADR 0100); the phase 7b defaults are in `BassLeversTest`. */
     private val config =
         TransitionConfig(
             overlapBars = 8,
@@ -69,7 +64,6 @@ class BassCurveTest {
             largest = maxOf(largest, kotlin.math.abs(now - previous))
             previous = now
         }
-        // 24 dB over 1000 ms is 0.024 dB per ms; the schedule is linear in dB and has no jump.
         assertEquals(0.024f, largest, 0.002f)
     }
 

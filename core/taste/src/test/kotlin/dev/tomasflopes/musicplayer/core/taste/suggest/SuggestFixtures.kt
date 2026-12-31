@@ -7,7 +7,6 @@ import dev.tomasflopes.musicplayer.core.model.SongArtists
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.ports.SongArtistSource
 
-/** A song by [artist] (the main artist's id), optionally on [album]. */
 internal fun suggestSong(
     id: Long,
     artist: Long = id,
@@ -32,7 +31,6 @@ internal fun suggestSong(
     hasCover = false,
 )
 
-/** The artists of the songs in [library] (main artist from the song), plus [featured] artists per song id. */
 internal class FakeSongArtists(
     private val library: List<Song> = emptyList(),
     private val featured: Map<Long, List<Long>> = emptyMap(),
@@ -50,7 +48,6 @@ internal class FakeSongArtists(
     }
 }
 
-/** A context where the playlist holds [members] and nothing else is known unless given. */
 internal fun contextOf(
     members: List<Song>,
     dismissed: List<Song> = emptyList(),

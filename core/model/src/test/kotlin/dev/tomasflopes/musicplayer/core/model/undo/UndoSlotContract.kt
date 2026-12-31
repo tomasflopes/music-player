@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Every [UndoSlot] must pass these. A new implementation's test class extends this one. */
 abstract class UndoSlotContract {
     abstract fun slot(): UndoSlot
 

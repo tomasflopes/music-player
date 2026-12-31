@@ -5,19 +5,9 @@ import kotlin.math.roundToLong
 
 private const val MS_PER_SECOND = 1_000.0
 
-/** Reads what a beat-synced transition needs out of the 33 fixed floats of a stored profile (ADR 0065, 0092). */
 object TransitionProfiles {
-    /**
-     * The grid, the confidence, the tempo candidates and the four boundaries, in ms. Returns null when the numbers
-     * cannot be a beat grid (not finite, a negative time, no tempo, boundaries out of order); a transition then falls
-     * back to the crossfade.
-     */
     fun fromFixed(fixed: FloatArray): TransitionProfile? = fromProfile(SoundProfile(fixed, FloatArray(0)))
 
-    /**
-     * Like [fromFixed], from a whole stored BLOB: the energy curve is read too, for the talking outro (ADR 0104).
-     * Null for bytes that cannot be a profile.
-     */
     fun fromBlob(bytes: ByteArray): TransitionProfile? =
         runCatching { fromProfile(ProfileBlobCodec.decode(bytes)) }.getOrNull()
 

@@ -10,11 +10,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.random.Random
 
-/**
- * Audit 2026-11-14, S16: how long one recompute of the whole board takes (ADR 0023 switches to a cached table at
- * about 150 ms on the phone). Times [TasteScorer.score] only, on the machine running the tests, not the Room read
- * and not the phone. The bound is a loose sanity check; the number is printed and written to build/.
- */
 class TasteScorerBenchmarkAuditTest {
     private val day = 86_400_000L
     private val now = 1_000 * day

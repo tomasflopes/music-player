@@ -21,11 +21,6 @@ import kotlinx.coroutines.flow.map
 import java.time.Clock
 import kotlin.coroutines.CoroutineContext
 
-/**
- * Scores the last `horizonDays` of the logs each time they are read or change (ADR 0023, 0049). Nothing is stored,
- * so a changed weight applies at once and there is nothing to rebuild. The scoring runs on [computeOn] because a
- * year of log is tens of thousands of rows and the collector is usually the main thread.
- */
 class OnDemandScoreBoard(
     private val events: PlayEventSource,
     private val scorer: TasteScorer,
@@ -61,7 +56,6 @@ class OnDemandScoreBoard(
         val searches: List<SearchEvent>,
     )
 
-    /** The query's lower bound was fixed when collection began; the horizon moves with the clock. */
     private suspend fun rank(logs: Logs): TasteScores {
         val now = clock.millis()
         val oldest = now - config.decay.horizonMs

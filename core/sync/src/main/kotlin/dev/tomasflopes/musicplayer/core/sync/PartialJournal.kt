@@ -5,10 +5,6 @@ data class PartialEntry(
     val version: Long,
 )
 
-/**
- * The partials a writer has started (ADR 0136), so none has to be searched for. [root] is the writer's own folder:
- * writers on other folders never see each other's entries.
- */
 interface PartialJournal {
     suspend fun all(root: String): List<PartialEntry>
 
@@ -25,10 +21,6 @@ interface PartialJournal {
     )
 }
 
-/**
- * The journalled partials that are on disk, with the size [sizeOf] the partial path reports. An entry with no file is
- * dropped, but only while [rootReadable]: an unreadable folder looks empty.
- */
 suspend fun PartialJournal.partials(
     root: String,
     rootReadable: () -> Boolean,

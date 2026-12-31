@@ -15,17 +15,14 @@ import org.junit.jupiter.api.Test
 import kotlin.random.Random
 
 class RadioPolicyTest {
-    /** A song by [artist] (default: an artist of its own), with a title and file name no other test song shares. */
     private fun by(
         id: Long,
         artist: Long = id,
     ): Song = song(id, 0).copy(artistId = ArtistId(artist), tagArtistName = "artist $artist")
 
-    /** One-dimensional space: each pair is a song id and its position, so the distance is the position gap. */
     private fun line(vararg points: Pair<Long, Float>) =
         SoundSpace(points.map { it.first }.toLongArray(), 1, points.map { it.second }.toFloatArray())
 
-    /** Songs 1..[count] at position = id, so song n is n - 1 away from song 1. */
     private fun ramp(count: Int) = line(*(1..count).map { it.toLong() to it.toFloat() }.toTypedArray())
 
     private val nearestOnly = RadioConfig(nearestShare = 1.0, explorationShare = 0.0, artistGap = 0)
@@ -67,7 +64,6 @@ class RadioPolicyTest {
     @Test
     fun `the seed's own point is the query, not an average of its neighbours`() {
         val library = (1L..4L).map { by(it) }
-        // Song 2 sits between 1 and 3 on the far side; only the seed's own point decides the order.
         val space = line(1L to 0f, 2L to 4f, 3L to 1f, 4L to -3f)
 
         val batch = pick(library, space, config = nearestOnly)
@@ -103,7 +99,6 @@ class RadioPolicyTest {
 
         val followers = pick(library, ramp(100), config = RadioConfig(explorationBand = 40)).drop(1).ids()
 
-        // 24 songs after the seed: 3 exploration (12 %) and 21 nearest (songs 2..22).
         assertEquals((2L..22L).toSet(), followers.filter { it <= 22 }.toSet())
         assertEquals(3, followers.count { it > 22 })
     }
@@ -116,7 +111,6 @@ class RadioPolicyTest {
         (1..20).forEach { random ->
             val followers = pick(library, ramp(200), config = config, random = random).drop(1).ids()
 
-            // Band = the 40 nearest candidates (songs 2..41); nothing from the rest of the library.
             assertTrue(followers.all { it <= 41 }, "seed $random drew outside the band: $followers")
             assertEquals(24, followers.size)
         }
@@ -167,7 +161,6 @@ class RadioPolicyTest {
 
     @Test
     fun `exploration obeys the artist cap too`() {
-        // Songs 2..60 are one artist, so the nearest and the exploration part both want that artist.
         val library = listOf(by(1)) + (2L..60L).map { by(it, artist = 99) } + (61L..100L).map { by(it) }
 
         val batch = pick(library, ramp(100))
@@ -344,7 +337,6 @@ class RadioPolicyTest {
     @Test
     fun `a refill leaves out a copy of a queued recording`() {
         val library = (1L..30L).map { by(it) }.toMutableList()
-        // Song 3 is the same recording as song 2 under another file name.
         library[2] =
             library[2].copy(title = library[1].title, tagArtistName = library[1].tagArtistName, fileName = "x.mp3")
 
@@ -371,8 +363,6 @@ class RadioPolicyTest {
         assertTrue(refill(library, ramp(5), seed = library[8]).isEmpty())
     }
 
-    // ADR 0087: song 1 sits alone at 0, songs 2..61 form a dense group from 10, and songs 100 and 101 (the seed's
-    // artist) sit far away at 40 and 41. The guard uses rank 2 here so the small space is enough.
     private val outlierLibrary =
         listOf(by(1)) + (2L..61L).map { by(it) } + listOf(by(100, artist = 1), by(101, artist = 1))
     private val outlierSpace =
@@ -389,8 +379,6 @@ class RadioPolicyTest {
 
         val batch = pick(outlierLibrary, outlierSpace, config = nearestOnly, guard = guard)
 
-        // 24 nearest slots, 7 of them for the seed's artist; the cap (3 per artist, the seed counts) leaves 2 own
-        // songs, so 22 sound songs (2..23) and then the two own songs, all in order of distance.
         assertEquals(listOf(1L) + (2L..23L).toList() + listOf(100L, 101L), batch.ids())
     }
 

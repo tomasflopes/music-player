@@ -1,9 +1,5 @@
 package dev.tomasflopes.musicplayer.core.model
 
-/**
- * What to show when a tag is missing (ADR 0007). Tags always win. An untagged `Artist - Title.mp3` gives both
- * fields; any other file name becomes the title, and the artist is [UNKNOWN_ARTIST].
- */
 object DisplayFallbacks {
     const val UNKNOWN_ARTIST = "Unknown artist"
     private const val SEPARATOR = " - "
@@ -21,7 +17,6 @@ object DisplayFallbacks {
 
     private fun String?.present(): String? = this?.takeIf { it.isNotBlank() }
 
-    /** Split on the first ` - `. A bare number on the left (`01 - Intro`) is a track number, not an artist. */
     private fun artistAndTitle(fileName: String): Pair<String, String>? {
         val name = baseName(fileName)
         val separator = name.indexOf(SEPARATOR)

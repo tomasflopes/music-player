@@ -16,7 +16,6 @@ import dev.tomasflopes.musicplayer.core.model.log.StartedBy
 import kotlin.math.pow
 import kotlin.random.Random
 
-/** The sizes and habits behind [FullSizeLog]. */
 data class FullSizeLogConfig(
     val seed: Int = 20_261_230,
     val songs: Int = 14_000,
@@ -24,7 +23,6 @@ data class FullSizeLogConfig(
     val albums: Int = 1_400,
     val favourites: Int = 400,
     val favouriteShare: Double = 0.65,
-    /** Above 1 makes the first favourites much more played than the last. */
     val favouriteSkew: Double = 2.0,
     val playsPerDay: Int = 110,
     val quietDayShare: Double = 0.1,
@@ -33,11 +31,6 @@ data class FullSizeLogConfig(
     val burstShare: Double = 0.1,
 )
 
-/**
- * An invented library with sound profiles and a plausible listening log of [rows] rows that ends at [nowEpochMs]
- * (task D4): favourites played often and a long tail, skips, browsing bursts, every source and quiet days. The same
- * seed gives the same data. Nothing in it comes from a real library.
- */
 class FullSizeLog(
     val rows: Int,
     val nowEpochMs: Long,
@@ -47,12 +40,10 @@ class FullSizeLog(
 
     val songs: List<Song> = List(config.songs) { song(it) }
 
-    /** Invented feature values, one profile per song. */
     val profiles: List<RawSoundProfile> = songs.map { profile(it) }
 
     private val favourites: List<Song> = songs.shuffled(random).take(config.favourites)
 
-    /** Oldest first, exactly [rows] of them. */
     val plays: List<PlayEvent> = log()
 
     val playlistAdds: List<PlaylistAddEvent> =
@@ -70,7 +61,6 @@ class FullSizeLog(
     private fun song(index: Int): Song {
         val id = index + 1L
         val albumId = 1L + index % config.albums
-        // An album belongs to one artist; squaring gives some artists more albums than others.
         val artistId = 1L + (albumId * albumId) % config.artists
         return Song(
             id = SongId(id),
@@ -100,7 +90,6 @@ class FullSizeLog(
         return RawSoundProfile(song.id.value, fixed)
     }
 
-    /** Walks back one day at a time from now until there are [rows] rows. */
     private fun log(): List<PlayEvent> {
         val log = ArrayList<PlayEvent>(rows)
         var dayStart = nowEpochMs - MS_PER_DAY

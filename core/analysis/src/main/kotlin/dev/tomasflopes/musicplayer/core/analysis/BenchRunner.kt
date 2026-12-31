@@ -2,7 +2,6 @@ package dev.tomasflopes.musicplayer.core.analysis
 
 import dev.tomasflopes.musicplayer.core.analysis.config.SpectrumConfig
 
-/** What one song cost, stage by stage (ADR 0054): (a) full decode, (b) seek-decode of the windows, (c) the spectrum. */
 data class SongTimings(
     val sampleRate: Int,
     val fullDecodeNs: Long,
@@ -12,17 +11,12 @@ data class SongTimings(
     val totalNs: Long get() = fullDecodeNs + seekDecodeNs + spectrumNs.values.sum()
 }
 
-/**
- * Times one song through the stages of the spike. Shared by `analyser bench` and the phone's "Analysis benchmark"
- * screen, so both measure the same thing; only the [PcmSource] differs.
- */
 class BenchRunner(
     private val source: PcmSource,
     private val planner: WindowPlanner = WindowPlanner(),
     private val spectrum: List<SpectrumConfig> = SpectrumConfig.SPIKE_VARIANTS,
     private val nanoTime: () -> Long = System::nanoTime,
 ) {
-    /** Throws [PcmDecodeException] when the file cannot be decoded. */
     fun measure(location: String): SongTimings {
         val fullStart = nanoTime()
         val full = source.decodeAll(location)
@@ -36,7 +30,6 @@ class BenchRunner(
         return SongTimings(full.sampleRate, fullNs, seekNs, spectrumNs)
     }
 
-    /** Includes the [PcmSource.info] call, because seeking needs the duration to place the windows. */
     private fun timeSeekDecode(location: String): Long {
         val start = nanoTime()
         val info = source.info(location)

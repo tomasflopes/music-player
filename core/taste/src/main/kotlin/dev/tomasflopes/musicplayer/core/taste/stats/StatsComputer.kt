@@ -7,10 +7,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/**
- * Builds the [PeriodStats] of one period from the aggregate queries (ADR 0088). A period with no plays stops after
- * the first query, so an empty month costs one read. Rows are read for one rule only: most skipped.
- */
 class StatsComputer(
     private val aggregates: ListeningAggregates,
     private val zone: ZoneId,
@@ -22,7 +18,6 @@ class StatsComputer(
         const val NEW_ARTISTS = 3
     }
 
-    /** [nowEpochMs] inside the period compares it with the same stretch of the one before; else with all of it. */
     suspend fun compute(
         period: StatsPeriod,
         nowEpochMs: Long = Long.MAX_VALUE,
@@ -67,7 +62,6 @@ class StatsComputer(
         )
     }
 
-    /** Null when the log starts after the first day of the period before: half a month makes any rise huge. */
     private suspend fun previousListenedMs(
         period: StatsPeriod,
         logStart: LocalDate?,
@@ -83,7 +77,6 @@ class StatsComputer(
                 val now = Instant.ofEpochMilli(nowEpochMs).atZone(zone).toLocalDateTime()
                 PeriodTimeline.sameStretchEnd(period, now, zone)
             }
-        // At the very start of a period the stretch is empty, and a range must not be.
         return if (end > whole.startEpochMs) aggregates.listenedMs(TimeRange(whole.startEpochMs, end)) else 0L
     }
 }

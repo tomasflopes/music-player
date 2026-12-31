@@ -2,13 +2,11 @@ package dev.tomasflopes.musicplayer.core.model
 
 import java.text.Normalizer
 
-/** One letter of the A–Z fast-scroller and the first list position it jumps to. */
 data class Section(
     val label: Char,
     val firstIndex: Int,
 )
 
-/** A–Z sections over an already sorted list. Accented letters go under their base letter; anything else is `#`. */
 object SectionIndexer {
     const val OTHER = '#'
     private val ACCENTS = Regex("\\p{Mn}+")

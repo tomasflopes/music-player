@@ -30,7 +30,6 @@ class ArtistLinkFilterTest : SuggestionFilterContract() {
 
     @Test
     fun `a candidate that features a playlist artist scores the featured weight`() {
-        // The candidate's main artist is 20 and its title features artist 10, who is in the playlist.
         val candidate = suggestSong(2, artist = 20)
         val context =
             SuggestionContext(

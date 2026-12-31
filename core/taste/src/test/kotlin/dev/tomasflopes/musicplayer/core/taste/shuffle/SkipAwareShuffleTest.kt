@@ -17,12 +17,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.random.Random
 
-/** Every shuffle contract holds when nothing has a score: the strategy is then smart shuffle. */
 class SkipAwareShuffleUnscoredTest : ShuffleStrategyContract() {
     override fun strategy(): ShuffleStrategy = SkipAwareShuffle({ emptyMap() })
 }
 
-/** ...and when one song in ten has a negative score. */
 class SkipAwareShuffleSkippedTest : ShuffleStrategyContract() {
     override fun strategy(): ShuffleStrategy =
         SkipAwareShuffle({ (0L until 16_000L step 10).associate { SongId(it) to -3.0 } })
@@ -98,7 +96,7 @@ class SkipAwareShuffleTest {
             val order = shuffle.order(items, Random(seed))
             listOf(0L, 41L, 82L).forEach { id ->
                 val at = order.indexOfFirst { it.songId.value == id }
-                if (at > order.size - 30) return@forEach // the tail has nothing left to place around
+                if (at > order.size - 30) return@forEach
                 val artist = order[at].mainArtistId
                 val near =
                     order.subList(maxOf(0, at - 4), minOf(order.size, at + 5)).filterIndexed { i, _ ->

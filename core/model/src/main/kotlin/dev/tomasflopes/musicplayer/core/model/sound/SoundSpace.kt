@@ -4,21 +4,12 @@ import java.util.PriorityQueue
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.sqrt
 
-/** One result of a nearest-song search: the row in the space, the song, and its distance to the query. */
 data class Neighbour(
     val row: Int,
     val songId: Long,
     val distance: Double,
 )
 
-/**
- * The sound of the library as points (ADR 0068, 0069): [songIds] (one per row), [dim] floats per song, all in
- * [values] row by row. The values are already normalised to 0..1 and weighted, so the distance between two rows is
- * plain Euclidean. Pure Kotlin; nothing here knows what the dimensions mean.
- *
- * [levels], when there are any, is one loudness level of 0..1 per row (ADR 0139). It is not a dimension: no distance
- * reads it.
- */
 class SoundSpace(
     val songIds: LongArray,
     val dim: Int,
@@ -43,14 +34,12 @@ class SoundSpace(
 
     private val memos = ConcurrentHashMap<Any, Any>()
 
-    /** Something worked out once for this space and [key], for example the outlier threshold (ADR 0087). */
     @Suppress("UNCHECKED_CAST")
     internal fun <T : Any> memo(
         key: Any,
         compute: () -> T,
     ): T = memos.computeIfAbsent(key) { compute() } as T
 
-    /** The row of [songId], or -1 when the space has no point for it. */
     fun indexOf(songId: Long): Int = rowOfSong[songId] ?: -1
 
     fun vector(row: Int): FloatArray = values.copyOfRange(row * dim, row * dim + dim)
@@ -67,7 +56,6 @@ class SoundSpace(
         return sqrt(sum)
     }
 
-    /** The mean point of [rows] ([dim] values), for example the sound of an artist. [rows] must not be empty. */
     fun centroid(rows: List<Int>): DoubleArray {
         require(rows.isNotEmpty()) { "A centroid needs at least one row" }
         val sum = DoubleArray(dim)
@@ -78,7 +66,6 @@ class SoundSpace(
         return sum
     }
 
-    /** Distance from [row] to an arbitrary point of [dim] values (a cluster centre, say). */
     fun distanceTo(
         row: Int,
         point: DoubleArray,
@@ -92,17 +79,12 @@ class SoundSpace(
         return sqrt(sum)
     }
 
-    /**
-     * The [k] rows closest to [row], nearest first, never [row] itself. Rows for which [accept] is false are
-     * skipped. Equal distances go to the lower song id, so the answer does not depend on row order.
-     */
     fun nearest(
         row: Int,
         k: Int,
         accept: (Int) -> Boolean = { true },
     ): List<Neighbour> = nearestBy(k, { it != row && accept(it) }) { distance(row, it) }
 
-    /** Same as [nearest], to an arbitrary [point]. */
     fun nearestTo(
         point: DoubleArray,
         k: Int,
@@ -115,7 +97,6 @@ class SoundSpace(
         distance: (Int) -> Double,
     ): List<Neighbour> {
         if (k <= 0) return emptyList()
-        // A max-heap of the best k so far: the head is the worst of them and leaves first.
         val worstFirst = compareByDescending<Neighbour> { it.distance }.thenByDescending { it.songId }
         val heap = PriorityQueue(k, worstFirst)
         for (row in 0 until size) {

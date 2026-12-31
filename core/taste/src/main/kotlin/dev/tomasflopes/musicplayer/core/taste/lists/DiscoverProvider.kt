@@ -17,17 +17,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlin.coroutines.CoroutineContext
 import kotlin.random.Random
 
-/**
- * Songs not heard yet ([HeardRule]), led by the artists the owner likes and, with [SoundAwareDiscoverPolicy], by
- * songs that sound like the owner's liked songs (design §7.7, ADR 0063, 0071). The work is the [rule]'s; this class
- * feeds it the library, the set of heard songs, the artist and song scores and the sound space, and re-picks when
- * any of them changes. The random part is seeded by the local day of [days] (ADR 0144): the same list all day, also
- * after a restart, another one the next day, and no reshuffle while it is open. Picking runs on [computeOn] because
- * it walks the whole library.
- *
- * [vectors] may be `null` (no sound known): the rule then gets no space and a sound-aware rule falls back to the
- * artist-only list.
- */
 class DiscoverProvider(
     private val songs: SongReader,
     private val heard: HeardSongSource,
@@ -58,7 +47,6 @@ class DiscoverProvider(
             rule.pick(input, Random(day.seed))
         }
 
-    /** The space is built once per process (ADR 0069), so asking on every collection is cheap. */
     private fun space(): Flow<SoundSpace?> = flow { emit(vectors?.space()) }
 
     companion object {

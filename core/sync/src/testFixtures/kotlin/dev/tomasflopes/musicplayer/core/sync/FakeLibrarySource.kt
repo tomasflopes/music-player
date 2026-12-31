@@ -4,7 +4,6 @@ import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.io.InputStream
 
-/** An in-memory [LibrarySource] with the server's semantics and scripted failures, for the downloader's tests. */
 class FakeLibrarySource : LibrarySource {
     class Song(
         val bytes: ByteArray,
@@ -20,29 +19,22 @@ class FakeLibrarySource : LibrarySource {
     val songs = LinkedHashMap<String, Song>()
     val songCalls = mutableListOf<SongCall>()
 
-    /** Fails every call with this, if set. */
     var failure: SourceFailure? = null
 
-    /** The server ignores `Range` and always sends the whole file. */
     var ignoreRange = false
 
-    /** The server omits `Last-Modified`. */
     var omitLastModified = false
 
-    /** A ranged answer starts here instead of at the requested offset (a broken server). */
     var startOverride: Long? = null
 
-    /** The next song stream breaks after this many bytes. */
     var breakAfter: Int? = null
 
-    /** Runs when the stream has been read to this many bytes (to cancel the caller mid-copy). */
     var onBytesRead: ((Int) -> Unit)? = null
 
     var manifestEtag: String? = "\"m0\""
     var manifestText: String = ""
     var profiles: String = ""
 
-    /** Rebuilds the manifest from [songs] under a new ETag. */
     fun publish() {
         val files = songs.map { (p, s) -> ManifestFile(p, s.bytes.size.toLong(), s.modifiedMs, s.modifiedMs) }
         publishRaw(ManifestCodec.write(Manifest(0, 1, "Music", files)))
@@ -132,7 +124,6 @@ class FakeLibrarySource : LibrarySource {
     }
 }
 
-/** [FakeLibrarySource] as a [SourceHarness], so the contract runs on it. */
 class FakeSourceHarness : SourceHarness {
     private val fake = FakeLibrarySource()
     override val source: LibrarySource = fake

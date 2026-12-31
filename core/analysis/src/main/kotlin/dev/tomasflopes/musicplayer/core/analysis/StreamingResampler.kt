@@ -12,11 +12,6 @@ private const val CUTOFF_SHARE = 0.45
 private const val HALF = 0.5
 private const val TRIM_AFTER = 4_096
 
-/**
- * Windowed-sinc resampler that takes input in chunks of any size (ADR 0065). Every output sample is computed from
- * absolute input positions with exact integer phase arithmetic, so the result does not depend on how the input was
- * chunked. Equal rates pass the samples through untouched.
- */
 class StreamingResampler(
     inRate: Int,
     outRate: Int,
@@ -39,7 +34,6 @@ class StreamingResampler(
         if (!passthrough) buildKernels(inRate, outRate)
     }
 
-    /** Feeds the first [count] samples of [input]; returns the output samples that are now complete. */
     fun push(
         input: FloatArray,
         count: Int = input.size,
@@ -51,7 +45,6 @@ class StreamingResampler(
         return out
     }
 
-    /** Ends the stream, treating what follows the last sample as silence, and returns the remaining output. */
     fun finish(): FloatArray = if (passthrough) FloatArray(0) else produce(final = true)
 
     private fun buildKernels(
@@ -109,7 +102,6 @@ class StreamingResampler(
         return out.toArray()
     }
 
-    /** True when every input sample the next output needs is here (or, at the end, when it lies inside the song). */
     private fun nextOutputIsReady(final: Boolean): Boolean {
         val numerator = nextOut * step
         val position = numerator / phases

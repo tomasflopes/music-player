@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
-/** Version 2 is invented: only version 1 exists. */
 class ActiveVersionRuleTest {
     private val rule = ActiveVersionRule()
 

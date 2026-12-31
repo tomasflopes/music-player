@@ -7,10 +7,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * The talk heuristic on synthetic energy curves (design phase 7, slice 4, ADR 0104). The default song has an intro to
- * 20 s, a body at 0.2 to 160 s and a tail at 0.04 to 178 s, so the tail is 18 s at 0.2 of the body.
- */
 class TalkDetectorTest {
     private val config = TransitionConfig()
 

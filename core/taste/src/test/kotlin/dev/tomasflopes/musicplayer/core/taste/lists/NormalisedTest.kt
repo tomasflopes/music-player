@@ -14,7 +14,6 @@ class NormalisedTest {
         }
     }
 
-    /** `MUSICPLAYER_BENCH=1`; the report is in `build/duplicate-key-benchmark.txt`. */
     @Test
     @EnabledIfEnvironmentVariable(named = "MUSICPLAYER_BENCH", matches = "1")
     fun `speed over a mixed library of 14,000 songs`() {

@@ -14,24 +14,6 @@ import kotlin.math.roundToInt
 import kotlin.math.tanh
 import kotlin.random.Random
 
-/**
- * Discover that also listens to the sound (ADR 0071). Pure Kotlin. Steps 1, 3 and 4 are those of [DiscoverPolicy].
- *
- * 1. Candidates: not heard yet (ADR 0143), a copy of a recording counted once (ADR 0070).
- * 2. Rank = [DiscoverConfig.artistWeight] x the artist's squashed taste score + [DiscoverConfig.soundWeight] x sound
- *    term + [DiscoverConfig.soundRandomWeight] x the seeded random part (same hash as [DiscoverPolicy]).
- *    The sound term comes from the [MixQuery] key (ADR 0076: distance to the nearest anchor over that anchor's reach)
- *    as `exp(-key) - exp(-neutralKey)`: 0 for a song as far out as an anchor's reach, positive nearer, negative
- *    farther. A song with no sound profile gets 0, so it ranks by artist alone and is not buried. A song is never
- *    measured against itself or a copy of itself (ADR 0143).
- * 3. [DiscoverConfig.explorationShare] of the list is exploration: drawn at random, seeded, only from the
- *    [DiscoverConfig.explorationBand] candidates nearest to an anchor in sound (as the radio does, ADR 0075), so the
- *    list does not collapse onto the sound the artist scores favour. The rest is the best ranked. One per-artist cap
- *    holds for both, and exploration slots the best ranked cannot fill go back to them.
- * 4. The two parts are interleaved and spread so no main artist repeats within the gap (relaxed when too few).
- *
- * With no anchors (nothing liked has a profile) or no sound space, the list is exactly [fallback]'s.
- */
 class SoundAwareDiscoverPolicy(
     private val config: DiscoverConfig = DiscoverConfig(),
     private val fallback: DiscoverRule = DiscoverPolicy(config),
@@ -58,10 +40,6 @@ class SoundAwareDiscoverPolicy(
         anchors: List<Anchor>,
     ): MixRanking? = query.ranking(space, anchors.map { it.point })
 
-    /**
-     * The sound key of a song, against every anchor but its own. [shared] serves the songs that are no anchor.
-     * `null` when the song has no point, or no anchor is left.
-     */
     private fun keys(
         space: SoundSpace,
         anchors: List<Anchor>,
@@ -93,7 +71,6 @@ class SoundAwareDiscoverPolicy(
 
     private class Scored(
         val song: Song,
-        /** Rank key of the sound query, or `null` when the song has no point in the space. */
         val key: Double?,
         val rank: Double,
     )
@@ -128,7 +105,6 @@ class SoundAwareDiscoverPolicy(
         return interleaveEvenly(best + topUp, exploration)
     }
 
-    /** Holds the songs chosen so far, so both parts share one per-artist cap. */
     private class CapPicker(
         private val maxPerArtist: Int,
     ) {
@@ -160,7 +136,6 @@ class SoundAwareDiscoverPolicy(
     }
 
     private companion object {
-        /** Keeps the exploration draw independent of the random part of the rank, which uses the same salt. */
         const val EXPLORATION_SALT = 0x5DEECE66DL
     }
 }

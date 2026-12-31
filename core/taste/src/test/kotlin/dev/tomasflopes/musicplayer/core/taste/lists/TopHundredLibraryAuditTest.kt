@@ -19,7 +19,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** A library that changes while the list is being collected, like a rescan that retires or revives songs. */
 internal class MutableLibrary(
     initial: List<Song>,
 ) : SongReader,
@@ -56,7 +55,6 @@ internal class MutableLibrary(
     override suspend fun allSongRefs(): List<SongRef> = current.value.map { it.ref }
 }
 
-/** Audit 2026-11-14, S3: the Top 100 follows the library, not only the listening log. */
 class TopHundredLibraryAuditTest {
     private val board = FakeScoreBoard(listOf(SongScore(SongId(1), 2.0, 1), SongScore(SongId(2), 1.0, 1)))
 

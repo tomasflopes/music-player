@@ -4,9 +4,6 @@ import java.text.Normalizer
 import java.util.Locale
 import kotlin.random.Random
 
-// The first implementation of the duplicate key's text rule (ADR 0070), kept as the reference the fast one is held
-// to, on the JVM and on Android (whose regular expressions are another engine).
-
 private val MARKS = Regex("\\p{M}+")
 private val NOT_TEXT = Regex("[^\\p{L}\\p{N}\\s]+")
 private val SPACES = Regex("\\s+")
@@ -61,7 +58,6 @@ private val ALPHABETS =
         listOf("🔥", "🎵", "𝐀", "İ", "ß", "ﬁ", "\t", "\u00A0", "\u2003", "’", "–", "…", " "),
     )
 
-/** The edge cases, every character of the basic plane between two words, and [random] seeded random strings. */
 fun duplicateKeyTexts(random: Int = 100_000): Sequence<String> {
     val generator = Random(RANDOM_SEED)
     return EDGES.asSequence() +
@@ -70,7 +66,6 @@ fun duplicateKeyTexts(random: Int = 100_000): Sequence<String> {
 }
 
 private fun randomText(random: Random): String {
-    // Half of the strings stay in one or two alphabets, so that many of them never leave the fast path.
     val chosen = List(random.nextInt(1, 3)) { ALPHABETS.random(random) }
     return buildString {
         repeat(random.nextInt(0, MAX_LENGTH)) { append(chosen.random(random).random(random)) }

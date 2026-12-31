@@ -7,11 +7,9 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** What every [MixQuery] must do, whatever its rule. Each implementation has a subclass. */
 abstract class MixQueryContract {
     abstract fun query(config: MixConfig): MixQuery
 
-    /** Songs 1..[count] at position = id on one axis. */
     protected fun ramp(count: Int) = SoundSpace(LongArray(count) { it + 1L }, 1, FloatArray(count) { it + 1f })
 
     private val config = MixConfig(densityRank = 3)
@@ -28,7 +26,6 @@ abstract class MixQueryContract {
 
         val keys = (0 until space.size).map { ranking.keyOf(it) }
 
-        // Songs 5, 6, 7, 8 are 0, 1, 2, 3 away: the keys must not fall as the distance grows.
         assertTrue(keys[4] <= keys[5] && keys[5] <= keys[6] && keys[6] <= keys[7])
         assertTrue(keys[4] < keys[19])
     }

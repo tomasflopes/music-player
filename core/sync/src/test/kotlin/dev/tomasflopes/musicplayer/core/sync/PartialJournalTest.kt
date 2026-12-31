@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** What the next `partials()` says after a process died at each step (ADR 0136). */
 class PartialJournalTest {
     private val journal = InMemoryPartialJournal()
     private val writer = InMemoryLibraryWriter(journal)

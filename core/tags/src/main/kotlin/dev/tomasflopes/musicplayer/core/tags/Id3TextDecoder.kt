@@ -2,7 +2,6 @@ package dev.tomasflopes.musicplayer.core.tags
 
 import java.nio.charset.Charset
 
-/** Decodes the text of an ID3v2 text frame: one encoding byte (passed separately), then one or more values. */
 internal object Id3TextDecoder {
     private const val UTF16_WITH_BOM = 1
     private const val UTF16_BIG_ENDIAN = 2
@@ -12,10 +11,6 @@ internal object Id3TextDecoder {
     private val BOM_LITTLE_ENDIAN = byteArrayOf(0xFF.toByte(), 0xFE.toByte())
     private val BOM_BIG_ENDIAN = byteArrayOf(0xFE.toByte(), 0xFF.toByte())
 
-    /**
-     * Values are separated by NUL; trailing NULs are dropped. An unknown [encodingByte] is read as Latin-1,
-     * the ID3 default. UTF-16 without a byte order mark is read as little endian (what Windows tools write).
-     */
     fun decode(
         encodingByte: Int,
         bytes: ByteArray,
@@ -30,7 +25,6 @@ internal object Id3TextDecoder {
         return values.dropLastWhile { it.isEmpty() }
     }
 
-    /** A value with its own byte order mark sets the order for itself and for the values after it. */
     private fun utf16Values(
         bytes: ByteArray,
         initialOrder: Charset,
@@ -54,7 +48,6 @@ internal object Id3TextDecoder {
     private fun ByteArray.startsWith(prefix: ByteArray): Boolean =
         size >= prefix.size && prefix.indices.all { this[it] == prefix[it] }
 
-    /** Splits on a NUL that is [unitSize] bytes wide and aligned to [unitSize]; a dangling odd byte is ignored. */
     private fun splitOnNul(
         bytes: ByteArray,
         unitSize: Int,

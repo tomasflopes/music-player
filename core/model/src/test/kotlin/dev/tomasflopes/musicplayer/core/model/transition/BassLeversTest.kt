@@ -11,10 +11,6 @@ import org.junit.jupiter.api.Test
 import kotlin.math.abs
 import kotlin.math.pow
 
-/**
- * The phase 7b levers and the defaults chosen for phone speakers and earbuds (ADR 0109 to 0111). At 120 BPM a beat is
- * 500 ms and a bar 2 s.
- */
 class BassLeversTest {
     private val grid120 = BeatGrid(firstBeatMs = 500.0, tempoBpm = 120.0, beatsPerBar = 4, beatsPerPhrase = 16)
 
@@ -76,7 +72,6 @@ class BassLeversTest {
     @Test
     fun `the outgoing bass starts to go the lead before the incoming one opens and both end together`() {
         val curve = curveFor(TransitionConfig(bassSwapBeats = 1, bassOutgoingLeadBeats = 2, bassCutDb = -30f))
-        // Swap at 6000 ms for 500 ms; the outgoing cut runs from 5000 ms to 6500 ms.
 
         assertEquals(0f, curve.outgoingDb(4_900f / 12_000f))
         assertEquals(-30f * (500f / 1_500f), curve.outgoingDb(5_500f / 12_000f), 1e-3f)
@@ -105,7 +100,6 @@ class BassLeversTest {
             previous = now
         }
 
-        // 30 dB over 2.5 s is 0.012 dB per ms.
         assertEquals(0.012f, largest, 0.002f)
     }
 

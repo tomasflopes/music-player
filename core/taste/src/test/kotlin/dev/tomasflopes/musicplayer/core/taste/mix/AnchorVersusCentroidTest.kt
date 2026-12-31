@@ -8,15 +8,9 @@ import org.junit.jupiter.api.Test
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * The first task of slice 1 (plan, ADR 0076): both rules on a space with three clusters. A and B are two sounds the
- * seeds come from; D is a bridge of songs that sound like neither, halfway between them. The centroid of one seed from
- * each of A and B lands inside D, where no seed sound lives; the anchors stay in A and B.
- */
 class AnchorVersusCentroidTest {
     private val rows = ArrayList<Triple<Long, Float, Float>>()
 
-    /** A grid of [cols] x [rows] songs around ([cx], [cy]), ids from [firstId]; returns the id of the middle song. */
     private fun grid(
         firstId: Long,
         cx: Float,
@@ -38,7 +32,6 @@ class AnchorVersusCentroidTest {
     private val seedB = grid(101, 10f, 0f, 9, 5, 0.2f)
 
     init {
-        // D: 30 songs on a ring of radius 1 around (5, 0), ids 201..230.
         (0 until 30).forEach { i ->
             val angle = 2.0 * Math.PI * i / 30
             rows += Triple(201L + i, (5 + cos(angle)).toFloat(), sin(angle).toFloat())
@@ -82,7 +75,6 @@ class AnchorVersusCentroidTest {
 
         assertEquals(5.0, centre[0], 0.05)
         assertEquals(0.0, centre[1], 0.05)
-        // No song of A or B is within 4 of it; the nearest songs are the bridge's.
         val nearest = space.nearestTo(centre, 1).single()
         assertEquals("D", cluster(nearest.songId))
         assertTrue(nearest.distance > 0.9)

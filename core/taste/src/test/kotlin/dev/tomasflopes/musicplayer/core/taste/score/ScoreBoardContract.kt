@@ -6,9 +6,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Every [ScoreBoard] must pass these. A cached board's test class extends this one too (ADR 0023). */
 abstract class ScoreBoardContract {
-    /** A board over a log with rows for at least two different songs. */
     abstract fun board(): ScoreBoard
 
     @Test

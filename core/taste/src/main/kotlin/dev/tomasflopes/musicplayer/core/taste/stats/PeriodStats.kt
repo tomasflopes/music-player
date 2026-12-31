@@ -6,13 +6,11 @@ import dev.tomasflopes.musicplayer.core.model.stats.ArtistPlays
 import dev.tomasflopes.musicplayer.core.model.stats.SongPlays
 import java.time.LocalDate
 
-/** Songs heard for the first time ever in the period: how many, and who most of them are by. */
 data class NewDiscoveries(
     val count: Int,
     val artists: List<ArtistNewSongs>,
 )
 
-/** Everything the Wrapped cards of one period show, as ids and numbers (names and covers are the screen's job). */
 data class PeriodStats(
     val period: StatsPeriod,
     val totalPlays: Int,
@@ -24,14 +22,10 @@ data class PeriodStats(
     val mostSkipped: List<SongSkips>,
     val clock: ListeningClock,
     val comeback: Comeback?,
-    /** Listened time per day of a month, or per month of a year. */
     val bars: List<Long>,
     val longestDay: DayListened?,
-    /** The listened time of the period before, or of its matching stretch; null when the log cannot tell. */
     val previousListenedMs: Long?,
-    /** The log's first play is in this period, so "new songs" means nothing. */
     val logStartsHere: Boolean,
-    /** The period's first day, or the log's when [logStartsHere]. */
     val firstDay: LocalDate,
     val topArtistSongs: List<SongPlays>,
 ) {

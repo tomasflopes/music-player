@@ -5,14 +5,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Every [SuggestionFilter] must pass these. A new filter's test class extends this one (Guidelines 2.4). */
 abstract class SuggestionFilterContract {
     abstract fun filter(): SuggestionFilter
 
-    /** A playlist with songs that [related] has something in common with. */
     internal abstract fun context(): SuggestionContext
 
-    /** A song the filter has a reason to look at in [context]. */
     internal abstract fun related(): Song
 
     private val empty = SuggestionContext(emptyList(), emptyList())

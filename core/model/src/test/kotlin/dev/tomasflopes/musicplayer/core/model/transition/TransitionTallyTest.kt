@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-/** The debug tally of the techniques picked and the reasons for a fall-through (phase 7b, ADR 0112). */
 class TransitionTallyTest {
     private val dj = CrossfadeSettings(enabled = true, durationMs = 4_000, style = TransitionStyle.DJ_MIX)
     private val tally = TransitionTally()

@@ -2,7 +2,6 @@ package dev.tomasflopes.musicplayer.core.analysis
 
 import kotlin.math.ceil
 
-/** Nearest-rank percentiles, so a reported number is always one that was measured. */
 object Stats {
     const val MEDIAN = 0.5
     const val P95 = 0.95

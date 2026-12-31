@@ -3,17 +3,13 @@ package dev.tomasflopes.musicplayer.core.sync
 import kotlinx.coroutines.runBlocking
 import java.text.Normalizer
 
-/** A writer on a fresh, empty folder plus a way to see what is really stored there. */
 interface WriterHarness {
     val writer: LibraryWriter
 
-    /** Every file by the path it is stored under, partials included. */
     fun files(): Map<String, ByteArray>
 
-    /** How many times the writer has asked for the children of a folder since it was made. */
     fun childrenQueries(): Int
 
-    /** Puts [count] other files in the existing folder [dir], without the writer. */
     fun fill(
         dir: String,
         count: Int,
@@ -24,13 +20,11 @@ fun interface WriterHarnessFactory {
     fun create(): WriterHarness
 }
 
-/** One named check; plain code, so JUnit 5 and the debug screen both run it. */
 class WriterCheck(
     val name: String,
     val run: () -> Unit,
 )
 
-/** What every [LibraryWriter] must do (ADRs 0121, 0122). */
 object LibraryWriterContract {
     private const val LARGE_FOLDER = 1200
 

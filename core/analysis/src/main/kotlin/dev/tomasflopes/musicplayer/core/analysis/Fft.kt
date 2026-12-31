@@ -4,7 +4,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** In-place radix-2 FFT of a fixed power-of-two [size]. Tables are built once, so one instance serves every frame. */
 internal class Fft(
     val size: Int,
 ) {

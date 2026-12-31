@@ -7,7 +7,6 @@ sealed interface RecoveryStep {
         override val partial: PartialFile,
     ) : RecoveryStep
 
-    /** Append from [from] bytes, the partial's size. */
     data class Resume(
         override val partial: PartialFile,
         val from: Long,
@@ -18,7 +17,6 @@ sealed interface RecoveryStep {
     ) : RecoveryStep
 }
 
-/** What to do with partials left by an earlier run (ADR 0122). Never deletes a song, only `.partial` files. */
 object PartialRecovery {
     fun plan(
         partials: List<PartialFile>,

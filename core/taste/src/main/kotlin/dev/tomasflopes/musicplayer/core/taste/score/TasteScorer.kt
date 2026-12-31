@@ -7,10 +7,6 @@ import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
 import dev.tomasflopes.musicplayer.core.model.log.SearchItemType
 import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
 
-/**
- * The global taste score of every song in a stretch of the listening log (design §7.4). Pure: the result depends
- * only on the rows and on `now`, so changing a weight or the half-life and scoring again is the whole "rebuild".
- */
 class TasteScorer(
     config: TasteConfig = TasteConfig(),
 ) {
@@ -24,17 +20,11 @@ class TasteScorer(
     private val searchRule = config.search
     private val shuffleStarts = ArtistShuffleStarts(config.artist)
 
-    /** [events] oldest first, as logged. Every song with a row is returned, best first. */
     fun score(
         events: List<PlayEvent>,
         nowEpochMs: Long,
     ): List<SongScore> = scoreSongs(TasteSignals(plays = events), nowEpochMs)
 
-    /**
-     * Songs and artists from all three logs. An artist's score is what its songs earned (the main artist all of it,
-     * a featured artist [ArtistRule.featuredShare] of it) plus the signals that belong to the artist alone: artist
-     * shuffles started and artist search results. [artists] maps songs to their artists; unknown songs add nothing.
-     */
     fun scoreAll(
         signals: TasteSignals,
         artists: Map<SongId, SongArtists>,
@@ -79,8 +69,6 @@ class TasteScorer(
         events.forEachIndexed { index, event ->
             val tally = tallies.getOrPut(event.songId) { Tally() }
             val factor = (if (softened[index]) softening else 1.0) * decay.factor(nowEpochMs - event.startedAtEpochMs)
-            // A completed play forgives the skips before it (design §7.4); the +1 is added after. The start bonus
-            // and the end weight are tallied apart, so the -1 of a picked song skipped mid-way is forgiven too.
             if (outcomes[index] == PlayOutcome.COMPLETED) tally.negative = 0.0
             tally.add(rules.startBonusOf(event, outcomes[index]) * factor)
             tally.add(appChosenShare(event, rules.endWeightOf(event, outcomes[index]) * factor))
@@ -103,7 +91,6 @@ class TasteScorer(
             .sortedWith(RANKING)
     }
 
-    /** A skip of a song the app chose counts [skipShare] of its weight (ADR 0084); positives pass unchanged. */
     private fun appChosenShare(
         event: PlayEvent,
         contribution: Double,

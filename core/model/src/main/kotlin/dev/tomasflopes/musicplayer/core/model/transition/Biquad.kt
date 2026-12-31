@@ -8,10 +8,6 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/**
- * The five normalised coefficients of a biquad (`a0` is 1): `y = b0 x + z1`, with the state of [Biquad]. The low
- * shelf is the RBJ cookbook one with slope 1, which puts the corner half way down (12 dB for a 24 dB cut).
- */
 data class BiquadCoefficients(
     val b0: Double,
     val b1: Double,
@@ -19,7 +15,6 @@ data class BiquadCoefficients(
     val a1: Double,
     val a2: Double,
 ) {
-    /** The gain in dB at [freqHz] for audio at [sampleRate]: the filter's response, evaluated on the unit circle. */
     fun magnitudeDb(
         freqHz: Double,
         sampleRate: Int,
@@ -39,10 +34,8 @@ data class BiquadCoefficients(
     companion object {
         private const val DB_PER_DECADE = 20.0
 
-        /** Identity: `y = x`, bit for bit on a filter with no state. */
         val PASS_THROUGH = BiquadCoefficients(1.0, 0.0, 0.0, 0.0, 0.0)
 
-        /** A low shelf at [freqHz] with [gainDb] below the corner and 0 dB above it; 0 dB gives [PASS_THROUGH]. */
         fun lowShelf(
             sampleRate: Int,
             freqHz: Double,
@@ -68,10 +61,6 @@ data class BiquadCoefficients(
     }
 }
 
-/**
- * One channel of a biquad in transposed direct form II: the state is two numbers, so replacing [coefficients] while
- * audio runs does not make the output jump. Pure arithmetic, no allocation per sample.
- */
 class Biquad(
     var coefficients: BiquadCoefficients,
 ) {

@@ -60,7 +60,6 @@ class Id3RobustnessTest {
 
                 val result = reader.read(ByteArrayTagSource(damaged))
 
-                // The reader's last-resort catch reports "internal error"; damaged input must be handled on purpose.
                 val crashed = result is TagReadResult.Failure && result.reason.startsWith("internal error")
                 assertFalse(crashed, "round $round: $result")
             }

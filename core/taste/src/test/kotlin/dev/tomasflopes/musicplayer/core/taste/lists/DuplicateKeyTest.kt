@@ -64,7 +64,6 @@ class DuplicateKeyTest {
         val library = listOf(copy(2, "Dillaz", "Copo"))
         val retiredCopy = copy(1, "Dillaz", "Copo")
 
-        // The played id (1) is not in the library list; only library songs can name a key, so the copy stays.
         assertEquals(listOf(2L), library.unheard(setOf(retiredCopy.id)).map { it.id.value })
     }
 

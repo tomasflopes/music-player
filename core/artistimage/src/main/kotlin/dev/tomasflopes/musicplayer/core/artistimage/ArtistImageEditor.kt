@@ -2,11 +2,6 @@ package dev.tomasflopes.musicplayer.core.artistimage
 
 import dev.tomasflopes.musicplayer.core.model.ArtistId
 
-/**
- * The four things "Change photo" does (design 7.1): pick an online candidate, pick a gallery image, use the
- * generated image, go back to automatic. Each saves the choice, deletes the gallery copy it replaces and makes
- * the screens ask again.
- */
 class ArtistImageEditor(
     private val store: ArtistImageOverrideStore,
     private val files: LocalImageFiles,
@@ -19,7 +14,6 @@ class ArtistImageEditor(
         url: String,
     ) = replace(id, ArtistImageChoice.Remote(url))
 
-    /** [fileName] is a copy that is already in app storage. */
     suspend fun useLocalFile(
         id: ArtistId,
         fileName: String,

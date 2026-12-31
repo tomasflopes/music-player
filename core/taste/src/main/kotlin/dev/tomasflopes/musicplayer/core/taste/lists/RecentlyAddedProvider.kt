@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import java.time.Clock
 
-/** Songs added in the last N days (N from Settings), newest first. The first dynamic list. */
 class RecentlyAddedProvider(
     private val songs: SongReader,
     private val settings: SettingsRepository,
@@ -29,7 +28,6 @@ class RecentlyAddedProvider(
             .flatMapLatest { days -> songs.observeAddedSince(clock.instant().epochSecond - days * SECONDS_PER_DAY) }
 
     companion object {
-        /** Also the route argument of its screen, which shows the days window only for this list. */
         const val ID = "recently_added"
         private const val SECONDS_PER_DAY = 86_400L
     }

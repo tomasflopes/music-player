@@ -12,13 +12,11 @@ import java.io.InputStream
 import java.io.RandomAccessFile
 import kotlin.math.roundToInt
 
-/** One audited file: its path relative to the audited folder, and what the reader made of it. */
 internal data class AuditEntry(
     val path: String,
     val result: TagReadResult,
 )
 
-/** A real file on the Mac. Exercises the same seek-and-skip path the phone will use. */
 internal class FileTagSource(
     private val file: File,
 ) : TagSource {
@@ -37,7 +35,6 @@ internal class FileTagSource(
         }
 }
 
-/** Numbers that say whether the hand-written reader can be trusted with a real library (ADR 0006, layer 3). */
 internal class AuditReport(
     val entries: List<AuditEntry>,
     private val seconds: Double,
@@ -53,10 +50,8 @@ internal class AuditReport(
     val missingArtist = read.count { it.tags.artist == null }
     val missingAlbum = read.count { it.tags.album == null }
 
-    /** Decision C8: the first value is used; this count tells the owner whether that is good enough. */
     val multiValueArtist = read.count { success -> success.warnings.any { it in MULTI_VALUE_ARTIST } }
 
-    /** ADR 0007: how often the file name stands in for a missing tag. */
     val titlesFromFileName = read.count { it.tags.title == null }
     val artistsFromFileName =
         read.zip(fileNames).count { (success, fileName) ->
@@ -138,7 +133,6 @@ internal class AuditReport(
     }
 }
 
-/** Runs [Id3TagReader] over a real music folder, read-only, and writes what it found to the build directory. */
 internal object LibraryAudit {
     private const val NANOS_PER_SECOND = 1e9
 
@@ -160,10 +154,6 @@ internal object LibraryAudit {
         return AuditReport(entries, (System.nanoTime() - start) / NANOS_PER_SECOND)
     }
 
-    /**
-     * Arguments: the music folder, the output folder, and optionally a comma-separated list of album titles
-     * whose computed order goes into the summary. Entry point of the `auditLibrary` Gradle task.
-     */
     @JvmStatic
     fun main(args: Array<String>) {
         val (root, out) = args.take(2).map(::File)

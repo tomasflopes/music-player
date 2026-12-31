@@ -3,25 +3,21 @@ package dev.tomasflopes.musicplayer.core.sync
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 
-/** A FAT-like folder: names ignore case, `?` becomes `_`, and a rename cannot overwrite. */
 class InMemoryLibraryWriter(
     private val journal: PartialJournal = InMemoryPartialJournal(),
 ) : LibraryWriter {
-    /** Test seams: inside [commit] between the delete and the rename, and an unreadable music root. */
     var beforeRename: () -> Unit = {}
     var rootReadable = true
 
     private val files = LinkedHashMap<String, ByteArray>()
     private val dirs = LinkedHashSet<String>()
 
-    /** Every file by the path it is stored under, partials included. */
     fun snapshot(): Map<String, ByteArray> = files.mapValues { it.value.copyOf() }
 
     private fun stored(name: String) = name.replace('?', '_')
 
     private fun findFile(path: String): String? = files.keys.firstOrNull { it.equals(path, ignoreCase = true) }
 
-    /** Resolves folders to their stored spelling, creating missing ones when [create]. */
     private fun place(
         path: String,
         create: Boolean,
@@ -63,7 +59,6 @@ class InMemoryLibraryWriter(
         try {
             body(out)
         } finally {
-            // Like a file: what was written before a failure or a cancel stays.
             if (key != null) files.remove(key)
             files[at] = out.toByteArray()
         }

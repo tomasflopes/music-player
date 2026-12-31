@@ -6,19 +6,13 @@ import dev.tomasflopes.musicplayer.core.tags.TagVersion.ID3V2_3
 import dev.tomasflopes.musicplayer.core.tags.TagVersion.ID3V2_4
 import dev.tomasflopes.musicplayer.core.tags.TagVersion.NONE
 
-/** One generated file: where it goes (relative to the device's shared storage) and what its tags must read as. */
 data class SampleFile(
     val path: String,
     val expected: RawTags,
     val inRoot: Boolean,
 )
 
-/**
- * A small, fully generated music library (silence with real tags) that covers the cases phase 1 has to get
- * right: album order, grouping, search traps, every tag version, covers, symbols, and a file outside the root.
- */
 object SampleLibrary {
-    /** The folder to pick as the music folder on the emulator. */
     const val ROOT = "Music/Sample"
     private const val A = "Sample A"
     private const val B = "Sample B"
@@ -29,7 +23,6 @@ object SampleLibrary {
     val files: List<SampleFile> =
         albumOne() + albumTwo() + sameName() + searchCases() + formats() + covers() + symbols() + outsideTheRoot()
 
-    /** Two discs of three tracks; file names sort differently from the track order. */
     private fun albumOne(): List<SampleFile> {
         val songs =
             listOf(
@@ -53,13 +46,11 @@ object SampleLibrary {
         }
     }
 
-    /** No track numbers: the order must come from the file names, 1, 2, 10 (not 1, 10, 2). */
     private fun albumTwo(): List<SampleFile> =
         listOf("1 - x" to "X", "2 - y" to "Y", "10 - z" to "Z").map { (fileName, title) ->
             inRoot("Album Two/$fileName.mp3", tags(ID3V2_4, title, B, "Album Two").copy(albumArtist = B))
         }
 
-    /** Two different albums that share a name; only the album artist tells them apart. */
     private fun sameName(): List<SampleFile> =
         listOf(A, B).flatMap { artist ->
             listOf("One", "Two").mapIndexed { index, title ->
@@ -68,7 +59,6 @@ object SampleLibrary {
             }
         }
 
-    /** The "Ed" search case: an artist called Ed, titles that merely contain "ed", and featured artists. */
     private fun searchCases(): List<SampleFile> =
         listOf(
             tags(ID3V2_3, "Ed One", ED, "Ed Songs"),
@@ -94,7 +84,6 @@ object SampleLibrary {
             inRoot("Covers/$title.mp3", tags(version, title, A, "Covers").copy(albumArtist = A, hasCover = true))
         }
 
-    /** Accents and symbols: shown exactly as tagged, found without typing the symbols. */
     private fun symbols(): List<SampleFile> =
         listOf(
             inRoot("Symbols/dots.mp3", tags(ID3V2_3, "Dots", "S.A.M-Ple", "Symbols")),
@@ -102,7 +91,6 @@ object SampleLibrary {
             inRoot("Symbols/maad.mp3", tags(ID3V2_3, "m.A.A.d sample (Remix)", B, "LOUD.")),
         )
 
-    /** Must never show up in the app: it is outside the picked folder. */
     private fun outsideTheRoot(): List<SampleFile> =
         listOf(SampleFile("Recordings/voice note.mp3", tags(ID3V2_3, "Voice note", "Me", "Recordings"), inRoot = false))
 

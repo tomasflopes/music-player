@@ -14,7 +14,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
-/** Bars, longest day and comparison (ADR 0166). */
 class PeriodTimelineTest {
     private val utc = ZoneId.of("UTC")
     private val lisbon = ZoneId.of("Europe/Lisbon")
@@ -60,7 +59,6 @@ class PeriodTimelineTest {
     @Test
     fun `both daylight saving days keep their plays in Lisbon`() =
         runTest {
-            // 28 March 2027 lasts 23 hours and 31 October 2027 lasts 25.
             val springRows =
                 listOf(play("2027-03-27T23:59:00Z"), play("2027-03-28T22:59:00Z"), play("2027-03-28T23:00:00Z"))
             val spring = stats(march, springRows, lisbon)
@@ -122,7 +120,6 @@ class PeriodTimelineTest {
                 )
             val year = StatsPeriod.Year(2028)
 
-            // 29 February becomes the end of 28 February.
             assertEquals(120_000, stats(year, rows, now = "2028-02-29T10:00:00Z").previousListenedMs)
             assertEquals(60_000, stats(year, rows, now = "2028-02-28T10:00:00Z").previousListenedMs)
             assertEquals(180_000, stats(year, rows).previousListenedMs)

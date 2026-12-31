@@ -9,7 +9,6 @@ import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.log.StartedBy
 import kotlinx.coroutines.runBlocking
 
-/** A library song as the contract seeds it, with explicit ids so every implementation can use the same ones. */
 data class ContractSong(
     val songId: Long,
     val artistId: Long,
@@ -17,16 +16,11 @@ data class ContractSong(
     val artistName: String = "artist $artistId",
 )
 
-/** One named check; plain code, so JUnit 5 (`check`) and JUnit 4 (`deviceCheck`, Room) can both run it. */
 class AggregatesCheck(
     val name: String,
     val run: () -> Unit,
 )
 
-/**
- * Builds a fresh [ListeningAggregates] holding exactly these songs and log rows (rows in logging order), counting
- * plays by [ListeningAggregatesContract.countedPlay].
- */
 fun interface AggregatesFactory {
     fun create(
         songs: List<ContractSong>,
@@ -34,11 +28,6 @@ fun interface AggregatesFactory {
     ): ListeningAggregates
 }
 
-/**
- * What every [ListeningAggregates] must do (ADR 0088): count in the rankings each row with enough listening, once
- * and whatever its source (ADR 0150), keep every row for the other numbers, rank by plays then by id, treat a range as half-open, count main artists and albums through the song, apply the
- * listened-time rule, find first-ever plays against the whole log, bucket by time, and keep log order.
- */
 object ListeningAggregatesContract {
     private const val B = ListeningAggregates.BUCKET_MS
     private val songs =
@@ -108,7 +97,6 @@ object ListeningAggregatesContract {
                 play(1, 1, listenedMs = 29_999, endedBy = EndedBy.SKIPPED),
                 play(2, 2, listenedMs = 30_000, endedBy = EndedBy.SKIPPED),
                 play(3, 3, listenedMs = 30_000, endedBy = EndedBy.STOPPED),
-                // Logged as completed, but the song is long enough to need the minimum.
                 play(4, 4, listenedMs = 29_999),
             )
         val aggregates = factory.create(songs, plays)

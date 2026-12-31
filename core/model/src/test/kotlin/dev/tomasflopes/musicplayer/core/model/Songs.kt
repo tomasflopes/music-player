@@ -1,6 +1,5 @@
 package dev.tomasflopes.musicplayer.core.model
 
-/** A song with only what ordering and grouping look at; every other field gets a harmless default. */
 internal fun song(
     fileName: String,
     disc: Int? = null,

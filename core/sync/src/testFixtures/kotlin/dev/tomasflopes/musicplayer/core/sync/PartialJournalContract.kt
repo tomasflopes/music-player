@@ -1,6 +1,5 @@
 package dev.tomasflopes.musicplayer.core.sync
 
-/** What every [PartialJournal] must do (ADR 0136). [journal] is empty. */
 object PartialJournalContract {
     suspend fun check(journal: PartialJournal) {
         journal.add("a/", "x.mp3", 1)

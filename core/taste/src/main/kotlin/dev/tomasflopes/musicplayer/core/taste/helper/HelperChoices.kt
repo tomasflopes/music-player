@@ -4,7 +4,6 @@ import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.mixes.Mix
 import dev.tomasflopes.musicplayer.core.model.mixes.MixId
 
-/** One button of the card. */
 sealed interface HelperChoice {
     data class OfMix(
         val id: MixId,
@@ -19,7 +18,6 @@ sealed interface HelperChoice {
     data object ShuffleAll : HelperChoice
 }
 
-/** A dynamic list as a candidate; an empty one is not offered. */
 data class HelperList(
     val id: String,
     val title: String,
@@ -27,18 +25,15 @@ data class HelperList(
     val hasSongs: Boolean,
 )
 
-/** What the choices are picked from. [lists] are in the order they are offered. */
 data class HelperContext(
     val playingSource: PlaySource?,
     val playingMixId: Long?,
     val mixes: List<Mix>,
-    /** Mix ids, the one played last first. */
     val recentMixIds: List<Long>,
     val lists: List<HelperList>,
     val libraryIsEmpty: Boolean,
 )
 
-/** The other mixes (last played first), then the lists, then Shuffle all; never what is playing now. */
 class HelperChoices(
     private val config: HelperConfig = HelperConfig(),
 ) {

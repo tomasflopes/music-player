@@ -7,21 +7,15 @@ import kotlin.math.sqrt
 
 private const val HALF = 0.5
 
-/**
- * The cost of the spectrum framing and nothing else: Hann window, FFT and a sum of magnitudes per frame. It stands in
- * for the real features of slice 2 so the timing spike can say how much of the budget the spectrum takes (ADR 0054).
- */
 class SpectrumCostStub(
     private val config: SpectrumConfig,
 ) {
     private val fft = Fft(config.fftSize)
     private val window = DoubleArray(config.fftSize) { HALF - HALF * cos(2.0 * PI * it / config.fftSize) }
 
-    /** Number of whole frames in [sampleCount] samples. */
     fun frameCount(sampleCount: Int): Int =
         if (sampleCount < config.fftSize) 0 else (sampleCount - config.fftSize) / config.hop + 1
 
-    /** Runs every frame of [mono]; the returned sum only exists so the work cannot be optimised away. */
     fun run(mono: FloatArray): Double {
         val re = DoubleArray(config.fftSize)
         val im = DoubleArray(config.fftSize)

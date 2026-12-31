@@ -4,20 +4,11 @@ import dev.tomasflopes.musicplayer.core.model.config.IsolationGuardConfig
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-/**
- * The outlier guard (ADR 0087). A song whose sound has few close relatives (its [IsolationGuardConfig.rank]-th nearest
- * distance is above the threshold) gets poor sound neighbours: the nearest songs are all about equally far and the
- * weaker features decide. For such a seed a share of the neighbour slots goes to songs of the seed's own artist.
- * The threshold is the [IsolationGuardConfig.thresholdPercentile] of the same distance over a deterministic sample of
- * the space (evenly spaced rows) and is computed once per [SoundSpace]. Pure Kotlin.
- */
 class IsolationGuard(
     private val config: IsolationGuardConfig = IsolationGuardConfig(),
 ) {
-    /** The distance above which a seed is isolated; infinite when the space has no row with enough neighbours. */
     fun threshold(space: SoundSpace): Double = space.memo(config) { computeThreshold(space) }
 
-    /** True when the [IsolationGuardConfig.rank]-th nearest distance of [row] is above [threshold]. */
     fun isIsolated(
         space: SoundSpace,
         row: Int,
@@ -26,15 +17,8 @@ class IsolationGuard(
         return distance > threshold(space)
     }
 
-    /** How many of [k] slots an isolated seed gives to its own artist. */
     fun artistSlots(k: Int): Int = (k * config.artistShare).roundToInt().coerceIn(0, maxOf(k, 0))
 
-    /**
-     * The [k] songs closest to [row] for the evaluation tools, nearest first, skipping rows [accept] refuses. A seed
-     * that is not isolated, or has no artist in [artistsOfSong], gets the plain sound list. An isolated one gets
-     * [artistSlots] songs whose main or featured artists include its main artist (the nearest of them), the rest
-     * nearest by sound, everything ordered by distance. With fewer artist songs than slots the rest is sound.
-     */
     fun blend(
         space: SoundSpace,
         row: Int,
@@ -58,7 +42,6 @@ class IsolationGuard(
         return (own + rest).sortedWith(compareBy<Neighbour> { it.distance }.thenBy { it.songId })
     }
 
-    /** The rows the threshold is measured on: all of them, or [sampleSize] evenly spaced ones. */
     internal fun sampleRows(
         size: Int,
         sampleSize: Int = config.sampleSize,
@@ -79,13 +62,11 @@ class IsolationGuard(
         return distances[lower] + (distances[upper] - distances[lower]) * (position - lower)
     }
 
-    /** The distance from [row] to its [IsolationGuardConfig.rank]-th nearest other row; null when there are fewer. */
     private fun rankDistance(
         space: SoundSpace,
         row: Int,
     ): Double? {
         val rank = config.rank
-        // The smallest distances so far, ascending; unfilled places stay infinite.
         val best = DoubleArray(rank) { Double.POSITIVE_INFINITY }
         for (other in 0 until space.size) {
             val distance = if (other == row) Double.POSITIVE_INFINITY else space.distance(row, other)
@@ -94,7 +75,6 @@ class IsolationGuard(
         return best[rank - 1].takeIf { it.isFinite() }
     }
 
-    /** Puts [distance] into the ascending [best], dropping the largest. */
     private fun insert(
         best: DoubleArray,
         distance: Double,

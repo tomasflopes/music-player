@@ -14,11 +14,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 
-/**
- * The songs with the best decayed global score (design §7.7), so the list follows current taste instead of
- * all-time counts. Only songs above `top.minScore` are listed and only songs still in the library: a song that
- * left it is skipped and the next one takes its place, and the list is rebuilt when the library changes.
- */
 class TopHundredProvider(
     private val board: ScoreBoard,
     private val songs: SongReader,
@@ -31,13 +26,11 @@ class TopHundredProvider(
     override val playSource = PlaySource.TOP100
     override val showsPlaces = true
 
-    /** Re-checks the library on every score change and on every library change (ADR 0034). */
     override fun songs(): Flow<List<Song>> =
         combine(board.observeRanked(), changes.observe().onStart { emit(Unit) }) { ranked, _ -> ranked }
             .map { ranked -> inLibrary(ranked.filter { it.score > config.top.minScore }.map { it.songId }) }
             .distinctUntilChanged()
 
-    /** Asks the library in chunks of the list size, best first, until the list is full or the ranking runs out. */
     private suspend fun inLibrary(ranked: List<SongId>): List<Song> {
         val size = config.top.size
         val found = ArrayList<Song>(size)

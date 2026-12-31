@@ -1,9 +1,5 @@
 package dev.tomasflopes.musicplayer.core.analysis
 
-/**
- * What the profiler stores for one song (ADR 0065). [fixed] is the stored layout, in order; [energyCurve] is the
- * variable-length tail, one RMS value per second. Everything is raw: normalising to 0..1 is phase 4's job.
- */
 class SoundProfile(
     val fixed: FloatArray,
     val energyCurve: FloatArray,
@@ -12,7 +8,6 @@ class SoundProfile(
         require(fixed.size == FIXED_SIZE) { "A profile has $FIXED_SIZE fixed values, not ${fixed.size}" }
     }
 
-    /** The 8 v1 features, in their stored order. */
     val features: FloatArray get() = fixed.copyOfRange(0, FEATURE_COUNT)
 
     val tempoBpm: Float get() = fixed[TEMPO]
@@ -31,10 +26,8 @@ class SoundProfile(
     val outroStartSeconds: Float get() = fixed[OUTRO_START]
     val musicEndSeconds: Float get() = fixed[MUSIC_END]
 
-    /** The 12 raw chroma bins, C first. */
     val chroma: FloatArray get() = fixed.copyOfRange(CHROMA_FIRST, CHROMA_FIRST + CHROMA_BINS)
 
-    /** Tempo candidate [slot] (0 is the best): BPM and score relative to the best; 0 and 0 when absent. */
     fun candidate(slot: Int): Pair<Float, Float> = fixed[CANDIDATES + 2 * slot] to fixed[CANDIDATES + 2 * slot + 1]
 
     override fun equals(other: Any?): Boolean =
@@ -42,6 +35,7 @@ class SoundProfile(
 
     override fun hashCode(): Int = 31 * fixed.contentHashCode() + energyCurve.contentHashCode()
 
+    // The order of the fixed floats is stored in the database and the export: only append.
     companion object {
         const val FEATURE_COUNT = 8
         const val CANDIDATE_SLOTS = 3
@@ -66,7 +60,6 @@ class SoundProfile(
         const val MUSIC_END = MUSIC_START + 3
         const val FIXED_SIZE = MUSIC_END + 1
 
-        /** Names of the fixed values, in stored order (the export header, ADR 0065). */
         val FIXED_NAMES: List<String> =
             listOf(
                 "tempo_bpm",

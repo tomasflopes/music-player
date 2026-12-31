@@ -19,7 +19,6 @@ class PastScorerTest {
     private val asOf = now - 60 * day
     private val past = PastScorer()
 
-    /** A picked play of [song] that went to the end, outside shuffle: worth +3 on its own. */
     private fun loved(
         song: Long,
         at: Long,

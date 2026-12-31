@@ -30,7 +30,6 @@ private const val SALIENCE_FULL = 0.35
 private const val LEVEL_FLOOR = 0.05
 private const val LEVEL_FULL = 0.5
 
-/** What the onset envelope says about the beat (ADR 0065). Times are frame offsets, converted by the caller. */
 internal class TempoResult(
     val tempoBpm: Double,
     val confidence: Double,
@@ -44,7 +43,6 @@ internal class TempoResult(
     }
 }
 
-/** Tempo, beat phase, pulse strength and onset count from one onset-strength envelope (one value per frame). */
 internal object TempoAnalysis {
     fun analyse(
         onset: FloatArray,
@@ -83,12 +81,6 @@ internal object TempoAnalysis {
         )
     }
 
-    /**
-     * 0 to 1: how much of the onset envelope is made of pulses rather than a steady level. A click track reads about
-     * 0.9, a held tone 0.1 to 0.2, noise 0.03 (measured on the test files). Below 0.15 there is no beat to be sure
-     * about; from 0.35 up the beat measures count in full. An envelope whose mean level is below 0.05 (a mathematically
-     * pure tone) counts for nothing whatever its shape, and one above 0.5 counts in full.
-     */
     private fun pulseFactor(
         y: DoubleArray,
         onset: FloatArray,
@@ -100,7 +92,6 @@ internal object TempoAnalysis {
         return peaky * audible
     }
 
-    /** The onset envelope minus its own 1 s centred moving mean, never below zero. */
     private fun detrend(
         onset: FloatArray,
         window: Int,
@@ -115,7 +106,6 @@ internal object TempoAnalysis {
         }
     }
 
-    /** Score of every tempo from 50.0 to 220.0 BPM in 0.1 steps: its pulse plus half the pulse at double tempo. */
     private fun scan(
         y: DoubleArray,
         framesPerSecond: Double,
@@ -131,7 +121,6 @@ internal object TempoAnalysis {
         }
     }
 
-    /** Sum of y[n] * e^(-i * 2 * pi * f * n) at [bpm], rotated step by step (deterministic, no trig per frame). */
     private fun fourier(
         y: DoubleArray,
         framesPerSecond: Double,
@@ -154,7 +143,6 @@ internal object TempoAnalysis {
         return re to im
     }
 
-    /** The three best scores that are the maximum within 2 % in BPM, best first, as (BPM, score). */
     private fun topPeaks(scores: DoubleArray): List<Pair<Double, Double>> {
         val peaks = mutableListOf<Pair<Double, Double>>()
         for (j in scores.indices) {
@@ -184,13 +172,11 @@ internal object TempoAnalysis {
         return (folded * TENTHS).roundToInt() / TENTHS
     }
 
-    /** The best peak's share of the candidate scores, rescaled so an even split reads 0 and a lone peak reads 1. */
     private fun confidence(scores: List<Double>): Double {
         val share = scores[0] / scores.sum()
         return ((share - EVEN_SPLIT) * CONFIDENCE_SCALE).coerceIn(0.0, 1.0)
     }
 
-    /** Largest normalised autocorrelation at the two whole lags around the beat [period] (in frames). */
     private fun autocorrelation(
         y: DoubleArray,
         period: Double,
@@ -206,7 +192,6 @@ internal object TempoAnalysis {
         return best.coerceIn(0.0, 1.0)
     }
 
-    /** Peaks of the detrended envelope above 1.5 times its mean, at least three frames apart. */
     private fun countOnsets(y: DoubleArray): Int {
         val threshold = ONSET_THRESHOLD * y.average()
         var count = 0

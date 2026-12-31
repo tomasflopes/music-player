@@ -10,7 +10,6 @@ import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.sin
 
-/** The smoothed bass shelf (design phase 7, slice 3, ADR 0101): dry/wet mix of a fixed full-cut shelf. */
 class BassShelfTest {
     private val sampleRate = 44_100
 
@@ -69,7 +68,6 @@ class BassShelfTest {
             for ((start, end) in listOf(-24f to 0f, 0f to -24f)) {
                 val shelf = shelf().apply { snapToDb(start) }
                 val all = tone(hz, 8_000)
-                // Warm the filter, then change the target and keep going in blocks the size of a typical buffer.
                 shelf.process(all, 3_000)
                 shelf.setTargetDb(end)
                 var at = 3_000

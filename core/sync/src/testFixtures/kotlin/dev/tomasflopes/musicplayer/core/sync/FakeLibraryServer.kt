@@ -11,7 +11,6 @@ import java.net.InetAddress
 import java.text.Normalizer
 import java.util.concurrent.CopyOnWriteArrayList
 
-/** One request the server saw. */
 data class ServedRequest(
     val method: String,
     val path: String,
@@ -21,12 +20,6 @@ data class ServedRequest(
     val ifNoneMatch: String?,
 )
 
-/**
- * The static server as measured on 2026-12-18 (ADR 0125), on MockWebServer: bearer token, ETag and 304, Range
- * and 206, `If-Range` by date or ETag, 416, 401 and 404 with empty bodies, `Last-Modified` from each file, no
- * compression, 0-byte files, percent-encoded paths that resolve in NFC and NFD. It serves an in-memory library.
- * Tests, instrumented tests and the debug screen share it (ADR 0127).
- */
 class FakeLibraryServer(
     val token: String = "test-token",
 ) : AutoCloseable {
@@ -48,7 +41,6 @@ class FakeLibraryServer(
     private var counter = 0
     private var redirect: String? = null
 
-    /** `http://127.0.0.1:<port>`. Starts the server on first use. */
     val baseUrl: String by lazy {
         server.dispatcher = dispatcher
         server.start(InetAddress.getByName("127.0.0.1"), 0)
@@ -59,7 +51,6 @@ class FakeLibraryServer(
 
     fun clearRequests() = log.clear()
 
-    /** Adds or changes a song. The manifest keeps saying what it said until [publish]. */
     @Synchronized
     fun put(
         path: String,
@@ -74,7 +65,6 @@ class FakeLibraryServer(
         files.remove(nfc(path))
     }
 
-    /** Rewrites `manifest.json` from the library as it is now and gives it a new ETag. */
     @Synchronized
     fun publish(generatedAt: Long = 0) {
         val list = files.map { (p, e) -> ManifestFile(p, e.bytes.size.toLong(), e.modifiedMs, e.modifiedMs) }
@@ -82,7 +72,6 @@ class FakeLibraryServer(
         manifestVersion++
     }
 
-    /** Serves [text] as the manifest, even if it is not one. */
     @Synchronized
     fun publishRaw(text: String) {
         manifestText = text
@@ -95,7 +84,6 @@ class FakeLibraryServer(
         profilesVersion++
     }
 
-    /** The next response for [path] is cut after [bytes] body bytes. */
     @Synchronized
     fun dropNextSongAfter(
         path: String,
@@ -104,13 +92,11 @@ class FakeLibraryServer(
         dropAfter = nfc(path) to bytes
     }
 
-    /** The manifest answers only after [ms]. */
     @Synchronized
     fun delayManifest(ms: Long) {
         manifestHeadersDelayMs = ms
     }
 
-    /** Every authorised request is answered with a 302 to this base URL (same path). */
     @Synchronized
     fun redirectTo(baseUrl: String) {
         redirect = baseUrl
@@ -210,7 +196,6 @@ class FakeLibraryServer(
             .setHeader("Accept-Ranges", "bytes")
     }
 
-    /** The bytes from [start]; if a drop is set for [path], declares them all but sends only [dropAfter] of them. */
     private fun body(
         path: String,
         bytes: ByteArray,
@@ -221,7 +206,6 @@ class FakeLibraryServer(
         val response = MockResponse()
         if (drop == null) return response.setBody(Buffer().write(rest))
         dropAfter = null
-        // MockWebServer closes the socket halfway through the body it holds, so hold twice what must get out.
         val held = rest.copyOf(minOf(rest.size, drop.second * 2))
         return response
             .setBody(Buffer().write(held))

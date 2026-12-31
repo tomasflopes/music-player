@@ -2,7 +2,6 @@ package dev.tomasflopes.musicplayer.core.artistimage
 
 import kotlin.coroutines.cancellation.CancellationException
 
-/** Asks the sources in priority order; the first that finds an image wins (ADR 0029). */
 class ArtistImageChain(
     sources: Collection<ArtistImageSource>,
 ) {
@@ -37,7 +36,6 @@ class ArtistImageChain(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // A broken source must not leave an artist without a picture.
             SourceResult.Miss
         }
 }

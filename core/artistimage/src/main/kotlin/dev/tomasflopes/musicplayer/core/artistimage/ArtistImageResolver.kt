@@ -8,11 +8,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/**
- * What the screens ask. Results are kept in memory (least recently used), and an artist asked for by several rows
- * at once is resolved once, in [scope], so a row scrolled away does not cancel the lookup the next row needs.
- * Anything that changes an answer calls [invalidate]; [changes] then ticks and visible rows ask again.
- */
 class ArtistImageResolver(
     private val chain: ArtistImageChain,
     private val scope: CoroutineScope,
@@ -26,10 +21,8 @@ class ArtistImageResolver(
     private val inFlight = HashMap<ArtistId, Deferred<ArtistImage>>()
     private val generation = MutableStateFlow(0)
 
-    /** Ticks every time an answer may have changed. */
     val changes: StateFlow<Int> = generation
 
-    /** The remembered answer, or `null`. Never starts a lookup. */
     fun peek(id: ArtistId): ArtistImage? = synchronized(lock) { results[id] }
 
     suspend fun resolve(artist: ArtistRef): ArtistImage {
@@ -45,10 +38,8 @@ class ArtistImageResolver(
         return done ?: checkNotNull(pending).await()
     }
 
-    /** Forgets one artist, e.g. after the owner changed the photo. */
     fun invalidate(id: ArtistId) = reset { results.remove(id) }
 
-    /** Forgets everything, e.g. after the setting changed. */
     fun invalidateAll() = reset { results.clear() }
 
     private fun reset(forget: () -> Unit) {

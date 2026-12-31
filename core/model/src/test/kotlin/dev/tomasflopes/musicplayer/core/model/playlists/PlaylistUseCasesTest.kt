@@ -168,7 +168,6 @@ class PlaylistUseCasesTest {
 
     private suspend fun InMemoryPlaylists.observePlaylistsNow() = observePlaylists().first()
 
-    /** A reader that knows one album's songs, in whatever order the test hands them over. */
     private class AlbumReader(
         private val album: AlbumId,
         private val songs: List<Song>,

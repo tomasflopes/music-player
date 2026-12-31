@@ -18,7 +18,6 @@ class TopHundredProviderTest : DynamicListProviderContract() {
         score: Double,
     ) = SongScore(SongId(id), score, lastPlayedAtEpochMs = 1)
 
-    /** Ids 1..[count], best first: song 1 has the highest score. */
     private fun ranked(count: Int) = (1..count).map { scored(it.toLong(), (count - it + 1).toDouble()) }
 
     private fun library(ids: IntRange) = FakeSongReader(ids.map { song(it.toLong(), 0) })

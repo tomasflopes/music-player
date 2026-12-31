@@ -6,12 +6,6 @@ import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.SearchItemType
 
-/**
- * An in-memory snapshot of the library, indexed by folded words so a query only ranks plausible documents.
- *
- * Matching itself is delegated to one [SearchMatcher] per field, so adding a field or a smarter rule never
- * touches this class. Rebuild whenever the library changes.
- */
 class SearchIndex(
     matchers: Set<SearchMatcher> = FieldMatcher.defaults(),
 ) {
@@ -66,7 +60,6 @@ class SearchIndex(
         }
     }
 
-    /** Every document whose fields match [query], best tier first. Substring matches are included. */
     fun search(query: String): List<DocMatch> {
         val queryVariants = TextNormalizer.variants(query)
         return if (queryVariants.isEmpty()) {
@@ -146,9 +139,6 @@ class SearchIndex(
         queryVariants: Set<String>,
     ): FieldMatch? = bestMatch(queryVariants, record)
 
-    // A full phrase did not match: accept the document when every word of one query variant matches
-    // somewhere, in any order (e.g. "lamar kendrick"). The tier is the weakest single-word tier, so a
-    // one-letter term that happens to start a word cannot promote an otherwise mid-word match.
     private fun termMatch(
         record: DocRecord,
         queryVariants: Set<String>,
@@ -199,7 +189,6 @@ class SearchIndex(
     )
 }
 
-/** One matching document, with the best tier and field that matched it. */
 data class DocMatch(
     val doc: SearchDoc,
     val tier: MatchTier,

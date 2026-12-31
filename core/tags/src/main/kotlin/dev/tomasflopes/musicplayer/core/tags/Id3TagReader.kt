@@ -3,10 +3,6 @@ package dev.tomasflopes.musicplayer.core.tags
 import java.io.IOException
 import java.io.InputStream
 
-/**
- * Reads ID3v2.2, v2.3 and v2.4 tags from the start of a file, and ID3v1 from its end when there is no v2 tag.
- * The file is read front to back once; cover art is skipped, never loaded.
- */
 class Id3TagReader : TagReader {
     override fun read(source: TagSource): TagReadResult =
         try {
@@ -16,8 +12,6 @@ class Id3TagReader : TagReader {
         } catch (
             @Suppress("TooGenericExceptionCaught") e: RuntimeException,
         ) {
-            // The contract is "never throws". Damaged tags are handled on purpose (Id3RobustnessTest proves it);
-            // this is only the net under that, so one odd file can never stop a 16k-song scan.
             TagReadResult.Failure("internal error: $e")
         }
 
@@ -59,7 +53,6 @@ class Id3TagReader : TagReader {
 
 private enum class TextField { TITLE, ARTIST, ALBUM_ARTIST, ALBUM, TRACK, DISC }
 
-/** Frame ids of v2.3/v2.4 (four letters) and of v2.2 (three letters) for the six text fields the app uses. */
 private val TEXT_FRAMES =
     mapOf(
         "TIT2" to TextField.TITLE,
@@ -76,14 +69,11 @@ private val TEXT_FRAMES =
         "TPA" to TextField.DISC,
     )
 
-/** `APIC` in v2.3/v2.4, `PIC` in v2.2. */
 internal val PICTURE_FRAME_IDS = setOf("APIC", "PIC")
 
-/** No text the app shows comes close; anything larger is damage, and is skipped instead of allocated. */
 private const val MAX_TEXT_FRAME_BYTES = 16 * 1024
 private const val BYTE_MASK = 0xFF
 
-/** Collects the frames the app cares about. The first frame of each kind wins. */
 private class Id3v2Fields(
     private val frames: Id3v2Frames,
     private val warnings: MutableList<String>,
@@ -102,7 +92,6 @@ private class Id3v2Fields(
         }
     }
 
-    /** Kept exactly as tagged: only surrounding whitespace goes. Empty text is the same as no frame. */
     private fun text(
         field: TextField,
         id: String,

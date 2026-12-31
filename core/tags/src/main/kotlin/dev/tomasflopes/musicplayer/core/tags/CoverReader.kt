@@ -4,19 +4,15 @@ import java.io.IOException
 import java.io.InputStream
 import java.util.Locale
 
-/** A picture embedded in a file, exactly as stored. */
 class Cover(
     val bytes: ByteArray,
     val mimeType: String,
 )
 
-/** Reads the cover embedded in one file. Never throws: a file without a usable picture gives `null`. */
 interface CoverReader {
-    /** The front cover if the file has one, otherwise its first picture. */
     fun readCover(source: TagSource): Cover?
 }
 
-/** Covers from ID3v2 `APIC` / `PIC` frames. A picture larger than [maxCoverBytes] is skipped, not loaded. */
 class Id3CoverReader(
     private val maxCoverBytes: Int = DEFAULT_MAX_COVER_BYTES,
 ) : CoverReader {
@@ -26,7 +22,6 @@ class Id3CoverReader(
         } catch (ignored: IOException) {
             null
         } catch (ignored: RuntimeException) {
-            // Same contract as Id3TagReader: a damaged file is no cover, never a crash.
             null
         }
 
@@ -53,10 +48,6 @@ class Id3CoverReader(
     }
 }
 
-/**
- * Content of a picture frame: text encoding, image format, picture type, a description, then the image.
- * v2.2 gives the format as three letters (`PNG`); later versions as a NUL-terminated mime type.
- */
 private class Picture(
     val type: Int,
     val cover: Cover,
@@ -69,7 +60,6 @@ private class Picture(
         private const val NUL: Byte = 0
         private const val BYTE_MASK = 0xFF
 
-        /** `null` when the frame is too short to hold an image. */
         fun parse(
             frameId: String,
             payload: ByteArray,
@@ -89,7 +79,6 @@ private class Picture(
             }
         }
 
-        /** Index just past the description's terminator: one NUL, or an aligned pair of NULs in UTF-16. */
         private fun descriptionEnd(
             payload: ByteArray,
             start: Int,
@@ -109,7 +98,6 @@ private class Picture(
             start: Int,
         ): Int = (start until size).firstOrNull { this[it] == byte } ?: -1
 
-        /** `PNG`, `image/png`, `JPG` and `image/jpg` all occur in real files. */
         private fun mimeType(format: String): String {
             val subtype = format.trim().lowercase(Locale.ROOT).substringAfter('/')
             return "image/" + if (subtype == "jpg") "jpeg" else subtype.ifEmpty { "*" }

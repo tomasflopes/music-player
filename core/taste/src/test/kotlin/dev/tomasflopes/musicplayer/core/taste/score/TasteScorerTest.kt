@@ -14,13 +14,11 @@ class TasteScorerTest {
     private val day = 86_400_000L
     private val now = 1_000 * day
 
-    /** A play of [song] that went to the end under shuffle: worth +1. */
     private fun completed(
         song: Long,
         at: Long,
     ) = PlayEvent(SongId(song), at, 200_000, 200_000, EndedBy.COMPLETED, PlaySource.SHUFFLE_ALL, StartedBy.AUTO, true)
 
-    /** A skip after 5 s: worth -2 when it is on its own. */
     private fun quickSkip(
         song: Long,
         at: Long,

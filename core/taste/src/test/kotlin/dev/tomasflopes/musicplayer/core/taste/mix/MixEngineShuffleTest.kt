@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.random.Random
 
-/** ADR 0086: a mix batch is shuffled after it is chosen; the choice itself is the engine's, unchanged. */
 class MixEngineShuffleTest {
     private fun by(
         id: Long,

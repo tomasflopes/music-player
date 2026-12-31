@@ -6,22 +6,11 @@ import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import dev.tomasflopes.musicplayer.core.taste.config.DiscoverConfig
 import dev.tomasflopes.musicplayer.core.taste.score.SongScore
 
-/** One liked song's sound; [copyKey] tells a candidate apart from itself and its copies (ADR 0070). */
 internal class Anchor(
     val copyKey: String,
     val point: DoubleArray,
 )
 
-/**
- * The anchors of sound-aware Discover (ADR 0071): liked songs spread over different sounds, as points in the space.
- *
- * The pool is the best [DiscoverConfig.anchorPool] songs by decayed score that are still in the library, have a
- * positive score and a point in the space. From it, [DiscoverConfig.anchorCount] are taken greedily: the top scorer
- * first, then each time the pool song farthest from every anchor so far (ties go to the higher score). So a corner of
- * the library the owner likes but plays less still gets an anchor, which top scorers alone would not give. The anchors
- * are not averaged: a mean of different sounds lands between them (ADR 0076). A liked song can still be a candidate
- * (ADR 0143), so the rank leaves a song's own anchors out.
- */
 internal object DiscoverAnchors {
     fun choose(
         songScores: List<SongScore>,
@@ -44,7 +33,6 @@ internal object DiscoverAnchors {
         }
     }
 
-    /** [rows] is best score first; the first is taken, then the farthest from those taken, up to [count]. */
     private fun farthestFirst(
         rows: List<Int>,
         space: SoundSpace,
@@ -57,7 +45,7 @@ internal object DiscoverAnchors {
             for (index in rows.indices) {
                 if (nearestChosen[index] > (if (best < 0) 0.0 else nearestChosen[best])) best = index
             }
-            if (best < 0) break // everything left sounds exactly like an anchor already
+            if (best < 0) break
             chosen += rows[best]
             for (index in rows.indices) {
                 nearestChosen[index] = minOf(nearestChosen[index], space.distance(rows[best], rows[index]))

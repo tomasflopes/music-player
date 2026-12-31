@@ -25,10 +25,8 @@ class RewindPolicyTest {
         artist: Long,
     ): Song = song(id, 0).copy(artistId = ArtistId(artist))
 
-    /** Songs 1..[count], each by an artist of its own (artist id = song id). */
     private fun soloists(count: Int) = (1..count).map { by(it.toLong(), it.toLong()) }
 
-    /** A picked play of [song] that went to the end, outside shuffle: +3 on its own, [daysBeforeCutoff] old. */
     private fun lovedThen(
         song: Long,
         daysBeforeCutoff: Long = 1,
@@ -77,7 +75,6 @@ class RewindPolicyTest {
 
     @Test
     fun `only the score at the cutoff counts, not what came after`() {
-        // Picked and stopped at once: worth a score today, but not heard, so only the score keeps song 2 out.
         val afterCutoff = (1..5).map { play(2, cutoff + it * day).copy(listenedMs = 2_000, endedBy = EndedBy.STOPPED) }
         val plays = listOf(lovedThen(1)) + afterCutoff
 
@@ -87,7 +84,6 @@ class RewindPolicyTest {
     @Test
     fun `the minimum is on the score then, which decays up to the cutoff`() {
         val config = RewindConfig(minScoreThen = 2.0)
-        // 3 * 0.5^(10/30) = 2.38 is loved; 3 * 0.5^(40/30) = 1.19 is not.
         val plays = listOf(lovedThen(1, daysBeforeCutoff = 10), lovedThen(2, daysBeforeCutoff = 40))
 
         val lenient = RewindConfig(minScoreThen = 1.0)

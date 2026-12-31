@@ -8,12 +8,10 @@ import dev.tomasflopes.musicplayer.core.model.log.StartedBy
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** Audit 2026-11-14, S6: a completed play clears the -1 of a picked song that was skipped mid-way. */
 class TasteScorerPickedSkipAuditTest {
     private val scorer = TasteScorer()
     private val now = 1_000 * 86_400_000L
 
-    /** Picked (+3), then skipped at 25 % (-1). */
     private val pickedMidSkip =
         PlayEvent(SongId(1), now, 50_000, 200_000, EndedBy.SKIPPED, PlaySource.ALBUM, StartedBy.PICKED, false)
 

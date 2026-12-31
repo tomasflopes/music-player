@@ -8,7 +8,6 @@ private const val SILENCE_FLOOR = 1e-3
 private const val SILENCE_SHARE = 0.01
 private const val STEADY_SHARE = 0.7
 
-/** Where the music really starts and stops, in frames (ADR 0065). All zero for a silent song. */
 internal class IntroOutro(
     val musicStart: Int,
     val introEnd: Int,
@@ -18,11 +17,6 @@ internal class IntroOutro(
     companion object {
         val NONE = IntroOutro(0, 0, 0, 0)
 
-        /**
-         * Silence is a 1 s moving mean of the frame RMS below max(0.001, 1 % of its median). The music starts at the
-         * first loud frame inside a loud stretch and ends at the last one; the intro ends when the moving mean first
-         * reaches 70 % of the median over the music, and the outro starts when it last does.
-         */
         fun find(
             frameRms: FloatArray,
             framesPerSecond: Double,

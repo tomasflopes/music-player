@@ -12,11 +12,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 
-/** `manifest.json`: one JSON object, written and read with the JSON element API like `ProfileExportCodec` (ADR 0118) */
 object ManifestCodec {
     const val VERSION = 1
 
-    /** Files are written sorted by path; the counts are computed. */
     fun write(manifest: Manifest): String {
         val files = manifest.files.sortedBy { it.path }
         return buildJsonObject {
@@ -30,7 +28,6 @@ object ManifestCodec {
         }.toString()
     }
 
-    /** Throws [ManifestFormatException] when the text is malformed or fails any check in [checkPaths] or the counts. */
     fun read(text: String): Manifest =
         try {
             val json = Json.parseToJsonElement(text).jsonObject
@@ -79,7 +76,6 @@ object ManifestCodec {
         if (stated != actual) throw ManifestFormatException("$field is $stated but the list gives $actual")
     }
 
-    /** No path may be empty, absolute, repeated, or have an empty, `.` or `..` segment (it would escape the folder). */
     private fun checkPaths(paths: List<String>) {
         val seen = HashSet<String>()
         for (path in paths) {

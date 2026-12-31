@@ -2,9 +2,7 @@ package dev.tomasflopes.musicplayer.core.taste.helper
 
 import kotlinx.coroutines.runBlocking
 
-/** What every [HelperCloses] must do. */
 object HelperClosesContract {
-    /** [closes] is a fresh store with nothing recorded. */
     fun check(closes: HelperCloses) =
         runBlocking {
             expect(closes, day = 100, count = 0)

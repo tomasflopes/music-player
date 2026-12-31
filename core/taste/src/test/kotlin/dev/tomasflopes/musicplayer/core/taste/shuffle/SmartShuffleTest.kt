@@ -20,13 +20,11 @@ class SmartShuffleTest : ShuffleStrategyContract() {
         artist: Int,
     ) = SongRef(SongId(id.toLong()), ArtistId(artist.toLong()))
 
-    /** One artist per entry of [sizes], with that many songs. */
     private fun library(sizes: List<Int>): List<SongRef> {
         var id = 0
         return sizes.flatMapIndexed { artist, size -> List(size) { song(id++, artist) } }
     }
 
-    /** The smallest distance between two songs of one artist; Int.MAX_VALUE when no artist repeats. */
     private fun closest(order: List<SongRef>): Int {
         val last = HashMap<ArtistId, Int>()
         var best = Int.MAX_VALUE

@@ -20,11 +20,9 @@ class ArtistRadioPolicyTest {
         artist: Long = id,
     ): Song = song(id, 0).copy(artistId = ArtistId(artist), tagArtistName = "artist $artist")
 
-    /** One-dimensional space: each pair is a song id and its position, so the distance is the position gap. */
     private fun line(vararg points: Pair<Long, Float>) =
         SoundSpace(points.map { it.first }.toLongArray(), 1, points.map { it.second }.toFloatArray())
 
-    /** Songs 1..[count] at position = id. */
     private fun ramp(count: Int) = line(*(1..count).map { it.toLong() to it.toFloat() }.toTypedArray())
 
     private val nearestOnly = RadioConfig(nearestShare = 1.0, explorationShare = 0.0, artistGap = 0)
@@ -43,19 +41,15 @@ class ArtistRadioPolicyTest {
 
     @Test
     fun `the query is the mean point of the artist's profiled songs`() {
-        // The artist's songs 10 and 20 average to 15, a point that belongs to song 15 of another artist.
         val library = (1L..60L).map { if (it == 10L || it == 20L) by(it, artist = 1000) else by(it) }
 
         val batch = pick(library, ramp(60))
 
-        // The artist's own songs open the batch (both 5 away), then the nearest to the point.
         assertEquals(listOf(10L, 20L, 15L, 14L, 16L, 13L, 17L), batch.ids().take(7))
     }
 
     @Test
     fun `the first song is the artist's and their closest songs come first even when far from the point`() {
-        // The artist's songs sit at 0 and 100, the other songs between 30 and 87: the centre (50) is nearer to every
-        // other song, so only the opening rule can put the artist's songs in the batch.
         val library = listOf(by(1, 1000), by(2, 1000)) + (3L..60L).map { by(it) }
         val space = line(1L to 0f, 2L to 100f, *(3L..60L).map { it to (it + 27).toFloat() }.toTypedArray())
 
@@ -102,7 +96,6 @@ class ArtistRadioPolicyTest {
     @Test
     fun `an artist with one profiled song uses that song's own point`() {
         val library = listOf(by(10, 1000), by(11, 1000)) + (1L..9L).map { by(it) } + (12L..40L).map { by(it) }
-        // Song 11 has no profile, so only song 10 (position 10) defines the sound.
         val space = line(*((1L..10L) + (12L..40L)).map { it to it.toFloat() }.toTypedArray())
 
         val batch = pick(library, space)
@@ -113,7 +106,6 @@ class ArtistRadioPolicyTest {
 
     @Test
     fun `the artist's own songs can appear but never more than three`() {
-        // Songs 1..10 are the artist's and sit at the centre of the sound, so every nearest pick would be theirs.
         val library = (1L..10L).map { by(it, 1000) } + (11L..60L).map { by(it) }
 
         val batch = pick(library, ramp(60))

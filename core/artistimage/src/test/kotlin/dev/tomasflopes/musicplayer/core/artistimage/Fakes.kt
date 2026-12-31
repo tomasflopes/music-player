@@ -114,7 +114,6 @@ class FakeSettings(
     }
 }
 
-/** Same name ignoring case; the real matcher folds accents and punctuation too (`:data`). */
 val SameNameIgnoringCase = ArtistNameMatcher { tag, candidate -> tag.equals(candidate, ignoreCase = true) }
 
 class FakeTime(

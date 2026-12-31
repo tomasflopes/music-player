@@ -1,10 +1,5 @@
 package dev.tomasflopes.musicplayer.core.model.config
 
-/**
- * The numbers behind the outlier guard (ADR 0087). A seed is isolated when its [rank]-th nearest distance is above
- * the [thresholdPercentile] of that same distance over up to [sampleSize] evenly spaced songs of the space. An
- * isolated seed gives [artistShare] of the neighbour slots to songs of its own artist.
- */
 data class IsolationGuardConfig(
     val rank: Int = 10,
     val thresholdPercentile: Double = 90.0,

@@ -2,7 +2,6 @@ package dev.tomasflopes.musicplayer.core.tags
 
 import java.io.ByteArrayOutputStream
 
-/** Text encodings of ID3v2 text frames; [byte] is the encoding byte that starts the frame. */
 enum class TextEncoding(
     val byte: Int,
 ) {
@@ -12,14 +11,12 @@ enum class TextEncoding(
     UTF8(3),
 }
 
-/** `id3v22 { text("TT2", "Song") }` gives the bytes of an ID3v2.2 tag (plus any `audio(...)` after it). */
 fun id3v22(build: Id3TagWriter.() -> Unit): ByteArray = Id3TagWriter(Id3TagWriter.V2_2).apply(build).toByteArray()
 
 fun id3v23(build: Id3TagWriter.() -> Unit): ByteArray = Id3TagWriter(Id3TagWriter.V2_3).apply(build).toByteArray()
 
 fun id3v24(build: Id3TagWriter.() -> Unit): ByteArray = Id3TagWriter(Id3TagWriter.V2_4).apply(build).toByteArray()
 
-/** A 128-byte ID3v1 tag (v1.1 when [track] is given). Text longer than 30 bytes is cut, as the format requires. */
 fun id3v1(
     title: String = "",
     artist: String = "",
@@ -40,10 +37,7 @@ private fun v1Field(text: String): ByteArray = text.latin1().copyOf(V1_FIELD)
 
 private fun String.latin1(): ByteArray = toByteArray(Charsets.ISO_8859_1)
 
-/**
- * Writes ID3v2 tags byte by byte for tests, including the odd shapes real tools produce. It shares no code
- * with the reader on purpose: a bug copied into both would make the tests pass for the wrong reason.
- */
+// Share no code with the reader: a bug copied into both would still pass the tests.
 class Id3TagWriter internal constructor(
     private val major: Int,
 ) {
@@ -69,7 +63,6 @@ class Id3TagWriter internal constructor(
         rawFrame(id, byteArrayOf(encoding.byte.toByte()) + encode(value, encoding))
     }
 
-    /** `APIC` (or `PIC` in v2.2) with an empty description. */
     fun picture(
         data: ByteArray,
         type: Int = FRONT_COVER,
@@ -83,7 +76,6 @@ class Id3TagWriter internal constructor(
         }
     }
 
-    /** Any frame. [flags] are the two flag bytes of a v2.3/v2.4 frame header as one number (ignored in v2.2). */
     fun rawFrame(
         id: String,
         payload: ByteArray,
@@ -92,7 +84,6 @@ class Id3TagWriter internal constructor(
         frames += Frame(id, payload, flags)
     }
 
-    /** v2.2/v2.3: the whole tag is unsynchronised. v2.4: every frame is, and says so in its own flags. */
     fun unsynchronised() {
         unsynchronised = true
     }
@@ -105,17 +96,14 @@ class Id3TagWriter internal constructor(
         padding = byteCount
     }
 
-    /** v2.4 only: frame sizes as plain 32-bit numbers instead of synchsafe, the way old iTunes wrote them. */
     fun plainFrameSizes() {
         plainFrameSizes = true
     }
 
-    /** Lies about the tag size in the header. */
     fun declaredTagSize(size: Int) {
         declaredTagSize = size
     }
 
-    /** Bytes that follow the tag (the audio). */
     fun audio(bytes: ByteArray) {
         audio = bytes
     }
@@ -163,7 +151,6 @@ class Id3TagWriter internal constructor(
             TextEncoding.UTF8 -> value.toByteArray(Charsets.UTF_8)
         }
 
-    /** A zero byte after every FF: more than the standard asks for, and still undone by the standard's rule. */
     private fun unsynchronise(bytes: ByteArray): ByteArray {
         val out = ByteArrayOutputStream(bytes.size)
         bytes.forEach { byte ->

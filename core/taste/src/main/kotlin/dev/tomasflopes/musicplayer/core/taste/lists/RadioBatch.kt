@@ -7,41 +7,19 @@ import dev.tomasflopes.musicplayer.core.taste.config.RadioConfig
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-// What the song radio (ADR 0072, 0075) and the artist radio (ADR 0075) share once they know their query: how to rank
-// candidates, draw exploration from the band, apply the shape rules and spread. Pure Kotlin, internal to this package.
-
-/** A song that may enter a radio batch and its row in the sound space. */
 internal class Candidate(
     val song: Song,
     val row: Int,
 )
 
-/**
- * The seed's own artist inside the nearest part (ADR 0087): [slots] says how many of the nearest slots go to songs
- * that [matches], given the size of the nearest part.
- */
 internal class OwnArtistPart(
     val slots: (Int) -> Int,
     val matches: (Candidate) -> Boolean,
 )
 
-/**
- * Turns candidates into one batch. [initial] songs come first and count towards the batch size and the per-artist cap
- * (the seed song of a song radio; empty for an artist radio).
- */
 internal class RadioBatchBuilder(
     private val config: RadioConfig,
 ) {
-    /**
-     * @param distanceOf distance of a candidate to the radio's query point (a seed song or an artist centroid).
-     * @param recentlyPlayed songs played in the last [RadioConfig.recentDays] days; they rank later but stay.
-     * @param exclude songs already queued (ADR 0078): neither they nor any copy of them (same duplicate key) enter the
-     *   batch, and they do not count towards the per-artist cap.
-     * @param precedingArtists main artists of the songs that play right before the batch, for the artist gap.
-     * @param ownArtist set for an isolated seed: some nearest slots go to the nearest songs of its own artist.
-     * @param isOutside true for a candidate outside the loudness band (ADR 0139): it ranks after every inside one,
-     *   in the nearest part and in the exploration draw, so it enters only when the inside songs run out.
-     */
     fun build(
         initial: List<Song>,
         candidates: List<Candidate>,
@@ -69,7 +47,6 @@ internal class RadioBatchBuilder(
         return (initial + interleaveEvenly(nearest, exploration)).spreadByArtist(config.artistGap, precedingArtists)
     }
 
-    /** The nearest [wanted] songs; an [ownArtist] takes its slots first and the batch is back in ranked order. */
     private fun nearestPart(
         picker: BatchPicker,
         ranked: List<Candidate>,
@@ -101,7 +78,6 @@ internal class RadioBatchBuilder(
             ).map { it.first }
 }
 
-/** Holds what the batch has so far, so both parts share one per-artist cap and one duplicate rule. */
 private class BatchPicker(
     initial: List<Song>,
     private val maxPerArtist: Int,
@@ -119,7 +95,6 @@ private class BatchPicker(
         initial.forEach { keep(it) }
     }
 
-    /** The first [limit] songs of [ranked] that fit, in that order. */
     fun take(
         ranked: List<Candidate>,
         limit: Int,

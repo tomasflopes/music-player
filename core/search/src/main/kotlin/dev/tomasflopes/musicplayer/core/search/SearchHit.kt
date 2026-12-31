@@ -2,12 +2,10 @@ package dev.tomasflopes.musicplayer.core.search
 
 import dev.tomasflopes.musicplayer.core.model.log.SearchItemType
 
-/** A result ready to render, with the domain object needed to play it or open its page. */
 sealed interface SearchHit {
     val type: SearchItemType
     val tier: MatchTier
 
-    /** The best field that matched, for debugging and tests. */
     val field: SearchField
 }
 

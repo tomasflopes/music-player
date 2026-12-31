@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** 120 BPM on both grids with the first beat at 0: a beat is 500 ms, a bar 2 s; the lock ticks every 250 ms. */
 class PhaseLockTest {
     private val config = TransitionConfig(phaseLockEnabled = true)
     private val grid = BeatGrid(0.0, 120.0, 4, 16)
@@ -63,7 +62,6 @@ class PhaseLockTest {
         val stretched = BeatGrid(0.0, 100.0, 4, 16)
         val lock = PhaseLock(config, grid, stretched, 1.2)
 
-        // 12 ms into an incoming beat of the file are 10 ms of real time at speed 1.2; the outgoing beat is on 0.
         assertEquals(1.2f - 0.0025f, speedOf(lock.update(10_000.0, 12_012.0, 1.2)), 1e-5f)
     }
 }

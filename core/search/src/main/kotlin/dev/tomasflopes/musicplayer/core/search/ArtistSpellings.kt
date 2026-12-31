@@ -1,11 +1,6 @@
 package dev.tomasflopes.musicplayer.core.search
 
-/**
- * Which artists are another spelling of which (ADR 0165): same [artistKey], and the one with the most songs,
- * then the lowest id, wins. A group without any song in the library is left alone.
- */
 object ArtistSpellings {
-    /** Losing id to winning id. */
     fun merges(artists: Collection<KnownArtist>): Map<Long, Long> =
         buildMap {
             artists

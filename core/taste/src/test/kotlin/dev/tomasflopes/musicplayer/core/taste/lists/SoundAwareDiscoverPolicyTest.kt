@@ -12,30 +12,20 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.random.Random
 
-/**
- * The sound space in these tests has one dimension, so a song's sound is one number and "close" is easy to read.
- * Anchors are liked songs that were played (they have a song score); every other song is a Discover candidate.
- */
 class SoundAwareDiscoverPolicyTest {
     private fun by(
         id: Long,
         artist: Long,
     ): Song = song(id, 0).copy(artistId = ArtistId(artist))
 
-    /** Songs 1..[count], each by an artist of its own (artist id = song id). */
     private fun soloists(count: Int) = (1..count).map { by(it.toLong(), it.toLong()) }
 
     private fun scores(vararg pairs: Pair<Long, Double>) = pairs.associate { ArtistId(it.first) to it.second }
 
-    /** No random part and no exploration, so the order is the rank and nothing else. */
     private val plain = DiscoverConfig(soundRandomWeight = 0.0, explorationShare = 0.0, randomWeight = 0.0)
 
     private fun List<Song>.ids() = map { it.id.value }
 
-    /**
-     * @param points the sound of candidates and anchors that have a profile (song id to one number).
-     * @param liked played songs the owner likes, best score first, with their sound.
-     */
     private fun pick(
         candidates: List<Song>,
         points: Map<Long, Float> = emptyMap(),
@@ -83,7 +73,6 @@ class SoundAwareDiscoverPolicyTest {
 
     @Test
     fun `a liked artist still leads whatever the seed`() {
-        // Every candidate sits at the same distance from the anchors, so the sound term is the same for all.
         val points = (1L..30L).associateWith { 50f }
         val config = DiscoverConfig(explorationShare = 0.0)
 
@@ -122,7 +111,6 @@ class SoundAwareDiscoverPolicyTest {
 
     @Test
     fun `a song with no profile is not buried below one that sounds far from every anchor`() {
-        // Song 1 has a profile and is far from both anchors; song 2 has none. Reach is the second nearest song.
         val points = mapOf(1L to 100f)
         val config = plain.copy(densityRank = 2)
 
@@ -142,7 +130,6 @@ class SoundAwareDiscoverPolicyTest {
 
     @Test
     fun `anchors are spread over different sounds, not only the top scorers`() {
-        // Ten liked songs share one sound and score high; one liked song with another sound scores lowest.
         val liked = (0 until 10).map { (500L + it) to 0f } + (600L to 100f)
         val points = mapOf(1L to 99f, 2L to 50f)
         val config = plain.copy(anchorCount = 2)
@@ -152,7 +139,6 @@ class SoundAwareDiscoverPolicyTest {
         assertEquals(1L, picked.first().id.value)
     }
 
-    /** 300 unheard songs on a line from the one heard, liked song at 0; [scored] also have a positive song score. */
     private fun pickWithScored(
         vararg scored: Long,
         extra: List<Song> = emptyList(),
@@ -176,7 +162,6 @@ class SoundAwareDiscoverPolicyTest {
         val scored = pickWithScored(20).indexOf(20L)
 
         assertEquals(19, unscored)
-        // Its neighbours may rise past it, since it anchors them; it does not rise itself.
         assertTrue(scored in unscored..unscored + 15, "rank $unscored became $scored")
     }
 

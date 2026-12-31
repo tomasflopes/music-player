@@ -133,7 +133,6 @@ class RewindProviderTest : DynamicListProviderContract() {
     @Test
     fun `a burst that straddles the cutoff does not count`() =
         runTest {
-            // Four quick skips, two on each side of the cutoff. Seen from the cutoff on alone, they would be no burst.
             val before = listOf(skip(3, cutoff - 4_000), skip(4, cutoff - 2_000))
             val burst = before + skip(1, cutoff) + skip(2, cutoff + 2_000)
             val later = skip(2, cutoff + day)
@@ -179,7 +178,6 @@ class RewindProviderTest : DynamicListProviderContract() {
     fun `the cutoff moves with the day, not while the list is held`() =
         runTest {
             val clock = MutableClock(Instant.ofEpochMilli(now))
-            // Played just after today's cutoff: old enough only from tomorrow on.
             val justInside = lovedThen(1).copy(startedAtEpochMs = cutoff + 1)
             val provider = providerOf(plays = listOf(justInside), clock = clock)
             val hold = provider.hold()

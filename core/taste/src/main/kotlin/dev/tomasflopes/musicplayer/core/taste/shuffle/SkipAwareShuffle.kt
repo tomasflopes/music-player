@@ -7,12 +7,6 @@ import dev.tomasflopes.musicplayer.core.taste.config.SmartShuffleConfig
 import kotlin.math.ln
 import kotlin.random.Random
 
-/**
- * Shuffle that plays songs the owner keeps skipping later (design §7.7, ADR 0050). Songs with no score or a score
- * of 0 or more are ordered by [base] (smart shuffle, so the artist spacing stays); each song with a negative global
- * score is then placed at a random point whose expected place moves towards the end as the score drops, never
- * removed. With no negative songs the order is exactly [base]'s.
- */
 class SkipAwareShuffle(
     private val scores: GlobalScores,
     private val base: ShuffleStrategy = SmartShuffle(),
@@ -42,10 +36,6 @@ class SkipAwareShuffle(
         val index: Int,
     )
 
-    /**
-     * Efraimidis-Spirakis: a weighted random order sorts by u^(1/w). Here the key picks the point of the neutral
-     * list after which the song becomes due: uniform for weight 1, later for a smaller weight.
-     */
     private fun dueIndex(
         score: Double,
         neutralSize: Int,
@@ -56,7 +46,6 @@ class SkipAwareShuffle(
         return ((1.0 - key) * (neutralSize + 1)).toInt().coerceIn(0, neutralSize)
     }
 
-    /** The first waiting song whose artist is not among the last and the next [artistGap] tracks. */
     private fun firstThatFits(
         waiting: List<SongRef>,
         preceding: List<SongRef>,
@@ -73,7 +62,6 @@ class SkipAwareShuffle(
         return waiting.firstOrNull { it.mainArtistId !in near }
     }
 
-    /** Walks [neutral]; a due song goes in at the first place that keeps it [artistGap] tracks from its artist. */
     private fun merge(
         preceding: List<SongRef>,
         neutral: List<SongRef>,

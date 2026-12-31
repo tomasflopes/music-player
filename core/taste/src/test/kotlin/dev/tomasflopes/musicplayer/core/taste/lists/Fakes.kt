@@ -42,7 +42,6 @@ internal fun song(
     hasCover = false,
 )
 
-/** Answers only the queries the dynamic lists use, over a fixed list of songs. */
 internal class FakeSongReader(
     private val songs: List<Song>,
 ) : SongReader {
@@ -94,7 +93,6 @@ internal class FakeSettings(
     override suspend fun setExtendSingleSongs(on: Boolean) = Unit
 }
 
-/** A board that always answers with the same ranking. */
 internal class FakeScoreBoard(
     private val ranked: List<SongScore>,
     private val artists: List<ArtistScore> = emptyList(),
@@ -104,7 +102,6 @@ internal class FakeScoreBoard(
     override fun observeArtistRanked(): Flow<List<ArtistScore>> = flowOf(artists)
 }
 
-/** A library that never changes after the first read. */
 internal object NeverChanges : LibraryChanges {
     override fun observe(): Flow<Unit> = flowOf(Unit)
 }

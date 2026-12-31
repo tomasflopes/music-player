@@ -22,16 +22,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlin.coroutines.CoroutineContext
 
-/** Where a suggestion block is shown; each place says how many playlist songs it wants first. */
 enum class SuggestionPlace { PLAYLIST_PAGE, NEW_PLAYLIST_PICKER }
 
-/**
- * About ten songs from the library for one playlist (design 7.13, ADR 0051): not in the playlist, not dismissed for
- * it, and ranked by [SuggestionRanker]. Emits again when the playlist, its dismissals or the library change, so a "+"
- * or "✕" refreshes the list at once. Taste scores are read once per collection, so the list does not move while the
- * owner listens; opening the block again picks up newer scores. The work runs on [computeOn] because it looks at
- * every library song.
- */
 class PlaylistSuggestions(
     private val playlists: PlaylistReader,
     private val dismissals: PlaylistDismissals,
@@ -59,7 +51,6 @@ class PlaylistSuggestions(
     ): Flow<List<Song>> =
         flow {
             val scores = readScores()
-            // Artists are looked up once per song for as long as the block is collected.
             val known = HashMap<SongId, SongArtists>()
             val minimum = minimum(place)
             emitAll(inputs(id).map { suggest(it, scores, known, minimum) })

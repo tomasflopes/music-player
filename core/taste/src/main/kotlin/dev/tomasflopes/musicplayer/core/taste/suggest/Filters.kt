@@ -7,11 +7,6 @@ import dev.tomasflopes.musicplayer.core.taste.config.DismissedRule
 import dev.tomasflopes.musicplayer.core.taste.config.TasteRankRule
 import kotlin.math.tanh
 
-/**
- * Same main or featured artist as a playlist song: the same main artist scores [ArtistLinkRule.main]; a featured link
- * either way (the candidate features a playlist artist, or a playlist song features the candidate's artist) scores
- * [ArtistLinkRule.featured]. The better of the two counts, boosted when several playlist songs share the link.
- */
 class ArtistLinkFilter(
     private val rule: ArtistLinkRule = ArtistLinkRule(),
 ) : SuggestionFilter {
@@ -28,7 +23,6 @@ class ArtistLinkFilter(
     }
 }
 
-/** On the same album as a playlist song, boosted when several playlist songs are on it. */
 class AlbumLinkFilter(
     private val rule: AlbumLinkRule = AlbumLinkRule(),
 ) : SuggestionFilter {
@@ -44,10 +38,6 @@ class AlbumLinkFilter(
     }
 }
 
-/**
- * Taste ranks, it never qualifies (design 7.13): the song's global score and its main artist's score (ADR 0049),
- * each squashed by `tanh` so they stay within [TasteRankRule.song] and [TasteRankRule.artist] points.
- */
 class TasteScoreFilter(
     private val rule: TasteRankRule = TasteRankRule(),
 ) : SuggestionFilter {
@@ -62,10 +52,6 @@ class TasteScoreFilter(
             rule.artist * tanh(context.artistScore(candidate.artistId) / rule.scale)
 }
 
-/**
- * What the owner dismissed for this playlist counts against what is like it (ADR 0051): same main artist or same
- * album as a dismissed song. Negative points, for ranking in this playlist only; never a relevance check.
- */
 class DismissedNeighbourFilter(
     private val rule: DismissedRule = DismissedRule(),
 ) : SuggestionFilter {

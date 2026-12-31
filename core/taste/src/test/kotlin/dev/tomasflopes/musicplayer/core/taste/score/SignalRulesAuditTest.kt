@@ -9,7 +9,6 @@ import dev.tomasflopes.musicplayer.core.taste.config.SignalWeights
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** Audit 2026-11-14, S5: "completed" is strictly more than 80 % of the song (design §7.4). */
 class SignalRulesAuditTest {
     private val rules = SignalRules(SignalWeights())
 

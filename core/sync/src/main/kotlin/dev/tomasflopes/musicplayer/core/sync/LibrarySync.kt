@@ -3,10 +3,6 @@ package dev.tomasflopes.musicplayer.core.sync
 import dev.tomasflopes.musicplayer.core.sync.DownloadOutcome.Changed
 import kotlin.coroutines.cancellation.CancellationException
 
-/**
- * One sync run (ADR 0128). Nothing is written before the confirmation gate passes. It never deletes a song
- * (ADR 0120): there is no call to [LibraryWriter.delete] here.
- */
 @Suppress("LongParameterList", "ReturnCount")
 class LibrarySync(
     private val writer: LibraryWriter,
@@ -22,7 +18,6 @@ class LibrarySync(
     private val meta: SyncMetaStore,
     private val freeSpace: FreeSpace,
     private val musicRoot: CurrentMusicRoot,
-    /** The profiler versions this build can import (ADR 0149). */
     private val readableProfiles: Set<Int>,
     private val now: () -> Long,
 ) {
@@ -71,7 +66,6 @@ class LibrarySync(
         var bytesDone = 0L
         var bytesTotal = 0L
 
-        /** The records belong to another music folder (ADR 0137): until confirmed they are neither used nor touched. */
         var otherRoot = false
 
         suspend fun execute(): SyncOutcome =
@@ -129,7 +123,6 @@ class LibrarySync(
             return SyncOutcome.Completed(summary, tally)
         }
 
-        /** Another music folder's records and kept songs say nothing about this one. */
         private suspend fun decide(): SyncDecision =
             planner.plan(
                 SyncInput(
@@ -157,7 +150,6 @@ class LibrarySync(
             return SyncOutcome.Stopped(reason, tally)
         }
 
-        /** Steps 10 and 11: one scan after the last write, then the dates. */
         private suspend fun finishWrites(always: Boolean = false) {
             if (committed > 0) {
                 emit(SyncPhase.SCANNING)
@@ -210,11 +202,9 @@ class LibrarySync(
                         dateApplied = old?.dateApplied ?: false,
                     )
                 }
-            // A case-only rename on the server is the same song: drop the old spelling's record (exact SQLite keys).
             store.forget(respelled(records))
             store.record(records)
             records.forEach { known[SyncPaths.key(it.path)] = it }
-            // Last: a crash before this asks again.
             root?.let { meta.setSyncedRoot(it) }
         }
 
@@ -233,7 +223,6 @@ class LibrarySync(
             return null
         }
 
-        /** Records or tallies one outcome. Returns a stop reason when the server is gone. */
         private suspend fun settle(
             file: ManifestFile,
             outcome: DownloadOutcome,
@@ -242,9 +231,7 @@ class LibrarySync(
             when (outcome) {
                 is DownloadOutcome.Done -> {
                     committed++
-                    // Recovered partials are not in the plan's bytesToFetch, so they don't count towards it.
                     if (kind != Kind.RECOVER) bytesDone += file.size
-                    // Nothing is recorded for a new folder before its confirmation.
                     if (!otherRoot) record(file, kind)
                 }
                 Changed -> tally = tally.copy(changed = tally.changed + file.path)
@@ -287,15 +274,12 @@ class LibrarySync(
                 }
         }
 
-        /** Paths of existing records that the new [records] replace under another spelling. */
         private fun respelled(records: List<SyncRecord>): List<String> =
             records.mapNotNull { r -> known[SyncPaths.key(r.path)]?.path?.takeIf { it != r.path } }
 
-        /** Saves profiles.jsonl; true when it changed and an import is pending. */
         @Suppress("TooGenericExceptionCaught")
         private suspend fun fetchProfiles(onEtag: (String?) -> Unit): Boolean {
             emit(SyncPhase.PROFILES)
-            // Not fetched: the import would refuse it, and without a kept ETag it would be fetched every run.
             if (manifest.profilerVersion !in readableProfiles) {
                 tally = tally.copy(profiles = ProfilesResult.Unreadable(manifest.profilerVersion))
                 return false

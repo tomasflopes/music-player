@@ -2,7 +2,6 @@ package dev.tomasflopes.musicplayer.core.model.mixes
 
 import java.time.Clock
 
-/** The one rule for a seed list: distinct, in order, between [MixLimits.MIN_SEEDS] and [MixLimits.MAX_SEEDS]. */
 internal fun cleanSeeds(
     seeds: List<MixSeed>,
     minSeeds: Int,
@@ -12,7 +11,6 @@ internal fun cleanSeeds(
     return distinct.takeIf { it.size in allowed }
 }
 
-/** A new mix. The create flow asks for [MixLimits.CREATE_MIN_SEEDS] to [MixLimits.MAX_SEEDS] seeds. */
 class CreateMix(
     private val store: MixStore,
     private val clock: Clock,
@@ -24,7 +22,6 @@ class CreateMix(
 
         data object InvalidName : Result
 
-        /** The seed count is outside the allowed range. */
         data object InvalidSeeds : Result
     }
 
@@ -43,7 +40,6 @@ class CreateMix(
     }
 }
 
-/** Renames a mix and replaces its seeds together; nothing changes unless both are valid. */
 class UpdateMix(
     private val store: MixStore,
     private val clock: Clock,

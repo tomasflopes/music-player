@@ -12,11 +12,6 @@ data class Comeback(
     val rise: Int get() = plays - previousPlays
 }
 
-/**
- * The artist whose plays rose most against the previous period (design §7.10). An artist missing from the previous
- * period rose from nothing. Ties go to the artist with more plays now, then to the lower id. With nothing played in
- * the previous period there is nothing to compare, so there is no comeback.
- */
 class ComebackArtist(
     private val config: StatsConfig,
 ) {

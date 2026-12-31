@@ -1,6 +1,5 @@
 package dev.tomasflopes.musicplayer.core.tags
 
-/** ID3v1 and v1.1: the fixed 128-byte block at the very end of a file. Only used when there is no ID3v2 tag. */
 internal object Id3v1Reader {
     private const val TAG_SIZE = 128
     private const val FIELD_SIZE = 30
@@ -19,7 +18,6 @@ internal object Id3v1Reader {
     }
 
     private fun parse(tag: ByteArray): RawTags {
-        // v1.1 gave up the last two comment bytes: a zero, then the track number.
         val track = if (tag[TRACK_MARKER_INDEX] == NUL) tag[TRACK_INDEX].toInt() and BYTE_MASK else 0
         return RawTags(
             title = field(tag, TITLE_START),

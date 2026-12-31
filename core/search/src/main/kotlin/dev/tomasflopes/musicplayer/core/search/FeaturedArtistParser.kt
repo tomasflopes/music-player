@@ -1,12 +1,7 @@
 package dev.tomasflopes.musicplayer.core.search
 
-/**
- * The form two spellings of one artist share: lower case, no accents, punctuation or spaces (ADR 0164, 0165).
- * Empty for a name without letters or digits, which matches nothing.
- */
 fun artistKey(name: String): String = TextNormalizer.compact(name).replace(" ", "")
 
-/** [songCount] counts songs in the library. */
 data class KnownArtist(
     val id: Long,
     val name: String,
@@ -15,10 +10,8 @@ data class KnownArtist(
 
 private val JOINING_WORDS = setOf("e", "and", "x", "y", "com")
 
-/** A name may run over this many more title words than the longest name has. */
 private const val EXTRA_WORDS = 2
 
-/** Artists by [artistKey], built once per scan. Artists without songs or with an empty key are left out. */
 class ArtistNameIndex(
     artists: Collection<KnownArtist>,
 ) {
@@ -38,7 +31,6 @@ class ArtistNameIndex(
         maxWords = if (longest == 0) 0 else longest + EXTRA_WORDS
     }
 
-    /** The id of a name [FeaturedArtistParser.parse] returned, or null when it is raw text. */
     fun id(name: String): Long? = ids[name]
 
     internal fun candidates(key: String): List<KnownArtist> = byKey[key].orEmpty()
@@ -46,10 +38,8 @@ class ArtistNameIndex(
     internal fun keysOf(name: String): Set<String> = setOf(artistKey(name), artistKey(name.replace('$', 's'))) - ""
 }
 
-/** A bracket starts a word of its own, even when written against the word before. */
 private val WORD_BREAK = Regex("""\s+|(?=[(\[])""")
 
-/** Which words sit in a `(...)` or `[...]` opened among them; an unclosed one runs to the end. */
 private fun bracketed(words: List<String>): BooleanArray {
     var depth = 0
     return BooleanArray(words.size) { i ->
@@ -66,18 +56,9 @@ private fun bracketed(words: List<String>): BooleanArray {
     }
 }
 
-/**
- * Parses featured artists out of a song title, e.g. `Artist - Song feat. Ed Kendrick Lamar`.
- *
- * The marker is `feat.`, `feat`, `ft.` or `ft` as a whole word (case-insensitive). Everything after it is
- * matched against the library's main artists by [artistKey], longest run of words first, so multi-word names like
- * `Kendrick Lamar` stay together. Anything that matches no known artist is kept as raw text, searchable but
- * never promoted to a real artist entry. Words in brackets opened after the marker are always raw text.
- */
 object FeaturedArtistParser {
     private val MARKER = Regex("""(?i)\b(?:feat|ft)\.?\s+""")
 
-    /** Matched artists' names and raw words, in title order. [mainArtist] is never listed as matched. */
     fun parse(
         title: String,
         artists: ArtistNameIndex,
@@ -103,7 +84,6 @@ object FeaturedArtistParser {
                 result.add(words[i])
                 i++
             } else {
-                // Once per song, and never the main artist, under any of its spellings.
                 val matchKeys = artists.keysOf(match.name)
                 if (matchKeys.none { it in named }) result.add(match.name)
                 named += matchKeys
@@ -123,7 +103,6 @@ object FeaturedArtistParser {
         val found = artists.candidates(keys.subList(from, to).joinToString(""))
         if (found.isEmpty()) return null
         val run = words.subList(from, to).joinToString(" ")
-        // A run glued through "e" or "&" is not a name, unless the artist is really written so.
         val glued = to - from > 1 && (joins(words[from], keys[from]) || joins(words[to - 1], keys[to - 1]))
         val allowed = if (glued) found.filter { it.name.equals(run, ignoreCase = true) } else found
         return allowed.minWithOrNull(
@@ -136,6 +115,5 @@ object FeaturedArtistParser {
         key: String,
     ) = key.isEmpty() || word.lowercase() in JOINING_WORDS
 
-    /** The marker position, so callers can show the title with the feature part split off. */
     fun markerIndex(title: String): Int? = MARKER.find(title)?.range?.start
 }

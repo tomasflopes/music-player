@@ -16,20 +16,12 @@ import kotlinx.coroutines.flow.flowOn
 import kotlin.coroutines.CoroutineContext
 import kotlin.random.Random
 
-/** The read-only views of the logs that [RewindProvider] needs, bundled so the provider stays small. */
 class RewindLogs(
     val events: PlayEventSource,
     val playlistAdds: PlaylistAddSource,
     val searches: SearchEventSource,
 )
 
-/**
- * Songs loved a while ago and not heard since (design §7.7, ADR 0064). The work is [RewindPolicy]'s; this class
- * feeds it the library and the logs and re-picks when any of them changes. The cutoff, the logs' lower bound and
- * the random seed all come from the local day of [days] (ADR 0144), counted from its first instant: the same list
- * all day, also after a restart, another one the next day, and no drift while it is open. Its Home card is hidden
- * while it is empty (ADR 0145). Scoring runs on [computeOn] because it reads up to 300 days of log.
- */
 class RewindProvider(
     private val songs: SongReader,
     private val logs: RewindLogs,

@@ -2,10 +2,6 @@ package dev.tomasflopes.musicplayer.core.model
 
 import java.util.Locale
 
-/**
- * File-name order as people expect it: case is ignored and digit runs compare as numbers (`2` before `10`).
- * Only identical strings compare equal, so sorting is the same every time.
- */
 object NaturalOrder : Comparator<String> {
     private val CHUNK = Regex("\\d+|\\D+")
 
@@ -32,7 +28,6 @@ object NaturalOrder : Comparator<String> {
         y: String,
     ): Int = x.lowercase(Locale.ROOT).compareTo(y.lowercase(Locale.ROOT))
 
-    /** By value, without parsing: any length works. */
     private fun compareNumbers(
         x: String,
         y: String,

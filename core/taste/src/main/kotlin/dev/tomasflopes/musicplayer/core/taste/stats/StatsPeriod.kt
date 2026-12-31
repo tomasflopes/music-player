@@ -7,7 +7,6 @@ import java.time.ZoneId
 
 enum class PeriodKind { MONTH, YEAR }
 
-/** A calendar month or year, whose bounds are the local midnights of a zone (half-open, so edges are exact). */
 sealed interface StatsPeriod {
     val kind: PeriodKind
 
@@ -19,14 +18,12 @@ sealed interface StatsPeriod {
 
     fun next(): StatsPeriod
 
-    /** A short text that names the period in routes and parses back with [parse]: `2026-11` or `2026`. */
     val key: String
 
     companion object {
         private val MONTH_KEY = Regex("""(\d{4})-(0[1-9]|1[0-2])""")
         private val YEAR_KEY = Regex("""\d{4}""")
 
-        /** The period a [key] names, or null when it names none. */
         fun parse(key: String): StatsPeriod? =
             MONTH_KEY
                 .matchEntire(

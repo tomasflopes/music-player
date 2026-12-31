@@ -5,7 +5,6 @@ import kotlin.math.sin
 
 internal const val RATE = 22_050
 
-/** Synthetic mono signals for the profiler tests; nothing here touches a file. */
 internal object TestSignals {
     fun sum(
         seconds: Double,
@@ -22,7 +21,6 @@ internal object TestSignals {
         rate: Int = RATE,
     ): FloatArray = sum(seconds, rate, hz)
 
-    /** 5 ms bursts of a 1 kHz sine at [bpm], the first one at [offsetSeconds] (like `scripts/gen-test-mp3s.sh`). */
     fun clicks(
         bpm: Double,
         seconds: Double,

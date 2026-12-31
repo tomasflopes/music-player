@@ -8,7 +8,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** Audit 2026-11-14, S12: a score that is zero up to floating point rounding does not make the list. */
 class TopHundredAuditTest {
     @Test
     fun `S12 a score of 1e-16 is not listed`() =

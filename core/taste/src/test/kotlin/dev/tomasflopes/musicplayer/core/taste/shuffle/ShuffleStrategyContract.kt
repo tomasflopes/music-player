@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test
 import kotlin.random.Random
 import kotlin.system.measureTimeMillis
 
-/** Every [ShuffleStrategy] must pass these. A new strategy's test class extends this one. */
 abstract class ShuffleStrategyContract {
     abstract fun strategy(): ShuffleStrategy
 

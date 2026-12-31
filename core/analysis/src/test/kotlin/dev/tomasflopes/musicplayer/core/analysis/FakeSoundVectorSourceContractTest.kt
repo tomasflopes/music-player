@@ -10,7 +10,6 @@ import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 
-/** The in-memory [SoundVectorSource] of the `check` tests: filters like the Room reader, runs the real vectorizer. */
 class FakeSoundVectorSource(
     songs: List<SoundFixtureSong>,
     private val ids: MutableMap<String, Long>,
@@ -43,14 +42,12 @@ class FakeSoundVectorSource(
     }
 }
 
-/** The [SoundVectorSource] contract against the fake, in `check`. The Room twin runs in `deviceCheck`. */
 class FakeSoundVectorSourceContractTest {
     @TestFactory
     fun `the fake meets the sound vector source contract`(): List<DynamicTest> =
         SoundVectorSourceContract
             .checks(
                 SoundSourceFactory { songs ->
-                    // Ids that do not follow the order of the songs, so the contract's ordering check means something.
                     val ids = songs.mapIndexed { index, song -> song.key to (100L - index * 7) }.toMap().toMutableMap()
                     val fake = FakeSoundVectorSource(songs, ids)
                     SeededSoundSource(fake, fake) { ids.getValue(it) }

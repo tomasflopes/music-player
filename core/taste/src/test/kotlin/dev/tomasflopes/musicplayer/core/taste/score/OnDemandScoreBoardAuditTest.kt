@@ -12,7 +12,6 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.coroutines.EmptyCoroutineContext
 
-/** Audit 2026-11-14, S7: rows that fall out of the horizon while the board is being collected stop counting. */
 class OnDemandScoreBoardAuditTest {
     private val day = 86_400_000L
 

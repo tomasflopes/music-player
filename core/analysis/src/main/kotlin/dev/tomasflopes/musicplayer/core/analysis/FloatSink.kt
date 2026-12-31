@@ -2,7 +2,6 @@ package dev.tomasflopes.musicplayer.core.analysis
 
 private const val INITIAL_CAPACITY = 1_024
 
-/** A growable float array: the per-frame scalars of a song are collected here, never the PCM. */
 internal class FloatSink(
     initialCapacity: Int = INITIAL_CAPACITY,
 ) {

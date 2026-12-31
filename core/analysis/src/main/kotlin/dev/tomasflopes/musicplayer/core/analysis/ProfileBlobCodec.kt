@@ -5,7 +5,6 @@ import java.nio.ByteOrder
 
 private const val FLOAT_BYTES = 4
 
-/** The BLOB of ADR 0065: raw float32 little-endian, the fixed part then the energy curve; its length is implied. */
 object ProfileBlobCodec {
     fun encode(profile: SoundProfile): ByteArray {
         val buffer =
@@ -15,7 +14,6 @@ object ProfileBlobCodec {
         return buffer.array()
     }
 
-    /** Throws [IllegalArgumentException] for bytes that cannot be a profile. */
     fun decode(bytes: ByteArray): SoundProfile {
         require(bytes.size % FLOAT_BYTES == 0 && bytes.size >= SoundProfile.FIXED_SIZE * FLOAT_BYTES) {
             "Not a sound profile: ${bytes.size} bytes"
@@ -26,10 +24,6 @@ object ProfileBlobCodec {
         return SoundProfile(fixed, curve)
     }
 
-    /**
-     * Only the 33 fixed floats, from a whole blob or from its first 132 bytes (what the sound space reads, ADR 0069).
-     * Throws [IllegalArgumentException] for fewer than 132 bytes.
-     */
     fun decodeFixed(bytes: ByteArray): FloatArray {
         require(bytes.size >= SoundProfile.FIXED_SIZE * FLOAT_BYTES) { "Not a sound profile head: ${bytes.size} bytes" }
         val buffer = ByteBuffer.wrap(bytes).order(ORDER)

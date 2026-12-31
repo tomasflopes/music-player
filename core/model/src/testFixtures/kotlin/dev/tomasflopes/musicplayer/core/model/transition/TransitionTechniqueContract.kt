@@ -10,13 +10,11 @@ import dev.tomasflopes.musicplayer.core.model.crossfade.Transition
 import dev.tomasflopes.musicplayer.core.model.crossfade.TransitionCause
 import dev.tomasflopes.musicplayer.core.model.crossfade.TransitionStyle
 
-/** One named check; plain code, so JUnit 5 and JUnit 4 can both run it (as in the other contracts). */
 class TechniqueCheck(
     val name: String,
     val run: () -> Unit,
 )
 
-/** A profiled song as the contract and the planner tests build one: a steady [tempo] with a 16 bar intro. */
 fun transitionProfile(
     tempo: Double = 120.0,
     firstBeatMs: Double = 500.0,
@@ -37,11 +35,6 @@ fun transitionProfile(
     energyPerSecond = energy,
 )
 
-/**
- * A stored energy curve (one RMS value per second, ADR 0065) for a song whose intro is at [intro] level, whose body
- * runs from [introEndMs] to [outroStartMs] at [body] and whose tail, to [musicEndMs], is at [tail]. The curve ends at
- * the music end, as the profiler's does.
- */
 fun energyCurve(
     introEndMs: Long = 20_000,
     outroStartMs: Long = 160_000,
@@ -59,7 +52,6 @@ fun energyCurve(
         }
     }
 
-/** A profile whose tail is talk by the default rule: a body at 0.2 and a tail at 0.04 for 18 s. */
 fun talkOutroProfile(
     tempo: Double = 120.0,
     outroStartMs: Long = 160_000,
@@ -117,11 +109,6 @@ fun transitionRequest(
     config = config,
 )
 
-/**
- * What every [TransitionTechnique] must do (ADR 0092): never throw whatever the profiles hold, answer the same twice,
- * and, when it makes an overlap, keep it inside both songs with volume curves that stay in 0..1, start at 0 and 1,
- * end at 1 and 0 and only ever move one way.
- */
 object TransitionTechniqueContract {
     private val awkward =
         listOf(

@@ -21,7 +21,6 @@ class PlaylistOrderTest {
 
     @Test
     fun `a gap left by a hidden row stays where it is`() {
-        // Position 1 belongs to a retired song that the reorder never sees.
         val current = listOf(a to 0, b to 2, c to 3)
 
         val moves = PlaylistOrder.reassign(current, listOf(b, c, a))

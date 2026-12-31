@@ -9,7 +9,6 @@ data class SyncMessage(
     val action: SyncAction,
 )
 
-/** The one place that words a [SyncReport] for the owner. */
 object SyncMessages {
     @Suppress("CyclomaticComplexMethod", "LongMethod") // one branch per report kind
     fun of(r: SyncReport): SyncMessage =
@@ -109,7 +108,6 @@ object SyncMessages {
 
 private const val KIB = 1024L
 
-/** "1.2 GB", "350 MB", "12 KB", "900 B" (1024 steps). */
 fun formatBytes(bytes: Long): String =
     when {
         bytes >= KIB * KIB * KIB -> String.format(Locale.ROOT, "%.1f GB", bytes.toDouble() / (KIB * KIB * KIB))

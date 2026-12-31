@@ -8,10 +8,6 @@ import org.junit.jupiter.api.Test
 import kotlin.math.PI
 import kotlin.math.cos
 
-/**
- * The talking-outro volumes (ADR 0104, 0107) for a 16 s overlap at 120 BPM: a 500 ms entry to a held -12 dB, a 2 s
- * duck to -6 dB and a final fade over 4 bars (8 s), so the fade starts at 8 s.
- */
 class TalkCurveTest {
     private val overlapMs = 16_000L
     private val curve =

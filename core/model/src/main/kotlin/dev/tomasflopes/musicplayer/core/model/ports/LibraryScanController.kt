@@ -13,6 +13,5 @@ data class ScanProgress(
 interface LibraryScanController {
     val progress: StateFlow<ScanProgress>
 
-    /** Starts a scan unless one is already running. */
     fun requestScan()
 }

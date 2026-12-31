@@ -11,20 +11,11 @@ import dev.tomasflopes.musicplayer.core.analysis.analyseStream
 import kotlin.math.abs
 import kotlin.math.sqrt
 
-/**
- * What every [PcmSource] must do on the generated MP3s (ADR 0053): right format and length, the same loudness per
- * window as the lossless source, a click where the reference says (the decoder offset), and a clean failure on a
- * missing file. The checks are plain code with no test framework, so JUnit 5 (`check`, ffmpeg) and JUnit 4
- * (`deviceCheck`, MediaCodec) run the same ones.
- */
 object PcmSourceContract {
-    /** Longest decoded length that may differ from the source (encoder padding, VBR estimates). */
     const val LENGTH_TOLERANCE_MS = 100L
 
-    /** How far the first click may sit from where the source has it: the decoder offset. */
     const val ONSET_TOLERANCE_MS = 50L
 
-    /** How far a seek may land from the request. */
     const val SEEK_TOLERANCE_MS = 150L
 
     private const val RMS_RELATIVE_TOLERANCE = 0.15
@@ -107,7 +98,6 @@ object PcmSourceContract {
         }
     }
 
-    /** Records what a stream delivers: the format, the chunk sizes and the samples, in order. */
     private class Recorder : PcmChunkSink {
         var begins = 0
         var sampleRate = 0
@@ -176,7 +166,6 @@ object PcmSourceContract {
         }
     }
 
-    /** The same decoder gives the same samples either way, and the profile does not depend on the chunking. */
     private fun streamProfile(
         source: PcmSource,
         location: String,

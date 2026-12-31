@@ -10,10 +10,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlin.coroutines.CoroutineContext
 
-/**
- * [HeardRule] over the whole log, of any age. It reads every row again on each change (ADR 0143), so it runs on
- * [computeOn].
- */
 class HeardSongs(
     private val events: PlayEventSource,
     private val rule: HeardRule,

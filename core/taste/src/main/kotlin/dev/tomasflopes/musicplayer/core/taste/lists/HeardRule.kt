@@ -9,11 +9,6 @@ import dev.tomasflopes.musicplayer.core.taste.config.countedPlay
 import dev.tomasflopes.musicplayer.core.taste.score.BrowsingBursts
 import dev.tomasflopes.musicplayer.core.taste.score.SignalRules
 
-/**
- * Which songs the log says the owner has heard (ADR 0143). A song is heard after one play of at least
- * [HeardConfig.minListenedMs], a completed play of a shorter song, or [HeardConfig.minSkips] rows that ended as
- * skipped. Rows inside a browsing burst ([BrowsingBursts]) never count. Outcomes and bursts are the taste code's own.
- */
 class HeardRule(
     private val config: HeardConfig = HeardConfig(),
     tasteConfig: TasteConfig = TasteConfig(),
@@ -22,10 +17,6 @@ class HeardRule(
     private val bursts = BrowsingBursts(tasteConfig.burst)
     private val countedPlay = countedPlay(config, tasteConfig.weights)
 
-    /**
-     * The songs heard by the rows of [events] that started at or after [sinceEpochMs]. [events] is oldest first.
-     * Bursts are found over all of [events], so one that began before [sinceEpochMs] is still a burst.
-     */
     fun heard(
         events: List<PlayEvent>,
         sinceEpochMs: Long = Long.MIN_VALUE,

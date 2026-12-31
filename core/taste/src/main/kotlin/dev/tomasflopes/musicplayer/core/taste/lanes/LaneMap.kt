@@ -7,16 +7,10 @@ import dev.tomasflopes.musicplayer.core.taste.config.Lane
 import dev.tomasflopes.musicplayer.core.taste.config.LaneConfig
 import kotlin.math.sqrt
 
-/**
- * Which song is in which lane (ADR 0155): the nearest centre over the values and the loudness level, a tie to the
- * lower id. Songs without a point, too short or too long have no lane; a space without levels or of another size
- * gives an empty map.
- */
 class LaneMap private constructor(
     private val songsByLane: Map<Int, List<Song>>,
     private val laneOfSong: Map<SongId, Int>,
 ) {
-    /** The lane's songs, the one furthest from the other lanes (the largest margin) first. */
     fun songs(laneId: Int): List<Song> = songsByLane[laneId].orEmpty()
 
     fun laneOf(songId: SongId): Int? = laneOfSong[songId]
@@ -63,7 +57,6 @@ class LaneMap private constructor(
             var laneId = 0
             var nearest = Double.POSITIVE_INFINITY
             var second = Double.POSITIVE_INFINITY
-            // Lanes come in id order, so only a strictly nearer one replaces: a tie stays with the lower id.
             for (lane in lanes) {
                 var sum = 0.0
                 for (d in 0 until space.dim) {

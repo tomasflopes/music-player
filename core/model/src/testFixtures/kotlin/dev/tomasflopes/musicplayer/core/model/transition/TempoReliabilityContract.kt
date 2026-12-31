@@ -1,6 +1,5 @@
 package dev.tomasflopes.musicplayer.core.model.transition
 
-/** What every [TempoReliability] has to hold to (ADR 0098); plain code, like [TransitionTechniqueContract]. */
 object TempoReliabilityContract {
     fun checks(factory: () -> TempoReliability): List<TechniqueCheck> {
         val config = TransitionConfig()

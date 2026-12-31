@@ -1,11 +1,5 @@
 package dev.tomasflopes.musicplayer.core.search
 
-/**
- * One field's matching rule. New fields or smarter rules are added as new implementations and registered
- * beside the default ones; [SearchIndex] never needs a `when` over fields.
- *
- * [queryVariants] is the folded query once per search, so an implementation does not re-fold it per document.
- */
 interface SearchMatcher {
     val field: SearchField
 
@@ -15,7 +9,6 @@ interface SearchMatcher {
     ): MatchTier?
 }
 
-/** The default rule: exact, then whole-word / starts-with, then mid-word substring. */
 class FieldMatcher(
     override val field: SearchField,
 ) : SearchMatcher {
@@ -46,7 +39,6 @@ class FieldMatcher(
         }
 
     companion object {
-        /** One default matcher per field. */
         fun defaults(): Set<SearchMatcher> = SearchField.entries.map(::FieldMatcher).toSet()
     }
 }

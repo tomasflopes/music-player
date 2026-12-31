@@ -1,6 +1,5 @@
 package dev.tomasflopes.musicplayer.core.artistimage
 
-/** The owner's choice for this artist, kept on the phone. It always wins (ADR 0029). */
 class UserChoiceSource(
     private val store: ArtistImageOverrideStore,
     private val policy: OnlinePolicy,
@@ -12,13 +11,11 @@ class UserChoiceSource(
             null -> SourceResult.Miss
             ArtistImageChoice.Generated -> SourceResult.SkipOnline
             is ArtistImageChoice.LocalFile -> SourceResult.Found(ArtistImage.LocalFile(choice.fileName))
-            // A chosen photo is still an online one: with the setting Off it must not be downloaded.
             is ArtistImageChoice.Remote ->
                 if (policy.allowed()) SourceResult.Found(ArtistImage.Remote(choice.url)) else SourceResult.SkipOnline
         }
 }
 
-/** How long a Deezer answer is trusted before the artist is looked up again. */
 data class LookupTtl(
     val foundMs: Long = THIRTY_DAYS_MS,
     val notFoundMs: Long = SEVEN_DAYS_MS,
@@ -37,11 +34,6 @@ data class LookupTtl(
     }
 }
 
-/**
- * Deezer's photo of the artist, when the name matches (design 7.1, ADR 0029). One request per artist per
- * [ttl]: a stored answer, "not found" included, is used instead. A failed request (offline, quota, bad reply)
- * is a miss that is not stored, so the next row appearance tries again.
- */
 class DeezerSource(
     private val client: DeezerClient,
     private val cache: ArtistImageLookupCache,
@@ -76,12 +68,10 @@ class DeezerSource(
     }
 
     companion object {
-        /** The top hit alone is wrong for short names, so a few are read and the first with the right name is used. */
         const val SEARCH_LIMIT = 5
     }
 }
 
-/** The covers of the artist's albums: one cover as it is, otherwise 2x2 (2 or 3 covers repeat in order). */
 class AlbumCollageSource(
     private val covers: ArtistCovers,
 ) : ArtistImageSource {
@@ -97,7 +87,6 @@ class AlbumCollageSource(
     }
 }
 
-/** Letters on a tile: the end of the chain, it always has an answer. */
 class InitialsSource : ArtistImageSource {
     override val priority = ArtistImagePriority.INITIALS
 

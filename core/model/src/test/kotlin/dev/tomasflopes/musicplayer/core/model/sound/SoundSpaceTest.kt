@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class SoundSpaceTest {
-    /** Four songs on a line: 10 at 0, 20 at 1, 30 at 3, 40 at 6 (dim 1), plus a second axis that is all zero. */
     private fun line() =
         SoundSpace(
             songIds = longArrayOf(10, 20, 30, 40),

@@ -16,7 +16,6 @@ class DiscoverPolicyTest {
         artist: Long,
     ): Song = song(id, 0).copy(artistId = ArtistId(artist))
 
-    /** Songs 1..[count], each by an artist of its own (artist id = song id). */
     private fun soloists(count: Int) = (1..count).map { by(it.toLong(), it.toLong()) }
 
     private fun scores(vararg pairs: Pair<Long, Double>) = pairs.associate { ArtistId(it.first) to it.second }

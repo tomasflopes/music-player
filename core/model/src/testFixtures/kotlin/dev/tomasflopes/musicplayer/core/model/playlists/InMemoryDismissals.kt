@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
-/** [PlaylistDismissals] kept in memory: a set of song ids per playlist. */
 class InMemoryDismissals : PlaylistDismissals {
     private val state = MutableStateFlow<Map<PlaylistId, Set<SongId>>>(emptyMap())
 

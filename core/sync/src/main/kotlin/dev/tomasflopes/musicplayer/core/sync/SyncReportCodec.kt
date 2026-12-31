@@ -15,7 +15,6 @@ import kotlinx.serialization.json.long
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
-/** JSON for what the status store keeps (element API, like [ManifestCodec]). Bad JSON decodes to null. */
 object SyncReportCodec {
     fun encode(last: LastRun): String =
         buildJsonObject {
@@ -146,7 +145,6 @@ object SyncReportCodec {
         try {
             read(Json.parseToJsonElement(text).jsonObject)
         } catch (e: Exception) {
-            // Anything wrong with the text, in any shape, means "no saved value".
             null
         }
 }

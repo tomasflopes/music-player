@@ -10,14 +10,12 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.random.Random
 
-/** ADR 0086: the batch step that puts a finished mix or artist radio batch in play order. */
 class BatchOrderingTest {
     private fun by(
         id: Long,
         artist: Long,
     ): Song = song(id, 0).copy(artistId = ArtistId(artist), tagArtistName = "artist $artist")
 
-    /** 25 songs, five artists of five songs each, grouped by artist the way a nearest-first batch can be. */
     private val batch = (1L..25L).map { by(it, artist = (it - 1) / 5) }
 
     private fun List<Song>.ids() = map { it.id.value }

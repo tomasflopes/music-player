@@ -24,7 +24,6 @@ import java.time.Clock
 import java.time.Instant
 import java.time.YearMonth
 
-/** The log as a flow of its size, which is all the source listens to. */
 private class FakeHistory(
     val size: MutableStateFlow<Int> = MutableStateFlow(0),
 ) : PlayHistoryReader {
@@ -33,7 +32,6 @@ private class FakeHistory(
     override fun observeCount(): Flow<Int> = size
 }
 
-/** Counts how many times a period's songs were read, which is one per computation. */
 private class CountingAggregates(
     private val inner: InMemoryListeningAggregates,
 ) : ListeningAggregates by inner {

@@ -466,7 +466,6 @@ class LibrarySyncTest {
         assertFalse("import" in log)
     }
 
-    /** Version 2 is invented: only 1 exists (ADR 0149). */
     @Test
     fun `profiles of an unreadable version are not fetched and the songs still sync`() {
         serve("A/1.mp3")

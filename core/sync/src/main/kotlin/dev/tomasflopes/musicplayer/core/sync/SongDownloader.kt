@@ -6,21 +6,17 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.coroutineContext
 
 sealed interface DownloadOutcome {
-    /** The song is committed. [index] says whether the MediaStore refresh worked; a failure does not fail the song. */
     data class Done(
         val bytes: Long,
         val index: IndexResult,
     ) : DownloadOutcome
 
-    /** The file on the server no longer matches the manifest. Nothing was committed; the next publish fixes it. */
     data object Changed : DownloadOutcome
 
-    /** The phone cannot store this name, or the size was wrong. The partial is gone. */
     data class Refused(
         val reason: String,
     ) : DownloadOutcome
 
-    /** The stream broke. The partial stays, [partialBytes] long, for `PartialRecovery` to resume. */
     data class Interrupted(
         val partialBytes: Long,
     ) : DownloadOutcome
@@ -30,10 +26,6 @@ sealed interface DownloadOutcome {
     ) : DownloadOutcome
 }
 
-/**
- * Downloads one song at a time into the [LibraryWriter] (ADR 0127). Touches only the path it is given.
- * Cancellation keeps the partial and is rethrown.
- */
 class SongDownloader(
     private val source: LibrarySource,
     private val writer: LibraryWriter,
@@ -45,7 +37,6 @@ class SongDownloader(
         from: Long = 0,
     ): DownloadOutcome = attempt(file, from, mayRestart = true)
 
-    /** A `PartialRecovery.Commit` step: the partial is whole, so commit and refresh, no network. */
     suspend fun commitExisting(file: ManifestFile): DownloadOutcome = commitAndIndex(file, file.size)
 
     private suspend fun attempt(
@@ -89,7 +80,6 @@ class SongDownloader(
             else -> DownloadOutcome.Failed(failure)
         }
 
-    /** 416 on a resume: a partial of the whole size is whole; any other size starts again, once. */
     private suspend fun rangeRefused(
         file: ManifestFile,
         from: Long,
@@ -128,7 +118,6 @@ class SongDownloader(
     private suspend fun partialBytes(file: ManifestFile): Long =
         writer.partials().firstOrNull { it.path == file.path && it.version == file.modifiedMs }?.size ?: 0
 
-    /** A 206 must continue exactly where the partial ends; a 200 (startsAt 0) restarts and is fine. */
     private fun startsWhereAsked(
         body: SongBody,
         from: Long,
@@ -159,12 +148,10 @@ class SongDownloader(
     }
 }
 
-/** A downloader needs the source of one sync, so Hilt provides this and the sync builds the downloader (ADR 0127). */
 fun interface SongDownloaderFactory {
     fun create(source: LibrarySource): SongDownloader
 }
 
-/** Deletes one phone-only song the owner picked in the review list (ADR 0120) and refreshes its path. */
 class PhoneSongRemover(
     private val writer: LibraryWriter,
     private val indexer: MediaIndexer,
@@ -175,7 +162,6 @@ class PhoneSongRemover(
     }
 }
 
-/** The indexer is an OS boundary: any failure is a result, not a crash. */
 @Suppress("TooGenericExceptionCaught")
 private suspend fun MediaIndexer.refreshSafely(path: String): IndexResult =
     try {

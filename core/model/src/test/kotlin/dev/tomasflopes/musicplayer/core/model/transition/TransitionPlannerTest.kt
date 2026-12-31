@@ -11,15 +11,9 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * The planner with synthetic profiles (design phase 7, slices 1 and 2). At 120 BPM a beat is 500 ms,
- * a bar 2 s and a phrase 8 s; the first beat is at 0.5 s, so bar and phrase starts fall on 0.5 s
- * plus a multiple of 2 s and 8 s.
- */
 class TransitionPlannerTest {
     private val dj = CrossfadeSettings(enabled = true, durationMs = 4_000, style = TransitionStyle.DJ_MIX)
 
-    /** The numbers of slices 1 to 4 (8 bars, no volume move on the swap); the shipped defaults are tested apart. */
     private val slice4 = TransitionConfig(overlapBars = 8, bassSwapDipDb = 0f)
     private val planner = TransitionPlanner(listOf(CrossfadeTechnique(), BeatMatchTechnique()), slice4)
     private val storedRulePlanner =

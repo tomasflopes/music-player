@@ -47,7 +47,6 @@ class SoundNeighboursTest {
 
     @Test
     fun `an isolated seed borrows from its artist through the artistsOfSong lambda`() {
-        // Songs 2..4 are a dense group, the seed (1) is far from all, and song 5 is by the seed's artist and farther.
         val ids = longArrayOf(1, 2, 3, 4, 5)
         val space = SoundSpace(ids, 1, floatArrayOf(0f, 10f, 10.1f, 10.2f, 30f))
         val artists = { id: Long -> SongArtistKeys(if (id == 1L || id == 5L) "seed" else "other") }

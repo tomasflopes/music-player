@@ -1,24 +1,20 @@
 package dev.tomasflopes.musicplayer.core.analysis.contract
 
-/** One measured window of one fixture, taken from the lossless source, not from a decoder. */
 class ReferenceWindow(
     val startMs: Long,
     val lengthMs: Long,
     val monoRms: Double,
 )
 
-/** What is true of one fixture: its format, length, where the first click sits and the windows. */
 class ReferenceFile(
     val name: String,
     val sampleRate: Int,
     val channels: Int,
     val durationMs: Long,
-    /** Song time of the first sample above 0.2, or -1 when the file has no clicks. */
     val onsetMs: Long,
     val windows: List<ReferenceWindow>,
 )
 
-/** Parses `reference.tsv`; the columns are listed in its first line. */
 object ReferenceTable {
     private const val COLUMNS = 8
 

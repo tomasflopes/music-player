@@ -5,10 +5,6 @@ import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
 import dev.tomasflopes.musicplayer.core.taste.score.BrowsingBursts
 import dev.tomasflopes.musicplayer.core.taste.score.SignalRules
 
-/**
- * Whether the log asks for the card now (ADR 0153). A burst is what [BrowsingBursts] says it is. Each burst is
- * offered once: the caller keeps [Verdict.handledUntilMs] and passes it back, so a burst that grows stays handled.
- */
 class HelperDecision(
     private val config: HelperConfig = HelperConfig(),
     taste: TasteConfig = TasteConfig(),
@@ -22,7 +18,6 @@ class HelperDecision(
         val handledUntilMs: Long,
     )
 
-    /** [events] are the last rows of the log, oldest first. */
     fun decide(
         events: List<PlayEvent>,
         nowMs: Long,

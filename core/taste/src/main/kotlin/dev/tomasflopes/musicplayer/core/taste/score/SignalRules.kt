@@ -6,10 +6,6 @@ import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.log.StartedBy
 import dev.tomasflopes.musicplayer.core.taste.config.SignalWeights
 
-/**
- * The signed weight of one log row (design §7.4), before decay and burst softening. A row's weight is a start
- * bonus (the owner chose the song) plus an end weight (how the play went).
- */
 class SignalRules(
     private val weights: SignalWeights = SignalWeights(),
 ) {
@@ -30,17 +26,14 @@ class SignalRules(
         outcome: PlayOutcome,
     ): Double = startBonusOf(event, outcome) + endWeightOf(event, outcome)
 
-    /** Null when the duration is unknown: rows written before the log read it from the library have none. */
     private fun fractionListened(event: PlayEvent): Double? =
         if (event.songDurationMs <= 0) null else event.listenedMs.toDouble() / event.songDurationMs
 
-    /** What choosing the song earned. The scorer tallies it apart from the end weight (audit S6). */
     fun startBonusOf(
         event: PlayEvent,
         outcome: PlayOutcome,
     ): Double = if (event.startedBy == StartedBy.PICKED && outcome != PlayOutcome.SKIPPED_EARLY) weights.picked else 0.0
 
-    /** What the way the play ended earned: completed is positive, skips are negative. */
     fun endWeightOf(
         event: PlayEvent,
         outcome: PlayOutcome,
@@ -56,14 +49,8 @@ class SignalRules(
     private fun completionCounts(event: PlayEvent): Boolean = event.shuffle || event.source in COMPLETION_COUNTS_FOR
 
     private companion object {
-        /** Finishing a song is a vote only when the app chose it: under shuffle or from a mix (design §7.4). */
         val COMPLETION_COUNTS_FOR = APP_CHOSEN_SOURCES
     }
 }
 
-/**
- * The sources whose songs the app picked, not the owner (ADR 0084): a completed play counts as a vote here, and a
- * skip counts only [dev.tomasflopes.musicplayer.core.taste.config.TasteConfig.skipShare] of its weight. Shuffle is
- * not in the set: the owner chose to shuffle (ADR 0008).
- */
 internal val APP_CHOSEN_SOURCES: Set<PlaySource> = setOf(PlaySource.MIX, PlaySource.RADIO, PlaySource.LANE)

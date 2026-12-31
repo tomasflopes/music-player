@@ -2,19 +2,12 @@ package dev.tomasflopes.musicplayer.core.analysis
 
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 
-/** Where one song stands among the songs of a space, each from 0 (the lowest) to 1 (the highest). */
 data class SoundStanding(
     val loudness: Float,
     val brightness: Float,
     val bass: Float,
 )
 
-/**
- * The percentiles of one [SoundSpace]: the three columns are sorted once here, then each song is two binary searches.
- * Loudness is read from [SoundSpace.levels], what steering compares (ADR 0139). Brightness and bass are the centroid
- * and bass dimensions; their scaling keeps the order of the songs, so the ranks are those of the stored values. Equal
- * values share the middle of the places they take, so a space where all are equal puts every song halfway.
- */
 class SoundRanking(
     private val space: SoundSpace,
 ) {
@@ -22,7 +15,6 @@ class SoundRanking(
     private val brightness = column(SoundVectorizer.CENTROID_DIM)
     private val bass = column(SoundVectorizer.BASS_DIM)
 
-    /** Null when the space has no point for [songId], or no loudness levels. */
     fun standing(songId: Long): SoundStanding? {
         val row = space.indexOf(songId)
         val levels = space.levels

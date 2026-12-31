@@ -10,7 +10,6 @@ private const val PERCENT = 100.0
 private const val SECONDS_PER_MINUTE = 60
 private const val MINUTES_PER_HOUR = 60
 
-/** How many of the surveyed files use each sample rate. */
 class SampleRateCount(
     private val byRate: Map<Int, Int>,
 ) {
@@ -28,7 +27,6 @@ class SampleRateCount(
     }
 }
 
-/** One pass over the sample: [parallelism] songs at a time, [wallNs] from the first start to the last finish. */
 class BenchRun(
     val label: String,
     val parallelism: Int,
@@ -42,11 +40,9 @@ class BenchInput(
     val sampleRates: SampleRateCount,
     val runs: List<BenchRun>,
     val rules: BenchRules = BenchRules(),
-    /** How many of [failed] died with an out-of-memory error (the phone's whole-song decode, ADR 0054). */
     val failedByMemory: Int = 0,
 )
 
-/** The text both `analyser bench` and the phone screen print: median and p95 per stage, estimates and the rules. */
 object BenchReport {
     fun format(input: BenchInput): String =
         buildString {

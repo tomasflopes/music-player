@@ -1,6 +1,5 @@
 package dev.tomasflopes.musicplayer.core.search
 
-/** Grouped results: a top card, then Artists / Albums / Songs. [hasMore] drives the "See all" entries. */
 data class SearchResults(
     val query: String,
     val top: SearchHit?,

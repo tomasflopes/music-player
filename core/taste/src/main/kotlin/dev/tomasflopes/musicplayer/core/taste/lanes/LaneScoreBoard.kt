@@ -8,10 +8,6 @@ import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
 import dev.tomasflopes.musicplayer.core.taste.mix.MixLearning
 import dev.tomasflopes.musicplayer.core.taste.mix.RowLearning
 
-/**
- * What a lane learned (ADR 0158): the mix rules over the rows logged as `lane` whose song is in the lane now, so an
- * off-lane song of a steered queue teaches nothing.
- */
 class LaneScoreBoard(
     events: PlayEventSource,
     taste: TasteConfig,

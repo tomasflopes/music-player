@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
-/** At 120 BPM a bar is 2 s and a phrase 8 s; the first beat is at 0. */
 class EaseBackTest {
     private val config = TransitionConfig()
     private val grid = BeatGrid(0.0, 120.0, 4, 16)

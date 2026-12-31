@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Every registered [TransitionTechnique] meets the contract (ADR 0092); a new technique adds one line here. */
 class TransitionTechniqueContractTest {
     private fun failures(factory: () -> TransitionTechnique) =
         TransitionTechniqueContract

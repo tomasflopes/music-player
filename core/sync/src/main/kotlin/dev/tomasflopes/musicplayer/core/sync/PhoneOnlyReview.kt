@@ -8,7 +8,6 @@ import kotlin.coroutines.coroutineContext
 
 enum class DeleteBlock { SYNC_RUNNING, NO_WRITE_ACCESS, OTHER_FOLDER }
 
-/** How many songs went each way. [skipped] were not pending any more; [onServer] are published after all. */
 data class DeleteResult(
     val deleted: Int = 0,
     val failed: Int = 0,
@@ -17,7 +16,6 @@ data class DeleteResult(
     val blocked: DeleteBlock? = null,
 )
 
-/** The owner's choices about songs that are only on the phone (ADRs 0120, 0138). The only code that deletes a song. */
 class PhoneOnlyReview(
     private val writer: LibraryWriter,
     private val remover: PhoneSongRemover,
@@ -27,7 +25,6 @@ class PhoneOnlyReview(
     private val syncRunning: suspend () -> Boolean,
     private val otherFolder: suspend () -> Boolean,
 ) {
-    /** The list's paths are relative to the folder last synced; in another one they name other files (ADR 0137). */
     suspend fun listIsForAnotherFolder() = otherFolder()
 
     suspend fun keep(paths: List<String>) = reviews.keep(paths)
@@ -49,7 +46,6 @@ class PhoneOnlyReview(
         try {
             for (path in phoneOnly) {
                 coroutineContext.ensureActive()
-                // A song is removed and recorded as one step; leaving the screen cancels only between songs.
                 withContext(NonCancellable) { if (remove(path)) deleted++ else failed++ }
             }
         } finally {

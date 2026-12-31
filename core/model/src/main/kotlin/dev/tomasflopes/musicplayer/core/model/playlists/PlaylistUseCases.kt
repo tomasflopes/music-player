@@ -8,13 +8,11 @@ import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import kotlinx.coroutines.flow.first
 import java.time.Clock
 
-/** What adding songs did: [added] went in, [alreadyThere] were in the playlist already and were left alone. */
 data class AddResult(
     val added: Int,
     val alreadyThere: Int,
 )
 
-/** A new playlist, optionally with its first songs. */
 class CreatePlaylist(
     private val store: PlaylistStore,
     private val clock: Clock,
@@ -44,7 +42,6 @@ class RenamePlaylist(
     private val store: PlaylistStore,
     private val clock: Clock,
 ) {
-    /** `false` when [name] is not a valid name; nothing changes then. */
     suspend operator fun invoke(
         id: PlaylistId,
         name: String,
@@ -55,7 +52,6 @@ class RenamePlaylist(
     }
 }
 
-/** Adding to a playlist: a song is in a playlist once, so repeats and songs already there are skipped, not doubled. */
 class AddSongsToPlaylist(
     private val store: PlaylistStore,
     private val clock: Clock,
@@ -71,7 +67,6 @@ class AddSongsToPlaylist(
     }
 }
 
-/** "Add whole album": every song of the album in disc and track order. */
 class AddAlbumToPlaylist(
     private val songs: SongReader,
     private val add: AddSongsToPlaylist,
@@ -90,7 +85,6 @@ class AddAlbumToPlaylist(
         )
 }
 
-/** "Add whole artist": the artist's own songs, album by album ([ArtistSongOrder]); not the featured-on songs. */
 class AddArtistToPlaylist(
     private val songs: SongReader,
     private val add: AddSongsToPlaylist,

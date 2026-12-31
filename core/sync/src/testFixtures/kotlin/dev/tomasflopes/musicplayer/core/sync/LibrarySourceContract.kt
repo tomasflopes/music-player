@@ -5,11 +5,9 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.text.Normalizer
 
-/** A source on a library the checks can change. [FakeLibrarySource] and the HTTP source on [FakeLibraryServer] have one. */
 interface SourceHarness : AutoCloseable {
     val source: LibrarySource
 
-    /** A source of the same library that sends a wrong token. */
     val wrongTokenSource: LibrarySource
 
     fun put(
@@ -18,14 +16,12 @@ interface SourceHarness : AutoCloseable {
         modifiedMs: Long,
     )
 
-    /** Rewrites the manifest from the library, under a new ETag. */
     fun publish()
 
     fun publishRaw(text: String)
 
     fun setProfiles(text: String)
 
-    /** The next song response is cut after [bytes] body bytes. */
     fun dropNextSongAfter(
         path: String,
         bytes: Int,
@@ -36,7 +32,6 @@ fun interface SourceHarnessFactory {
     fun create(): SourceHarness
 }
 
-/** What every [LibrarySource] must do (ADRs 0125, 0127). Plain code, so JUnit 5 and the debug screen both run it. */
 object LibrarySourceContract {
     private const val T0 = 1_700_000_000_000L
     private val big = ByteArray(300_000) { (it * 31 + it / 7).toByte() }

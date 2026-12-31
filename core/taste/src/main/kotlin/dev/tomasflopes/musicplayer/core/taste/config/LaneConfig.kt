@@ -2,34 +2,23 @@ package dev.tomasflopes.musicplayer.core.taste.config
 
 import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
 
-/**
- * One sound lane (ADR 0155). [centre] is the seven values of a `SoundSpace` in `SoundVectorizer.NAMES` order, already
- * weighted, then the loudness level.
- */
 data class Lane(
     val id: Int,
     val name: String,
     val centre: List<Double>,
 )
 
-/** Numbers of the sound lanes (ADR 0155, 0156). */
 data class LaneConfig(
     val lanes: List<Lane> = DEFAULT_LANES,
-    /** The profiler version the centres belong to; with another active version there are no lanes. */
     val profilerVersion: Int = 1,
     val minDurationMs: Long = 90_000,
     val maxDurationMs: Long = 600_000,
-    /** A lane with fewer songs has no mix. */
     val minSongs: Int = 100,
     val enjoyedSeeds: Int = 2,
     val seeds: Int = 4,
-    /** Distinct seeds are drawn from this many songs with the largest margin. */
     val distinctPool: Int = 300,
-    /** Enjoyed seeds are drawn from this share of the lane, largest margin first. */
     val enjoyedPoolShare: Double = 0.5,
-    /** The share of a song that must have been listened to for it to count as enjoyed. */
     val enjoyedListenedShare: Double = 0.5,
-    /** Days in one rotation cycle; in each, every lane rests once. */
     val cycleDays: Int = 3,
 ) {
     init {
@@ -43,7 +32,6 @@ data class LaneConfig(
     }
 
     companion object {
-        /** The dimensions of a space, plus the loudness level. */
         const val CENTRE_SIZE = 8
 
         val DEFAULT_LANES =

@@ -154,7 +154,6 @@ class DiscoverProviderTest : DynamicListProviderContract() {
                 }
 
             lists.zipWithNext { today, tomorrow ->
-                // 50 of 100 equal candidates: chance alone shares about 25, and about 5 of the first 10.
                 assertTrue(today.toSet().intersect(tomorrow.toSet()).size < 35)
                 assertTrue(
                     today

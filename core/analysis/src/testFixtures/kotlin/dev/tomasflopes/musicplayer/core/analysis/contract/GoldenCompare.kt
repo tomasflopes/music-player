@@ -4,13 +4,6 @@ import dev.tomasflopes.musicplayer.core.analysis.SoundProfile
 import kotlin.math.abs
 import kotlin.math.max
 
-/**
- * Compares a profile with its golden values (ADR 0060, 0065), shared by the JVM test in `check` and the MediaCodec
- * test in `deviceCheck`. The 8 v1 features keep the ADR 0060 tolerances (tempo ±1 BPM, the rest ±2 % relative); the
- * transition data has looser, absolute ones until a golden run on a phone says what a decoder difference costs.
- * Beat measures are only compared when the golden file itself heard a beat (tempo confidence at least 0.1): a held
- * tone or noise has no tempo to agree on.
- */
 object GoldenCompare {
     private const val TEMPO_BPM = 1f
     private const val RELATIVE = 0.02f
