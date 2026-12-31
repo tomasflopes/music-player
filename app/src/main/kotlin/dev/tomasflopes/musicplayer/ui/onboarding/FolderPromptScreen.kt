@@ -31,15 +31,12 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private val ButtonHeight = 56.dp
 
-/** The record's radius and how much of it stays on screen to the right of its centre, as shares. */
 private const val RADIUS_OF_WIDTH = 0.55f
 private const val SHOWN_RIGHT = 0.6f
 
-/** The line above the button when audio access was [refused], else none. */
 internal fun accessLine(refused: Boolean): String? =
     "Music Player can't see your songs without access to audio.".takeIf { refused }
 
-/** The first run: until the owner picks a music folder there is nothing to show. */
 @Composable
 fun FolderPromptScreen(
     audioRefused: Boolean,
@@ -47,7 +44,6 @@ fun FolderPromptScreen(
 ) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = Spacing.l, vertical = Spacing.s)) {
         Column(Modifier.weight(1f)) {
-            // Weighted, so the record gives up its height before the text has to scroll.
             Record(Modifier.weight(1f).fillMaxWidth())
             Column(
                 Modifier.verticalScroll(rememberScrollState()).padding(vertical = Spacing.s),

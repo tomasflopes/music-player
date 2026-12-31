@@ -46,7 +46,6 @@ class StartArtistRadioTest {
     private val clock = Clock.fixed(Instant.parse("2026-11-16T12:00:00Z"), ZoneOffset.UTC)
     private val config = RadioConfig(seed = 7)
 
-    /** Songs 1..40; songs 1 and 2 are by artist 100, the others by an artist of their own. */
     private val songs =
         (1L..40L).map {
             testSong(it, artistId = if (it <= 2) 100 else it, title = "Title $it", artistName = "Artist $it")

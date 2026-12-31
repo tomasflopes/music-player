@@ -7,7 +7,6 @@ import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 
-/** The background test: the replaces of one candidate, as the real sync would do them after the app is closed. */
 @HiltWorker
 class SpikeReplaceWorker
     @AssistedInject

@@ -13,7 +13,6 @@ import dev.tomasflopes.musicplayer.ui.story.pages.OpeningPage
 import dev.tomasflopes.musicplayer.ui.story.pages.TopArtistPage
 import dev.tomasflopes.musicplayer.ui.story.pages.TopSongsPage
 
-/** The story's pages (ADR 0168): one `@IntoSet` line per page. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class StoryModule {

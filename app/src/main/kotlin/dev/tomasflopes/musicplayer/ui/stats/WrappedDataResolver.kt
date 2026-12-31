@@ -10,11 +10,6 @@ import dev.tomasflopes.musicplayer.core.taste.stats.PeriodStats
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
-/**
- * Turns the ids of a [PeriodStats] into names and covers. It asks for the few ids a card shows (a handful of songs,
- * artists and albums), never for the library. Something no longer in the library, such as a retired song, is left
- * out and the others keep their order.
- */
 class WrappedDataResolver
     @Inject
     constructor(
@@ -74,7 +69,6 @@ class WrappedDataResolver
             )
         }
 
-        /** [plays] as library songs, in their order; a song no longer there is left out. */
         suspend fun rank(plays: List<SongPlays>): List<RankedSong> {
             val byId = songs.songsByIds(plays.map { it.songId }).associateBy { it.id }
             return plays.mapNotNull { play -> byId[play.songId]?.let { RankedSong(it, play.plays) } }

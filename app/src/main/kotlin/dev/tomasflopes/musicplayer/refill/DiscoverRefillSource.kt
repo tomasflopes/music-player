@@ -15,11 +15,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
-/**
- * Keeps a Discover queue going (ADR 0116): the next unheard songs the Discover rule ranks best, not already queued,
- * logged as `discover` so the queue stays a Discover one. Off with "Keep playing when the queue ends". When every
- * song has been heard or queued the batch is empty and the queue ends.
- */
 class DiscoverRefillSource(
     private val settings: SettingsRepository,
     private val library: RefillLibrary,

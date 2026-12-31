@@ -24,9 +24,7 @@ import dev.tomasflopes.musicplayer.ui.components.LargeInitials
 import dev.tomasflopes.musicplayer.ui.components.RemotePhoto
 import dev.tomasflopes.musicplayer.ui.components.rememberArtistImage
 
-/** What fills the top of an artist's page. */
 internal sealed interface ArtistPicture {
-    /** The owner's choice or a photo from the internet, as the avatar shows it. */
     data class Photo(
         val image: ArtistImage,
     ) : ArtistPicture
@@ -40,10 +38,6 @@ internal sealed interface ArtistPicture {
     ) : ArtistPicture
 }
 
-/**
- * A photo when there is one; a generated picture (mosaic or letters) gives way to the cover of the first of [songs]
- * that has one, and without any to the letters.
- */
 internal fun artistPicture(
     image: ArtistImage,
     name: String,
@@ -55,7 +49,6 @@ internal fun artistPicture(
             songs.firstOrNull { it.hasCover }?.let(ArtistPicture::Cover) ?: ArtistPicture.Initials(initialsOf(name))
     }
 
-/** The picture of [artist] and the tint it gives the page. */
 @Composable
 internal fun rememberArtistHeader(
     artist: Artist,
@@ -68,7 +61,6 @@ internal fun rememberArtistHeader(
     return tintOf(picture, host, model) to { modifier -> Picture(picture, host, model, artist.name, modifier) }
 }
 
-/** The tint of [artist]'s picture where there are only the avatar's own covers to go by, as in search. */
 @Composable
 internal fun rememberArtistTint(artist: Artist): Color {
     val host = LocalArtistImageHost.current
@@ -116,7 +108,6 @@ private fun Picture(
     when (picture) {
         is ArtistPicture.Cover -> CoverFill(picture.song, modifier)
         is ArtistPicture.Initials -> LettersTile(picture.text, modifier)
-        // The letters stay while the photo loads, or if it cannot be loaded.
         is ArtistPicture.Photo ->
             Box(modifier) {
                 LettersTile(initialsOf(name), Modifier.fillMaxSize())

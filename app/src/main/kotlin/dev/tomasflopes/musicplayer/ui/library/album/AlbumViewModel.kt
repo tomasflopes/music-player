@@ -23,11 +23,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-/**
- * The album page (design 8.2): the tracks in album order with their numbers, a disc header only when the album has
- * more than one disc, and Play / Shuffle. Everything plays as [PlaySource.ALBUM]; Play and a tapped track keep the
- * tagged order, only Shuffle shuffles. The album is chosen by [open], called by the screen with its route argument.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class AlbumViewModel
@@ -52,7 +47,6 @@ class AlbumViewModel
 
         fun onShuffle() = start(startIndex = 0, shuffle = true, picked = false)
 
-        /** Plays the album in order, starting at the tapped track. */
         fun onTrackClick(index: Int) = start(startIndex = index, shuffle = false, picked = true)
 
         fun onPlayNext(song: Song) = playback.playNext(listOf(song.ref))

@@ -18,7 +18,6 @@ import dev.tomasflopes.musicplayer.radio.StartRadio
 import dev.tomasflopes.musicplayer.radio.ToastMessages
 import java.time.Clock
 
-/** Radio v0 (ADR 0072, 0075): the use cases is a plain class; the annotations live here (plan D5). */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class RadioBindingsModule {

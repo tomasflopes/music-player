@@ -18,17 +18,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** What the consistency screen shows: whether it runs, how far it is, and the finished report. */
 data class ConsistencyUiState(
     val running: Boolean = false,
     val progress: String = "",
     val report: String = "",
 )
 
-/**
- * Debug-only (ADR 0019, 0060): re-analyses 20 songs whose profile came from the Mac import, on this phone, and shows
- * the largest gap per v1 feature. The generated test files cover the decoders; this covers real music.
- */
 @HiltViewModel
 class ConsistencyReportViewModel
     @Inject

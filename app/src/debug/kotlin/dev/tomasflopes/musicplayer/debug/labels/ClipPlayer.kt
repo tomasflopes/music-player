@@ -14,7 +14,6 @@ import androidx.media3.extractor.DefaultExtractorsFactory
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
-/** Plays one clip at a time, apart from the app's player and from any media session. */
 interface ClipPlayer {
     fun play(
         uri: String,
@@ -22,14 +21,9 @@ interface ClipPlayer {
         onError: () -> Unit,
     )
 
-    /** Stops and gives up audio focus; the next [play] starts afresh. */
     fun release()
 }
 
-/**
- * An ExoPlayer of its own with audio focus, as the Transition lab's (ADR 0093): the app's player pauses by focus and
- * keeps its queue and position. No session, so nothing is logged, queued or shown as playing media.
- */
 @OptIn(UnstableApi::class)
 class ExoClipPlayer
     @Inject
@@ -74,7 +68,6 @@ class ExoClipPlayer
         }
 
         private fun create(): ExoPlayer {
-            // A clip starts inside the song, so an MP3 without a seek table must still be seekable.
             val extractors = DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true)
             return ExoPlayer
                 .Builder(context, DefaultMediaSourceFactory(context, extractors))

@@ -6,7 +6,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Runs a shortcut beyond a rotation of the activity that got it. */
 @HiltViewModel
 class ShortcutViewModel
     @Inject

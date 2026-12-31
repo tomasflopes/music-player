@@ -13,10 +13,6 @@ private const val TOP = -90f
 private const val QUIETEST = 0.25f
 private const val LOUDEST = 0.6f
 
-/**
- * The 24 wedges of a listening clock, midnight at the top, clockwise: each a faint track from [inner] to [outer]
- * with its plays filled from the inside, the peak hour in [peak]. Shared by the dashboard and the story.
- */
 fun DrawScope.clockWedges(
     clock: ListeningClock,
     center: Offset,
@@ -24,7 +20,6 @@ fun DrawScope.clockWedges(
     outer: Float,
     tone: Color,
     peak: Color,
-    /** The faint full-length wedge behind each hour. */
     track: Boolean = true,
 ) {
     val most = clock.playsByHour.max()

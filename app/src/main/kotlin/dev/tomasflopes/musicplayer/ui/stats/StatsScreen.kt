@@ -32,7 +32,6 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private val SectionGap = 28.dp
 
-/** The Stats tab: a header that picks the period and the period's sections under it (ADR 0167). */
 @Composable
 fun StatsScreen(
     resetRequest: IntState,

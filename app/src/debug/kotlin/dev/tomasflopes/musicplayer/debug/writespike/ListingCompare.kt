@@ -15,7 +15,6 @@ import kotlin.time.measureTimedValue
 
 private const val SHOWN = 20
 
-/** Which listing of the whole picked folder sees every file. Opens no file and changes nothing. */
 class ListingCompare
     @Inject
     constructor(

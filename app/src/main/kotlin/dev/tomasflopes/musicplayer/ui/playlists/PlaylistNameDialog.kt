@@ -14,7 +14,6 @@ import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistName
 import dev.tomasflopes.musicplayer.ui.components.AppDialog
 import dev.tomasflopes.musicplayer.ui.components.AppTextField
 
-/** Asks for a playlist name: new ([initial] empty) or a rename. The button stays off until the name is valid. */
 @Composable
 fun PlaylistNameDialog(
     title: String,

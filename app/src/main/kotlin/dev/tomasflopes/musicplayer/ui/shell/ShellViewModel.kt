@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** What the app shows first: nothing while the saved folder loads (no flash of the prompt), the prompt, or the tabs. */
 enum class ShellState { LOADING, NEEDS_FOLDER, READY }
 
 @HiltViewModel
@@ -28,7 +27,6 @@ class ShellViewModel
         private val scanner: LibraryScanController,
         playback: PlaybackController,
     ) : ViewModel() {
-        /** The one reading of the player for every song list (ADR 0173). */
         val playingSong: StateFlow<PlayingSong?> =
             playback.state
                 .map { it.playingSong() }
@@ -39,7 +37,6 @@ class ShellViewModel
                 .map { root -> if (root == null) ShellState.NEEDS_FOLDER else ShellState.READY }
                 .stateIn(viewModelScope, WhileSubscribed, ShellState.LOADING)
 
-        /** The folder picker returned [treeUri]; a folder MediaStore does not list is ignored and the prompt stays. */
         fun folderPicked(
             treeUri: String,
             treeDocumentId: String,

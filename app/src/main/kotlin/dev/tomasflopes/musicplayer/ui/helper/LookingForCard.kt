@@ -29,7 +29,6 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private val CardMargin = 10.dp
 
-/** The card when there is one to show, otherwise nothing and no space. */
 @Composable
 fun LookingForHost(
     modifier: Modifier = Modifier,

@@ -9,13 +9,11 @@ import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.SettingsGroup
 import javax.inject.Inject
 
-/** The Library sync screen's route, under Settings. */
 object LibrarySyncRoute {
     const val ROUTE = "settings/library-sync"
     const val REVIEW = "settings/library-sync/review"
 }
 
-/** "Library sync" in Settings: what it is doing, and the way to its screen (ADR 0135). */
 class LibrarySyncSettingsEntry
     @Inject
     constructor() : SettingsEntry {
@@ -31,7 +29,6 @@ class LibrarySyncSettingsEntry
         }
 
         private companion object {
-            /** After the built-in rows' entries, before the debug ones. */
             const val ORDER = 120
         }
     }

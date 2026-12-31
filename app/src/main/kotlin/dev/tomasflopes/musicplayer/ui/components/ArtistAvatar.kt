@@ -32,11 +32,6 @@ import dev.tomasflopes.musicplayer.ui.art.LocalArtistImageHost
 
 private const val INITIALS_TEXT_RATIO = 0.4f
 
-/**
- * A round picture for an artist: the owner's choice, a Deezer photo, the album covers or letters on an orange tile
- * (ADR 0029). It starts as the letters and upgrades once the answer is in, so a row never waits for the network.
- * Decorative: the row's text names the artist.
- */
 @Composable
 fun ArtistAvatar(
     artistId: ArtistId,
@@ -62,7 +57,6 @@ fun ArtistAvatar(
     }
 }
 
-/** Asks only while the row is on screen: the lookup starts with the composition and is shared per artist. */
 @Composable
 internal fun rememberArtistImage(
     host: ArtistImageHost?,
@@ -113,7 +107,6 @@ private fun CollageTile(
     }
 }
 
-/** The photo over the letters: while it loads, or if it cannot be loaded, the letters stay. */
 @Composable
 private fun Photo(
     host: ArtistImageHost?,
@@ -125,7 +118,6 @@ private fun Photo(
     if (host != null && model != null) RemotePhoto(host, model, Modifier.fillMaxSize())
 }
 
-/** An image from the web or from app storage, drawn with the loader that has the photo disk cache. */
 @Composable
 internal fun RemotePhoto(
     host: ArtistImageHost,

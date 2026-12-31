@@ -62,7 +62,6 @@ private val NameMax = 32.dp
 private val NameMin = 22.dp
 private val NumberWidth = 24.dp
 
-/** One album: [albumId] is the route argument; [onBack] pops it. */
 @Composable
 fun AlbumScreen(
     albumId: AlbumId,
@@ -99,7 +98,6 @@ private fun ReadyContent(
             enabled = ready.songs.isNotEmpty(),
         )
     }
-    // Without any cover, the first song's initials tile.
     val picture = ready.cover ?: ready.songs.firstOrNull()
     DetailPage(
         name = ready.album.title,
@@ -129,7 +127,6 @@ private fun ReadyContent(
     AlbumMenu(ready, menuOpen, onDismiss = { menuOpen = false })
 }
 
-/** Two texts, so that at large text the counts move to their own line instead of being cut. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Subtitle(ready: AlbumUiState.Ready) {
@@ -147,7 +144,6 @@ private fun Subtitle(ready: AlbumUiState.Ready) {
     }
 }
 
-/** The sheet, with what its entries open kept outside it so that it survives the sheet closing. */
 @Composable
 private fun AlbumMenu(
     ready: AlbumUiState.Ready,
@@ -205,7 +201,6 @@ private fun TrackRow(
     )
 }
 
-/** The tagged track number, blank when the file has none; the bars take its place for the loaded song. */
 @Composable
 private fun TrackNumber(
     number: Int?,

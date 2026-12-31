@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Debug-only: just enough wiring to pick a folder, scan it and play it, until the real screens exist. */
 @HiltViewModel
 class DebugViewModel
     @Inject

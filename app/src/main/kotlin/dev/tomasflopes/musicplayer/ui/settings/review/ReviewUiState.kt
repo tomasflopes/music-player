@@ -9,14 +9,12 @@ import dev.tomasflopes.musicplayer.core.sync.WriteAccess
 private const val WAIT = "Wait for the sync to finish."
 private const val NO_ACCESS = "Allow the app to write to your music folder in Library sync."
 
-/** [song] is null for a file the library does not list. */
 data class ReviewRow(
     val path: String,
     val title: String,
     val song: Song?,
 )
 
-/** A question before an action on [paths]. */
 data class ReviewDialog(
     val title: String?,
     val text: String,
@@ -31,12 +29,10 @@ data class ReviewUiState(
     val canAct: Boolean,
     val canDelete: Boolean,
     val deleting: Boolean,
-    /** Why actions are off. */
     val reason: String?,
     val dialog: ReviewDialog? = null,
     val notice: String? = null,
 ) {
-    /** The row on the Library sync screen; null hides it. */
     val rowValue: String?
         get() =
             listOfNotNull(
@@ -110,7 +106,6 @@ fun keepAllDialog(
     paths = paths,
 )
 
-/** Null when there is nothing to say. */
 fun deletedNotice(result: DeleteResult): String? =
     when (result.blocked) {
         DeleteBlock.SYNC_RUNNING -> WAIT

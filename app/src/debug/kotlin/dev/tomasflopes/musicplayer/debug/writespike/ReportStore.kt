@@ -9,7 +9,6 @@ import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
-/** `files/write-spike/report.md`, readable with `adb exec-out run-as`. */
 class ReportStore
     @Inject
     constructor(

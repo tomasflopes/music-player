@@ -6,7 +6,6 @@ import dev.tomasflopes.musicplayer.core.model.Song
 private const val MS_PER_MINUTE = 60_000L
 private const val MINUTES_PER_HOUR = 60L
 
-/** "31 min", or "1 h 12 min" from an hour up. A song without a duration counts as nothing. */
 internal fun albumDurationText(songs: List<Song>): String {
     val minutes = songs.sumOf { it.durationMs.coerceAtLeast(0) } / MS_PER_MINUTE
     return if (minutes < MINUTES_PER_HOUR) {
@@ -16,7 +15,6 @@ internal fun albumDurationText(songs: List<Song>): String {
     }
 }
 
-/** The track's artist when it is not the album's, else nothing. */
 internal fun trackArtist(
     song: Song,
     album: Album,

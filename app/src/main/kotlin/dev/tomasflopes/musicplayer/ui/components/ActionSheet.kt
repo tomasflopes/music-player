@@ -14,10 +14,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
-/**
- * The app's "More options" sheet: [header], a thin line, then rows. [content] gets `choose`, which runs a row's
- * action and then slides the sheet away before it leaves the composition.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActionSheet(
@@ -37,7 +33,6 @@ fun ActionSheet(
     }
 }
 
-/** A sheet's header for a page: just its name. */
 @Composable
 fun SheetTitle(name: String) {
     Text(

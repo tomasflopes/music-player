@@ -27,7 +27,6 @@ private const val DISABLED_ALPHA = 0.5f
 private val CardShape = RoundedCornerShape(18.dp)
 private val RowMinHeight = 64.dp
 
-/** One group of settings: its name, quiet, over a card holding its rows, with [SettingsDivider] between them. */
 @Composable
 fun SettingsCard(
     title: String?,
@@ -62,10 +61,6 @@ fun GroupName(
 @Composable
 fun SettingsDivider() = HorizontalDivider(Modifier.padding(horizontal = Spacing.s))
 
-/**
- * A tappable row of the Settings screen: what it is, and under it what it is set to. A chevron says it [opens]
- * something. A row that is not [enabled] (an action that is already running) is dimmed and ignores taps.
- */
 @Composable
 fun SettingRow(
     title: String,

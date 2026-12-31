@@ -2,7 +2,6 @@ package dev.tomasflopes.musicplayer.ui.theme
 
 import androidx.compose.ui.unit.dp
 
-/** Spacing used across the app, so every screen feels consistent. */
 object Spacing {
     val xxxs = 4.dp
     val xxs = 8.dp
@@ -14,7 +13,6 @@ object Spacing {
     val xxl = 48.dp
 }
 
-/** Artwork sizes. */
 object ArtSize {
     val mini = 48.dp
     val row = 52.dp

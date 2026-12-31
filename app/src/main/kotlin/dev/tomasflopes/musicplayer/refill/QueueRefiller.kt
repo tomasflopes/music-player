@@ -12,21 +12,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
-/**
- * Keeps a seeded queue (a mix, a single song chosen from Search, Discover or any shuffled queue) from running out
- * (ADR 0078, 0116). It collects only the
- * small [RefillSignal] the engine publishes on queue events; when the queue is at or below its source's low-water mark
- * it builds the next batch with the [RefillSource] that handles the seed and sends `appendBatch` with the epoch the
- * signal carried, so the engine drops a batch built for a queue that is gone.
- *
- * Nothing is read until a signal with a seed arrives: [sources] is only called then. A newer signal cancels a batch
- * still being built. A seed that gave nothing is not tried again in the same epoch (a song with no sound profile).
- *
- * @param signals the engine's refill signal, `null` when the queue is not seeded or repeat is on.
- * @param sources the sources, resolved lazily (their dependencies read the library).
- * @param onFailure told when building or sending a batch threw; the refiller carries on with the next signal, so one
- *   failed refill never stops refilling or takes the process down.
- */
 class QueueRefiller(
     private val signals: Flow<RefillSignal?>,
     private val sources: () -> Set<RefillSource>,
@@ -60,7 +45,6 @@ class QueueRefiller(
         }
     }
 
-    /** The source that should extend the queue for [signal], or null when none is due. */
     private suspend fun dueSource(signal: RefillSignal): RefillSource? {
         if (gaveNothing == signal.seed to signal.epoch) return null
         return sources()

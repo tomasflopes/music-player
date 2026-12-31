@@ -23,12 +23,6 @@ import kotlin.random.Random
 
 private const val MS_PER_DAY = 86_400_000L
 
-/**
- * Starts a mix (design §7.6, ADR 0076): one batch of 25 replaces the queue and plays from its first song, logged as
- * `mix` with the mix id. The choice of songs is [MixEngine]'s, steered by what the mix learned from its own rows
- * ([MixScoreBoard], ADR 0085; read inside the same `Default` block as the engine). A mix whose seeds have no sound
- * profile plays nothing and says so; a mix that no longer exists does nothing.
- */
 class StartMix(
     private val mixes: MixReader,
     private val songs: SongReader,
@@ -63,7 +57,6 @@ class StartMix(
     }
 }
 
-/** The batch as one request: replaces the queue, starts at the first song, logged as `mix` and picked. */
 internal fun mixRequest(
     batch: List<Song>,
     id: MixId,

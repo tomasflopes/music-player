@@ -22,7 +22,6 @@ import kotlinx.coroutines.launch
 import java.time.Clock
 import javax.inject.Inject
 
-/** What a lane card shows, and the day it plays. */
 data class LaneItem(
     val day: LaneDay,
     val name: String,
@@ -30,10 +29,6 @@ data class LaneItem(
     val cover: Song?,
 )
 
-/**
- * The cards of "Today's mixes" (ADR 0155, 0156). The day is held while the cards are collected (as ADR 0144), and a tap
- * plays the card's own day, also just after midnight. Empty while loading and when there is nothing to show.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class LanesViewModel

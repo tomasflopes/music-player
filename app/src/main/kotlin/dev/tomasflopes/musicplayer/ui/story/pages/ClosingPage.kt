@@ -49,7 +49,6 @@ private val MinComeback = 220.dp
 private val Portrait = 132.dp
 private val ButtonHeight = 56.dp
 
-/** New songs and the comeback, or a goodbye; "Play your top songs" is always at the bottom. */
 class ClosingPage
     @Inject
     constructor() : StoryPage {
@@ -70,7 +69,6 @@ class ClosingPage
             val tint = rememberCoverTint(data.comebackCover)
             val tinted = closing == Closing.BOTH || closing == Closing.COMEBACK
             Column(Modifier.fillMaxSize().background(if (tinted) tint else Palette.bone)) {
-                // The header's room, in the colour of what stands under it.
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -134,7 +132,6 @@ private fun Body(
     }
 }
 
-/** In the middle of the height, scrolling when there is not enough of it. */
 @Composable
 private fun Centred(content: @Composable ColumnScope.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {

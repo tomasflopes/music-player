@@ -3,7 +3,6 @@ package dev.tomasflopes.musicplayer.debug.labels
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import kotlin.random.Random
 
-/** [songs] random points, ids from 1. */
 fun randomSpace(
     songs: Int,
     dim: Int = 7,

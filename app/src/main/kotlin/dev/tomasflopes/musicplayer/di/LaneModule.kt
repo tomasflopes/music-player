@@ -22,7 +22,6 @@ import dev.tomasflopes.musicplayer.ui.sound.SoundWorkDispatcher
 import kotlinx.coroutines.CoroutineDispatcher
 import javax.inject.Singleton
 
-/** Sound lanes (ADR 0155, 0156): plain classes, annotated here. */
 @Module
 @InstallIn(SingletonComponent::class)
 object LaneModule {

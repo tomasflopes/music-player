@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** The snackbar's view of the shared [UndoSlot]. It also withdraws an offer that stopped working (ADR 0152). */
 @HiltViewModel
 class UndoViewModel
     @Inject

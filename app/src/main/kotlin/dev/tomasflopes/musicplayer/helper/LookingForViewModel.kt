@@ -33,10 +33,6 @@ import javax.inject.Inject
 
 private const val TICK_MS = 1_000L
 
-/**
- * The "Looking for something else?" card (ADR 0153): one instance for both places it shows in. [choices] is empty
- * while there is no card. It reads the log and never writes to it.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class LookingForViewModel
@@ -58,7 +54,6 @@ class LookingForViewModel
 
         private var handledUntilMs = Long.MIN_VALUE
 
-        /** The queue the card was offered in. */
         private var shownEpoch = 0
 
         init {
@@ -77,7 +72,6 @@ class LookingForViewModel
             viewModelScope.launch { closes.addClose(today.epochDay()) }
         }
 
-        /** The last few minutes of the log, asked for again at each song so the window moves along. */
         private fun recentRows(): Flow<List<PlayEvent>> =
             playback.state
                 .map { it.current?.id }
@@ -92,7 +86,6 @@ class LookingForViewModel
             if (!verdict.show) return
             val playing = playback.state.value
             val found = withContext(dispatcher) { find(playing) }
-            // A queue that started while the choices were read has made them stale.
             if (playback.state.value.epoch != playing.epoch) return
             shownEpoch = playing.epoch
             shown.value = found
@@ -105,7 +98,6 @@ class LookingForViewModel
             if (epoch != shownEpoch || nothingLoaded) hide()
         }
 
-        /** Takes the card away once one song has played long enough while it shows. */
         private suspend fun dropWhenSettled() {
             var song: SongId? = null
             var playedMs = 0L
@@ -114,7 +106,6 @@ class LookingForViewModel
                 .distinctUntilChanged()
                 .flatMapLatest { visible ->
                     song = null
-                    // The null ends the count of a card that is gone.
                     if (!visible) return@flatMapLatest flowOf(null)
                     playback.state.map { it.current?.id to it.isPlaying }.distinctUntilChanged()
                 }.collectLatest { now ->

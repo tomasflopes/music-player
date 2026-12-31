@@ -7,7 +7,6 @@ import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 
-/** A song with harmless defaults; a test sets only what it looks at. */
 fun testSong(
     id: Long,
     albumId: Long? = 1L,

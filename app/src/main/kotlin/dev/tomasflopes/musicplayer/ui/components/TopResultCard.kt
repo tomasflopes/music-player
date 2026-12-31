@@ -26,7 +26,6 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 val TopPictureSize = 72.dp
 private val MinNameWidth = 120.dp
 
-/** What a top result's round buttons can be. */
 enum class TopButton(
     val label: String,
 ) {
@@ -35,16 +34,11 @@ enum class TopButton(
     PLAY("Play"),
 }
 
-/** Whether a card [width] wide leaves the name too little room beside [count] round controls in a line. */
 internal fun stacksButtons(
     width: Dp,
     count: Int,
 ): Boolean = width - TopPictureSize - Spacing.xs - (Spacing.xxl + Spacing.xxs) * count < MinNameWidth
 
-/**
- * The best match of a search: its picture, name and kind, and round buttons, the first one orange, on the [tint] of
- * the result. [onClick] makes the whole card tappable; the buttons and the [menu] keep their own action.
- */
 @Composable
 fun TopResultCard(
     title: String,

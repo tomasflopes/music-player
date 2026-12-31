@@ -48,28 +48,17 @@ enum class LabSlot { OUTGOING, INCOMING }
 data class TransitionLabUiState(
     val query: String = "",
     val matches: List<Song> = emptyList(),
-    /** The slot the next tapped song goes into. */
     val picking: LabSlot = LabSlot.OUTGOING,
     val outgoing: Song? = null,
     val incoming: Song? = null,
-    /** The plan, as the planner makes it for these two songs in the DJ mix style. */
     val planLines: List<String> = emptyList(),
-    /** True when the plan is a beat-matched overlap, so there is something to play. */
     val canPlay: Boolean = false,
-    /** The lab's phase lock switch (ADR 0096): off by default, applies to the next run. */
     val phaseLock: Boolean = false,
-    /** The lab's bass swap switch (slice 3, ADR 0100): on by default, applies to the next run. */
     val bassSwap: Boolean = true,
-    /** The numbers the sliders hold (ADR 0113): the plan and the next run use them, the app's defaults stay. */
     val levers: TransitionConfig = TransitionConfig(),
-    /** The shuffle tally (ADR 0112) as lines: which technique was picked and why pairs fell through. */
     val tallyLines: List<String> = emptyList(),
 )
 
-/**
- * Debug-only (ADR 0019, 0093): pick two songs, or take the current and the next one, see the plan the planner makes
- * for them, and play it in the lab's own players with a live beat-phase reading. Follows Sound neighbours (ADR 0073).
- */
 @Suppress("LongParameterList")
 @HiltViewModel
 class TransitionLabViewModel
@@ -92,7 +81,6 @@ class TransitionLabViewModel
         val state: StateFlow<TransitionLabUiState> = mutableState.asStateFlow()
         private val lab = TransitionLab(context, viewModelScope, config)
 
-        /** What the lab is doing: readings, the summary the owner reports and the speed log. */
         val labState: StateFlow<LabState> = lab.state
 
         private var setup: LabSetup? = null
@@ -140,7 +128,6 @@ class TransitionLabViewModel
             replan(next.outgoing, next.incoming)
         }
 
-        /** The song that is playing and the one after it in the queue. */
         fun onCurrentAndNext() {
             val playing = playback.state.value
             val current = playing.current ?: return
@@ -163,7 +150,6 @@ class TransitionLabViewModel
 
         fun onSpeedChange() = lab.changeSpeed()
 
-        /** A slider moved (ADR 0113): the next plan and run use [change] of the numbers, so the pair is planned again. */
         fun onLever(change: (TransitionConfig) -> TransitionConfig) {
             val levers = change(mutableState.value.levers)
             lab.config = levers
@@ -172,7 +158,6 @@ class TransitionLabViewModel
             replan(current.outgoing, current.incoming)
         }
 
-        /** Every slider back to the app's numbers. */
         fun onLeversReset() = onLever { config }
 
         fun onTallyRefresh() {

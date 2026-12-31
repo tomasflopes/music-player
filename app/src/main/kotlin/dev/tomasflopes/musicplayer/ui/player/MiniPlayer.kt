@@ -45,10 +45,6 @@ private val MinHeight = 64.dp
 private val PillShape = RoundedCornerShape(20.dp)
 private const val PROGRESS_REST_ALPHA = 0.18f
 
-/**
- * The floating pill above the tabs, in the song's tint; draws nothing while no song is loaded. Tapping it, outside
- * the buttons, calls [onOpen].
- */
 @Composable
 fun MiniPlayer(
     state: PlaybackState,
@@ -81,7 +77,6 @@ fun MiniPlayer(
     }
 }
 
-/** A thin line along the bottom of the pill showing how far the song has played; the only part a tick recomposes. */
 @Composable
 private fun ProgressLine(
     position: Flow<PlaybackPosition>,

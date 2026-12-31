@@ -28,11 +28,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
-/**
- * One tap on Calmer, Harder or More like this (ADR 0147): a batch from the refill source of the queue's seed, aimed at
- * the new level, replaces the automatic songs still to come. When nothing can change it says why and changes nothing.
- * Call it on the main thread.
- */
+// Call on the main thread.
 @Suppress("LongParameterList")
 class SteerQueue(
     private val playback: PlaybackController,
@@ -63,7 +59,6 @@ class SteerQueue(
         }
     }
 
-    /** Why nothing changed, or null when the swap was sent. */
     private suspend fun swap(
         action: SteerAction,
         signal: RefillSignal,
@@ -98,10 +93,6 @@ class SteerQueue(
         return null
     }
 
-    /**
-     * "More like this" sounds like the current song; a mix or lane stays itself, with the song as its anchor. So does
-     * every tap whose seed is gone: a deleted mix, a lane without a mix, or a song with no profile or no longer there.
-     */
     private suspend fun seedFor(
         action: SteerAction,
         signal: RefillSignal,
@@ -145,7 +136,6 @@ class SteerQueue(
         return if (row < 0) null else space.levels?.get(row)?.toDouble()
     }
 
-    /** The undo is offered only once the player shows the swap; a queue that changed meanwhile offers none. */
     private suspend fun offerUndo(
         action: SteerAction,
         epoch: Int,

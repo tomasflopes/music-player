@@ -27,7 +27,6 @@ import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.TimeUnit
 
-/** [LibrarySource] over HTTP against the static server (ADRs 0125, 0127). */
 class HttpLibrarySource(
     private val address: ServerAddress,
     client: OkHttpClient,
@@ -40,7 +39,6 @@ class HttpLibrarySource(
         ) { "Plain http is allowed only to a loopback host; use https" }
     }
 
-    /** Never follows a redirect, whatever the caller's client does (ADR 0127). */
     private val streamClient =
         client
             .newBuilder()
@@ -48,7 +46,6 @@ class HttpLibrarySource(
             .followSslRedirects(false)
             .build()
 
-    /** The manifest answers fast or the sync stops (ADR 0126); songs and profiles only need a live connection. */
     private val manifestClient = streamClient.newBuilder().callTimeout(MANIFEST_TIMEOUT_S, TimeUnit.SECONDS).build()
 
     override suspend fun manifest(etag: String?): SourceResult<Fetched<Manifest>> =
@@ -125,7 +122,6 @@ class HttpLibrarySource(
     ): Map<String, String> =
         if (from > 0) mapOf("Range" to "bytes=$from-", "If-Range" to HttpDates.format(modifiedMs)) else emptyMap()
 
-    /** Runs [handle] on the IO dispatcher and closes the response after; the call is cancelled with the coroutine. */
     private suspend fun <T> exchange(
         client: OkHttpClient,
         url: HttpUrl,
@@ -146,7 +142,6 @@ class HttpLibrarySource(
             val call = client.newCall(request)
             val registration = currentCoroutineContext().job.invokeOnCompletion { call.cancel() }
             try {
-                // Only the call itself is "unreachable"; what the caller's block throws passes through.
                 val response =
                     try {
                         call.execute()
@@ -173,7 +168,6 @@ class HttpLibrarySource(
 
     private fun failed(failure: SourceFailure) = SourceResult.Failed(failure)
 
-    /** A broken body stream is an interruption; any other exception, such as a full disk, is the caller's. */
     private inline fun <T> interruptible(block: () -> SourceResult<T>): SourceResult<T> =
         try {
             block()
@@ -193,7 +187,6 @@ class HttpLibrarySource(
     }
 }
 
-/** One shared [OkHttpClient]; each sync builds a source for the address in the settings. */
 class HttpLibrarySourceFactory(
     private val client: OkHttpClient,
 ) : LibrarySourceFactory {

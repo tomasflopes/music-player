@@ -23,16 +23,10 @@ import dev.tomasflopes.musicplayer.ui.components.PillChip
 import dev.tomasflopes.musicplayer.ui.components.SheetHeading
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-/** How the window is named, in Settings and on the list: "Last 20 days". */
 internal fun daysLabel(days: Int): String = if (days == 1) "Last day" else "Last $days days"
 
-/** "Apply" has nothing to apply while the custom field is empty. */
 internal fun canApplyDays(custom: String): Boolean = custom.isNotBlank()
 
-/**
- * The quick options plus a custom number. [onQuickOption] and [onCustom] return whether the value was applied;
- * the sheet closes itself only then, so a rejected custom value stays open with its error.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DaysWindowSheet(

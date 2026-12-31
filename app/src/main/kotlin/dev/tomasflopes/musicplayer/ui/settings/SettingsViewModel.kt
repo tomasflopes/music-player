@@ -17,15 +17,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * The Settings screen (design 7.0, 7.7): the music folder, rescanning it, the Recently added window and the artist
- * photo setting.
- *
- * Changing the folder is not done here: the picker belongs to `MainActivity`, and what it returns goes through
- * `ShellViewModel.folderPicked`, which saves the root and requests the scan. This ViewModel only shows the saved
- * root, so the path updates once that has happened. The window is edited through a [DaysWindowEditor], which checks the
- * range and writes the value the Recently added list reads (ADR 0022).
- */
 @HiltViewModel
 class SettingsViewModel
     @Inject
@@ -43,7 +34,6 @@ class SettingsViewModel
 
         val entries: List<SettingsEntry> = settingsEntries.sortedWith(compareBy({ it.order }, { it.id }))
 
-        /** The library scan's progress, for the "Rescan library" row (ADR 0052). */
         val scan: StateFlow<ScanProgress> = scanner.progress
 
         private val daysEditor = DaysWindowEditor(settings, config, viewModelScope)
@@ -66,18 +56,14 @@ class SettingsViewModel
                 ),
             )
 
-        /** "Rescan library": starts a scan unless one is already running (the controller ignores a second request). */
         fun onRescan() = scanner.requestScan()
 
-        /** A quick option or any in-range number; returns whether it was applied, so the picker can close. */
         fun onQuickDays(days: Int): Boolean = daysEditor.applyDays(days)
 
-        /** The custom field's text; returns whether it was applied. */
         fun onCustomDays(text: String): Boolean = daysEditor.applyText(text)
 
         fun onPickerDismissed() = daysEditor.clearError()
 
-        /** "Artist photos from the internet": Off makes no request at all (ADR 0028). */
         fun onArtistPhotoMode(mode: ArtistPhotoMode) {
             viewModelScope.launch { artistPhotos.setMode(mode) }
         }

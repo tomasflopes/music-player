@@ -38,13 +38,6 @@ import dev.tomasflopes.musicplayer.ui.playlists.AddTarget
 import dev.tomasflopes.musicplayer.ui.playlists.AddToPlaylistSheet
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-/**
- * Shown above a list while [selection] is active: how many are ticked, Close, and Add to playlist for the ticked
- * songs of [songs] (in list order). Back ends the selection first. Draws nothing when there is no selection.
- * "New mix" opens the mix editor with 1 to [MixLimits.MAX_SEEDS] ticked songs ([LocalNewMix]).
- * A screen that passes [onPlayNext] and [onAddToQueue] also gets those two buttons for the ticked songs (in list
- * order); the selection ends after either (ADR 0082). The other screens are unchanged.
- */
 @Composable
 fun SelectionBar(
     selection: SelectionState<SongId>,
@@ -74,7 +67,6 @@ fun SelectionBar(
     }
 }
 
-/** How many are ticked, Close, and the queue buttons of the screens that have them. */
 @Composable
 private fun SelectionHeader(
     selection: SelectionState<SongId>,
@@ -102,7 +94,6 @@ private fun SelectionHeader(
     }
 }
 
-/** What to do with the ticked songs, on their own row so both labels fit; why "New mix" is off, when it is. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SelectionActions(
@@ -142,7 +133,6 @@ private fun SelectionActions(
     }
 }
 
-/** Hands the ticked songs of [songs] to [action], then ends the selection. */
 private fun SelectionState<SongId>.finish(
     songs: List<Song>,
     action: (List<SongId>) -> Unit,

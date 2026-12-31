@@ -16,10 +16,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
-/**
- * Big display text on one line, shrinking from [max] until it fits the width. It does not grow with the font scale.
- * With [wrapAtMin], a name still too long at [min] takes a second line, then ends in an ellipsis.
- */
 @Composable
 fun FitText(
     text: String,

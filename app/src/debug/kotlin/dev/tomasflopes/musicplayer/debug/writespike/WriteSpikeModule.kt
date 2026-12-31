@@ -10,7 +10,6 @@ import dagger.multibindings.IntoSet
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.core.sync.PartialJournal
 
-/** The candidates of the write spike (debug builds only). */
 @Module
 @InstallIn(SingletonComponent::class)
 object WriteSpikeModule {

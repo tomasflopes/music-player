@@ -54,10 +54,6 @@ import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
-/**
- * One playlist: [playlistId] is the route argument; [onBack] pops it; [onAddSongs] opens the song picker;
- * [onDeleted] leaves the page once the playlist is deleted (ADR 0043).
- */
 @Composable
 fun PlaylistScreen(
     playlistId: PlaylistId,
@@ -163,7 +159,6 @@ private fun NoSongs(onAddSongs: () -> Unit) {
     }
 }
 
-/** The list drags on a local copy and commits one move on drop; a new list from the database replaces the copy. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SongList(

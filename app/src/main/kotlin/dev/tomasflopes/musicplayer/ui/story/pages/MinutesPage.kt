@@ -76,7 +76,6 @@ class MinutesPage
                     },
                     picture = {
                         Canvas(Modifier.fillMaxSize()) {
-                            // Its centre sits just above the bottom edge, so it bleeds off the page.
                             val radius = minOf(size.width * RADIUS, size.height)
                             val centre = Offset(size.width * CENTRE_X, size.height)
                             record(centre, radius, Palette.onBone, Palette.orange, Palette.orange)

@@ -45,7 +45,6 @@ private const val FADE_TO = 0.8f
 private const val NAME_LINES = 2
 private const val ARTIST_LINES = 2
 
-/** One lane on Home: the whole card plays it, and TalkBack reads it as one item. */
 @Composable
 fun LaneCard(
     item: LaneItem,
@@ -81,7 +80,6 @@ fun LaneCard(
     }
 }
 
-/** Stands in for the cover when no seed has one. */
 @Composable
 private fun BigInitials(
     initials: String,

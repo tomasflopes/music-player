@@ -28,18 +28,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-/** The width a list leaves free on its right edge for the [AlphabetRail]. */
 val AlphabetRailWidth = 24.dp
 
 private val BubbleSize = 56.dp
 private val BubbleGap = 4.dp
 private const val NO_SLICE = -1
 
-/**
- * The A-Z fast-scroll strip: one letter per entry of [labels], each taking an equal slice of the height. Tapping or
- * dragging over a slice calls [onSelect] with that entry's index, and a bubble with that letter follows the finger
- * to the left of the strip until it lets go. Hidden when there is nothing to jump between.
- */
 @Composable
 fun AlphabetRail(
     labels: List<Char>,
@@ -70,7 +64,6 @@ fun AlphabetRail(
                     detectTapGestures(
                         onPress = { offset ->
                             touch(offset.y)
-                            // A drag takes the gesture over and clears the bubble itself when it ends.
                             if (tryAwaitRelease()) active = NO_SLICE
                         },
                     )
@@ -106,7 +99,6 @@ private fun Letters(labels: List<Char>) {
     }
 }
 
-/** The big letter shown to the left of the finger, kept inside the strip's height. */
 @Composable
 private fun LetterBubble(
     label: Char,

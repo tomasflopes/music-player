@@ -24,18 +24,12 @@ import kotlinx.coroutines.launch
 import java.text.Normalizer
 import javax.inject.Inject
 
-/** What the benchmark screen shows: whether it runs, how far it is, and the finished report. */
 data class BenchUiState(
     val running: Boolean = false,
     val progress: String = "",
     val report: String = "",
 )
 
-/**
- * Debug-only (ADR 0019, 0054): times the decoder on this phone over the same fixed-seed sample as `analyser bench` on
- * the Mac. Paths are made relative to the music folder and NFC-normalised first, so on a byte-for-byte copy of the
- * library both sides pick the same songs.
- */
 @HiltViewModel
 class AnalysisBenchmarkViewModel
     @Inject
@@ -47,7 +41,6 @@ class AnalysisBenchmarkViewModel
         private val mutableState = MutableStateFlow(BenchUiState())
         val state: StateFlow<BenchUiState> = mutableState.asStateFlow()
 
-        /** Songs that threw OutOfMemoryError in the timed run; only touched from the single benchmark coroutine. */
         private var memoryFailures = 0
 
         fun start() {
@@ -134,7 +127,6 @@ class AnalysisBenchmarkViewModel
             } catch (ignored: PcmDecodeException) {
                 null
             } catch (ignored: OutOfMemoryError) {
-                // Benchmark only: a song that does not fit the heap counts as failed, so the run can report how many.
                 memoryFailures++
                 null
             }

@@ -27,7 +27,6 @@ import org.junit.jupiter.api.Test
 import java.time.Instant
 
 class LanePlayTest {
-    // The day of the refill library's clock.
     private val now = Instant.parse("2026-11-20T12:00:00Z").toEpochMilli()
     private val day = LaneDay(1, now / 86_400_000)
     private val config = MixConfig(seed = 7)

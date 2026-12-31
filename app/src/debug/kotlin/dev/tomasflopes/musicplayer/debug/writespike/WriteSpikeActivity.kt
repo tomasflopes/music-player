@@ -19,7 +19,6 @@ import kotlinx.coroutines.launch
 class WriteSpikeActivity : ComponentActivity() {
     private val viewModel: WriteSpikeViewModel by viewModels()
 
-    // shortcut: a request in flight is lost if the activity is recreated; run again.
     private var pending: ConsentBroker.Request? = null
     private var lostAt: Long? = null
     private var lostMs: Long? = null
@@ -40,7 +39,6 @@ class WriteSpikeActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent { MusicPlayerTheme { WriteSpikeScreen(viewModel, ::grant) } }
         lifecycleScope.launch {
-            // Only the screen in front takes requests: the broker is shared with any older instance in the task.
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 for (request in viewModel.consent.requests) {
                     pending = request

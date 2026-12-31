@@ -20,10 +20,6 @@ import dev.tomasflopes.musicplayer.ui.settings.SettingsRoute
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import javax.inject.Inject
 
-/**
- * Onboarding step 4 (core design 7.0, phase 3): "Have an analysis file from your computer?". It shows on Home while
- * nothing is analysed and the phone queue is long, until the owner closes it (rule in `AnalysisHintRule`).
- */
 class AnalysisHintSection
     @Inject
     constructor() : HomeSection {

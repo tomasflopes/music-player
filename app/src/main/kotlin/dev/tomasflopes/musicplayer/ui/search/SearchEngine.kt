@@ -14,7 +14,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** One consistent read of the library, which is everything a search index is built from. */
 data class LibrarySnapshot(
     val artists: List<Artist>,
     val albums: List<Album>,
@@ -22,29 +21,21 @@ data class LibrarySnapshot(
     val features: Map<SongId, List<String>>,
 )
 
-/**
- * A search over one [LibrarySnapshot]. Immutable once built: a library change builds a new engine instead of
- * touching this one, so a keystroke never races a rebuild.
- */
 interface SearchEngine {
     suspend fun search(query: String): SearchResults
 
-    /** "See all": every match of [type], mid-word matches last. */
     suspend fun searchAll(
         query: String,
         type: SearchItemType,
     ): List<SearchHit>
 
-    /** A song of the snapshot, used to find the cover of an album hit. */
     fun song(id: SongId): Song?
 }
 
-/** The decision point for the search path (CLAUDE.md): another engine can be benchmarked beside the core one. */
 fun interface SearchEngineFactory {
     suspend fun build(snapshot: LibrarySnapshot): SearchEngine
 }
 
-/** Builds and queries the pure-Kotlin `:core:search` index on [dispatcher], never on the main thread. */
 class CoreSearchEngineFactory(
     private val config: SearchConfig = SearchConfig(),
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,

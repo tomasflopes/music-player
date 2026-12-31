@@ -12,10 +12,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.time.Clock
 
-/**
- * Starts a radio from an artist's sound (ADR 0075): the batch replaces the queue, like the song radio. The choice of
- * songs is [ArtistRadioPolicy]'s. An artist with no profiled song plays nothing and says so.
- */
 class StartArtistRadio(
     private val songs: SongReader,
     private val vectors: SoundVectorSource,

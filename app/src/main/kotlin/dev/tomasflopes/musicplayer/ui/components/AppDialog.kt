@@ -26,7 +26,6 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private val DialogShape = RoundedCornerShape(24.dp)
 
-/** The one dialog. A [destructive] one has no orange: its button is in the error colours and names the action. */
 @Composable
 fun AppDialog(
     onDismiss: () -> Unit,
@@ -71,7 +70,6 @@ fun AppDialog(
     )
 }
 
-/** A filled field without an outline. */
 @Composable
 fun AppTextField(
     value: String,

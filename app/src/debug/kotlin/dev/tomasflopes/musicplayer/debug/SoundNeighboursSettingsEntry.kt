@@ -8,7 +8,6 @@ import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.SettingsGroup
 import javax.inject.Inject
 
-/** The row in Settings that opens Sound neighbours. It exists only in debug builds (ADR 0019, 0073). */
 class SoundNeighboursSettingsEntry
     @Inject
     constructor() : SettingsEntry {
@@ -27,7 +26,6 @@ class SoundNeighboursSettingsEntry
         }
 
         private companion object {
-            /** After the consistency report (1_002). */
             const val ORDER = 1_003
         }
     }

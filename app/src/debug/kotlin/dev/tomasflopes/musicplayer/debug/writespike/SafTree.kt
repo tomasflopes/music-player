@@ -12,7 +12,6 @@ import java.io.FileNotFoundException
 import javax.inject.Inject
 import kotlin.coroutines.coroutineContext
 
-/** The persisted grant on the Music tree (ADR 0005), and documents under it addressed by storage path. */
 class SafTree
     @Inject
     constructor(
@@ -35,13 +34,11 @@ class SafTree
             try {
                 displayName(uri) != null
             } catch (ignored: IllegalArgumentException) {
-                // ExternalStorageProvider wraps FileNotFoundException like this for a missing document.
                 false
             } catch (ignored: FileNotFoundException) {
                 false
             }
 
-        /** Storage paths of every file under [directory], cancellable between folders. */
         suspend fun walk(directory: String): List<String> =
             withContext(Dispatchers.IO) {
                 val tree = tree()

@@ -97,7 +97,6 @@ class SaveAsMixViewModelTest {
     fun `an album or a shuffle all queue has no seed of its own`() =
         runTest {
             listOf(PlaySource.ALBUM, PlaySource.SHUFFLE_ALL).forEach { source ->
-                // With nothing else to build from, a steering signal names the current song.
                 playing(library[1], source, played = library.take(1), seed = RefillSeed.Song(2))
 
                 assertEquals(listOf(2L), seeds())

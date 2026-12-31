@@ -19,7 +19,6 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.random.Random
 
-/** `files/sync-test/`: the report, the token the owner pushes, and what this screen downloaded. */
 @Singleton
 class SyncFiles
     @Inject
@@ -33,7 +32,6 @@ class SyncFiles
         private val token = File(dir, "token")
         private val commit = context.getString(R.string.git_commit)
 
-        /** Null when the owner has not pushed it. Never written to the report. */
         fun token(): String? =
             token
                 .takeIf { it.exists() }
@@ -41,14 +39,12 @@ class SyncFiles
                 ?.trim()
                 ?.takeIf { it.isNotEmpty() }
 
-        /** The pushed file is deleted once its token is in the encrypted store. */
         fun deleteToken() {
             token.delete()
         }
 
         fun tokenStatus(): String = token()?.let { "present, ${it.length} characters" } ?: "absent"
 
-        /** One run: a header (time, model, API, fingerprint, commit) and [block]. */
         fun append(block: String) =
             synchronized(LOCK) {
                 val date = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)
@@ -57,7 +53,6 @@ class SyncFiles
                 report.appendText("$header\n${block.trimEnd()}\n\n")
             }
 
-        /** The last run only. */
         fun lastRun(): String =
             if (report.exists()) {
                 report.readText().split("\n# ").last().let {
@@ -93,7 +88,6 @@ class SyncFiles
         }
     }
 
-/** A generated library of about 12 songs (1 to 6 MB), the same bytes on every start, so a restarted app serves the same manifest. */
 class FakeLibrary : AutoCloseable {
     class Song(
         val bytes: ByteArray,
@@ -114,7 +108,6 @@ class FakeLibrary : AutoCloseable {
         server.publish()
     }
 
-    /** Same size, other bytes, a later time: the file on the server changed after the manifest was read. */
     fun change(path: String) {
         val old = songs.getValue(path)
         server.put(path, ByteArray(old.bytes.size) { (old.bytes[it] + 1).toByte() }, old.modifiedMs + CHANGE_MS)
@@ -136,7 +129,6 @@ class FakeLibrary : AutoCloseable {
         const val BIG2 = "Big/Longer Two.mp3"
         const val SMALL = "Mid/Four.mp3"
 
-        /** Names with spaces, accents, `#`, `%` and `+`, an empty file and a deep folder. Sizes in KB. */
         private val SPEC =
             linkedMapOf(
                 "Alpha/Album One/01 First Song.mp3" to 1_024,
@@ -160,7 +152,6 @@ fun sha256(bytes: ByteArray): String =
         "%02x".format(it)
     }
 
-/** What a song call asked and got, and a hook that sees how far the body has been read (it may cancel or block). */
 class ProbeSource(
     private val inner: LibrarySource,
     private val onBytes: (served: Long, total: Long) -> Unit = { _, _ -> },

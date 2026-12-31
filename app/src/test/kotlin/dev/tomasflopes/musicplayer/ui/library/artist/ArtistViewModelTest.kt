@@ -38,7 +38,6 @@ class ArtistViewModelTest {
     private val night = testSong(12, albumId = null, artistId = 1, title = "Night")
     private val evening = testSong(13, albumId = null, artistId = 1, title = "Evening")
 
-    // Songs by others that credit Ed in the title; never part of Ed's own queue.
     private val featA = testSong(21, albumId = 20, artistId = 3, artistName = "Kendrick", title = "A (feat. Ed)")
     private val featB = testSong(22, albumId = 20, artistId = 3, artistName = "Kendrick", title = "B (feat. Ed)")
 

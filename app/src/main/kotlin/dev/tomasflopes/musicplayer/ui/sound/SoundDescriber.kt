@@ -7,7 +7,6 @@ import dev.tomasflopes.musicplayer.core.model.transition.TransitionConfig
 import dev.tomasflopes.musicplayer.core.model.transition.TransitionProfile
 import kotlin.math.roundToInt
 
-/** What the Sound sheet shows for one song. */
 sealed interface SoundDetails {
     data object NotAnalysed : SoundDetails
 
@@ -17,14 +16,12 @@ sealed interface SoundDetails {
     ) : SoundDetails
 }
 
-/** [value] is in [unit] when the tempo is known. [spoken] is the whole row as one sentence, for TalkBack. */
 data class TempoRow(
     val value: String,
     val spoken: String,
     val unit: String? = null,
 )
 
-/** A bar from [low] to [high] with the song at [place], 0 to 1. [spoken] is the whole row as one sentence. */
 data class ScaleRow(
     val label: String,
     val low: String,
@@ -33,7 +30,6 @@ data class ScaleRow(
     val spoken: String,
 )
 
-/** The values and words of the Sound sheet. A tempo the beat match would not trust (ADR 0099) reads "about". */
 class SoundDescriber(
     private val reliability: TempoReliability = CalibratedConfidenceReliability(),
     private val config: TransitionConfig = TransitionConfig(),

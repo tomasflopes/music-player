@@ -8,7 +8,6 @@ import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.SettingsGroup
 import javax.inject.Inject
 
-/** The row in Settings that opens the label screen. It exists only in debug builds (ADR 0019, 0148). */
 class LabelSettingsEntry
     @Inject
     constructor() : SettingsEntry {
@@ -27,7 +26,6 @@ class LabelSettingsEntry
         }
 
         private companion object {
-            /** After the other debug rows. */
             const val ORDER = 1_010
         }
     }

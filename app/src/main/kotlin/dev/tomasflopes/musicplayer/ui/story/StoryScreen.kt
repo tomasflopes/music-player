@@ -51,7 +51,6 @@ import kotlinx.coroutines.launch
 private val HeaderHeight = 72.dp
 private const val AHEAD = 0.28f
 
-/** The full-screen story (ADR 0168): turned by a swipe or a tap, never by a timer, and silent. */
 @Composable
 fun StoryScreen(
     onClose: () -> Unit,
@@ -149,7 +148,6 @@ private fun Header(
     }
 }
 
-/** Dark status and navigation icons while a light page shows; light again when the story closes. */
 @Composable
 private fun LightSystemBars(light: Boolean) {
     val view = LocalView.current

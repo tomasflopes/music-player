@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-/** The Albums sub-tab of Library: albums by title, with the A-Z sections computed once per snapshot. */
 @HiltViewModel
 class AlbumsViewModel
     @Inject
@@ -21,7 +20,6 @@ class AlbumsViewModel
         songReader: SongReader,
         albumReader: AlbumReader,
     ) : ViewModel() {
-        /** `null` until the first read, so an empty library and a loading one look different. */
         val albums: StateFlow<IndexedList<AlbumListItem>?> =
             albumReader
                 .observeAlbums()

@@ -55,7 +55,6 @@ import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.coroutines.EmptyCoroutineContext
 
-/** No artist has a score, so Discover is ordered by its random part only. */
 private object NoScores : ScoreBoard {
     override fun observeRanked(): Flow<List<SongScore>> = flowOf(emptyList())
 
@@ -79,7 +78,6 @@ class DynamicListsViewModelTest {
     @AfterEach
     fun tearDown() = Dispatchers.resetMain()
 
-    /** Keeps the screen's flow subscribed, as the screen does, so `value` follows the providers. */
     private fun TestScope.subscribed(cards: StateFlow<List<DynamicListCard>>): StateFlow<List<DynamicListCard>> {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { cards.collect {} }
         return cards
@@ -227,13 +225,11 @@ class DynamicListsViewModelTest {
         assertEquals(listOf(DynamicListCard("slow", "slow", null, emptyList())), cards.value)
     }
 
-    /** Takes a moment to answer every time it is asked, as a database does. */
     private fun slow(fake: FakeDynamicListProvider): DynamicListProvider =
         object : DynamicListProvider by fake {
             override fun songs(): Flow<List<Song>> = fake.songs().onStart { delay(100) }
         }
 
-    /** The song counts seen by leaving Home for a minute and coming back, per card. */
     private fun TestScope.countsOnReturn(provider: FakeDynamicListProvider): List<List<Int?>> {
         val cards = DynamicListsViewModel(setOf(slow(provider))).cards
         val first = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { cards.collect {} }

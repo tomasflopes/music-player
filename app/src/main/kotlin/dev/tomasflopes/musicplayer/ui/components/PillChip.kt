@@ -14,7 +14,6 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private val PillHeight = 40.dp
 
-/** One choice of a few, as a pill: dark orange when selected. */
 @Composable
 fun PillChip(
     selected: Boolean,

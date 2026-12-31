@@ -48,7 +48,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.InputStream
 
-/** The real worker, the real HTTP source on the sync client, and a fake server on loopback. */
 @RunWith(AndroidJUnit4::class)
 class SyncWorkerEndToEndTest {
     private val context: Context = ApplicationProvider.getApplicationContext()

@@ -30,10 +30,6 @@ import javax.inject.Inject
 private const val PERIOD_KEY = "period"
 private const val THIS_YEAR = "this-year"
 
-/**
- * The Stats screen (ADR 0167): one period at a time, the current month at first, kept across rotation and leaving
- * the tab.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class StatsViewModel
@@ -47,14 +43,11 @@ class StatsViewModel
     ) : ViewModel() {
         val cards: List<WrappedCard> = cards.sortedWith(compareBy({ it.order }, { it.id }))
 
-        /** The clock's last reading; [keepCurrent] renews it. */
         private val readAt = MutableStateFlow(source.currentMonth() to 0)
 
-        /** The current month, live (ADR 0170). */
         val current: StateFlow<StatsPeriod.Month> =
             readAt.map { it.first }.stateIn(viewModelScope, SharingStarted.Eagerly, readAt.value.first)
 
-        /** Null follows the current month and [THIS_YEAR] the current year; anything else was chosen. */
         private val key = savedState.getStateFlow<String?>(PERIOD_KEY, null)
 
         val period: StateFlow<StatsPeriod> =
@@ -70,7 +63,6 @@ class StatsViewModel
                     current.value.let { Periods(listOf(it), listOf(StatsPeriod.Year(it.value.year))) },
                 )
 
-        /** Keeps the last period's numbers until the next one's are in, so nothing flashes. */
         val state: StateFlow<WrappedState> =
             combine(period, readAt) { shown, (month, _) ->
                 val running = shown == month || shown == StatsPeriod.Year(month.value.year)
@@ -82,7 +74,6 @@ class StatsViewModel
                     }
                 }.stateIn(viewModelScope, WhileSubscribed, WrappedState.Loading)
 
-        /** Reads the clock now and at each midnight; runs for as long as the screen is in front. */
         suspend fun keepCurrent() {
             while (true) {
                 readAt.update { source.currentMonth() to it.second + 1 }
@@ -112,7 +103,6 @@ class StatsViewModel
 
         fun showCurrentMonth() = show(current.value)
 
-        /** Month to Year opens the year of the month on screen; Year to Month the last month worth seeing. */
         fun switchTo(kind: PeriodKind) {
             when (val shown = period.value) {
                 is StatsPeriod.Month -> if (kind == PeriodKind.YEAR) show(StatsPeriod.Year(shown.value.year))

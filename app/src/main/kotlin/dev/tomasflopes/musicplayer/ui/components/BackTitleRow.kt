@@ -11,10 +11,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-/**
- * The top row of a page opened from a tab: a back button and, when the page has no header of its own, [title].
- * [trailing] (e.g. a menu) takes its own space, so the title truncates instead of running under it.
- */
 @Composable
 fun BackTitleRow(
     onBack: () -> Unit,

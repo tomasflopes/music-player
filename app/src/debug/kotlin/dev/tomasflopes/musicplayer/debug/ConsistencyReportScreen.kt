@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 
-/** Debug → Consistency report: the largest gap per v1 feature between the Mac profile and this phone's (ADR 0060). */
 @Composable
 fun ConsistencyReportScreen(viewModel: ConsistencyReportViewModel) {
     val state by viewModel.state.collectAsState()

@@ -55,14 +55,13 @@ private val PlaceWidth = 24.dp
 private val PlaceMaxSize = 13.sp
 private val PlaceMinSize = 6.sp
 
-/** One dynamic list: [listId] is the route argument; [onBack] pops it. */
 @Composable
 fun DynamicListScreen(
     listId: String,
     onBack: () -> Unit,
     viewModel: DynamicListViewModel = hiltViewModel(),
 ) {
-    // Tied to the composition, not the view model: a saved back stack keeps the view model long after leaving.
+    // Tied to the composition: a saved back stack keeps the view model long after leaving.
     DisposableEffect(listId) {
         val hold = viewModel.hold(listId)
         onDispose { hold.close() }
@@ -79,7 +78,6 @@ fun DynamicListScreen(
             is DynamicListUiState.Ready -> {
                 val hasSongs = shown.songs.isNotEmpty()
                 CompactRow(shown.title, shown.subtitle, onBack, viewModel::onShuffle, hasSongs) {
-                    // The name dialog's state lives in SaveAsPlaylistButton, so it outlives the menu.
                     SaveAsPlaylistButton(shown.title, button = { onSave ->
                         ListMenuButton(shown.title, onSave, hasSongs)
                     }) {
@@ -92,7 +90,6 @@ fun DynamicListScreen(
     }
 }
 
-/** "More options", a sheet like the song menu's. Its one action needs songs, so the button does too. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ListMenuButton(
@@ -150,7 +147,6 @@ private fun ReadyContent(
     }
 }
 
-/** A song's place in a ranked list; the digits shrink rather than outgrow their width at large text. */
 @Composable
 private fun Place(
     place: Int,

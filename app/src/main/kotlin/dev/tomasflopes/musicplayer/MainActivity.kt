@@ -62,7 +62,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         runShortcut(intent, restored = savedInstanceState != null)
-        // The app has one dark theme, so the system bars are always drawn for a dark background.
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -94,7 +93,6 @@ class MainActivity : ComponentActivity() {
         shortcutPublisher.refresh()
     }
 
-    // Access may have been given in the system settings.
     override fun onResume() {
         super.onResume()
         if (checkSelfPermission(Manifest.permission.READ_MEDIA_AUDIO) == PackageManager.PERMISSION_GRANTED) {

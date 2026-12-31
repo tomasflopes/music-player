@@ -91,7 +91,6 @@ private fun Album(
     }
 }
 
-/** The most skipped song; a tap opens the others in place. */
 class MostSkippedCard
     @Inject
     constructor() : WrappedCard {

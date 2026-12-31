@@ -122,7 +122,6 @@ private fun Comparison(
     )
 }
 
-/** One bar per day of the month, or month of the year; the longest in orange with its minutes over it. */
 @Composable
 private fun Bars(
     stats: PeriodStats,
@@ -167,7 +166,6 @@ private fun Bars(
             }
         }
 
-        // Centred on its bar, kept inside the edges on the first and last one.
         fun under(
             index: Int,
             textWidth: Int,

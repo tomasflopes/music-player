@@ -12,13 +12,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** The details of one song; [details] is null while they are being read. */
 data class SoundState(
     val songId: SongId? = null,
     val details: SoundDetails? = null,
 )
 
-/** Reads only: nothing is written or logged, and the queue is not involved. */
 @HiltViewModel
 class SoundViewModel
     @Inject
@@ -32,7 +30,6 @@ class SoundViewModel
 
         val state: StateFlow<SoundState> = mutableState.asStateFlow()
 
-        /** Reads [songId] again on every call, so a song analysed since the last one shows up. */
         fun show(songId: SongId) {
             reading?.cancel()
             mutableState.value = SoundState(songId)

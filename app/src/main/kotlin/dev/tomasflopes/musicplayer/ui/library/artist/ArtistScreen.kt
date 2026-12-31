@@ -61,7 +61,6 @@ private val NameMax = 44.dp
 private val NameMin = 26.dp
 private val CoverWidth = 120.dp
 
-/** One artist: [artistId] is the route argument; [onBack] pops it and [onOpenAlbum] opens one of the albums. */
 @Composable
 fun ArtistScreen(
     artistId: ArtistId,

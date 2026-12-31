@@ -5,11 +5,6 @@ import androidx.compose.ui.graphics.luminance
 import dev.tomasflopes.musicplayer.ui.theme.Palette
 import kotlin.math.abs
 
-/*
- * The dark colour a cover gives its surroundings (ADR 0160): the hue that carries most of its colour, at a fixed
- * saturation, dark enough for text and the orange to stay readable on it.
- */
-
 private const val TURN = 360f
 private const val BINS = 24
 private const val BIN_WIDTH = TURN / BINS
@@ -51,7 +46,6 @@ internal fun tintFromPixels(pixels: IntArray): Color {
     var sum = 0f
     var total = 0f
     pixels.indices.forEach { index ->
-        // The offset from the centre is taken the short way round, so 350 and 10 degrees are neighbours.
         val offset = (hues[index] - centre + TURN + HALF_TURN) % TURN - HALF_TURN
         if (strengths[index] > 0f && abs(binDistance(binOf(hues[index]), heaviest)) <= 1) {
             sum += offset * strengths[index]
@@ -61,7 +55,6 @@ internal fun tintFromPixels(pixels: IntArray): Color {
     return tintOfHue((centre + sum / total + TURN) % TURN)
 }
 
-/** The tint of [hue] degrees: lightness comes down until the text and accent contrasts hold. */
 internal fun tintOfHue(hue: Float): Color {
     var lightness = LIGHTNESS
     var tint = Color.hsl(hue, SATURATION, lightness)

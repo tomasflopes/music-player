@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 
-/** Debug → Write test: the same add, replace and delete tests with each way of writing to the music folder. */
 @Composable
 fun WriteSpikeScreen(
     viewModel: WriteSpikeViewModel,

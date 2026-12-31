@@ -60,10 +60,8 @@ class TopSongsPage
                 Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.background)
-                    // Both outside the scroll, so no row is ever drawn under a system bar.
                     .padding(top = safe.calculateTopPadding(), bottom = safe.calculateBottomPadding()),
             ) {
-                // The first cover gives way first on a short page.
                 val side = min(LargestCover, maxHeight * COVER_SHARE)
                 Column(
                     Modifier
@@ -92,7 +90,6 @@ private fun First(
 ) {
     Column(Modifier.semantics(mergeDescendants = true) {}) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // Flush with the left edge, so only the right corners are round.
             AlbumArt(ranked.song, side, shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp))
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { FitText("1", max = side, min = 80.dp) }
         }
@@ -131,7 +128,6 @@ private fun Line(
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // One width for all, so the titles share a left edge.
         Box(Modifier.width(RowCovers.first()), contentAlignment = Alignment.Center) {
             val shape = RoundedCornerShape(cover / 5)
             AlbumArt(ranked.song, cover, Modifier.border(1.dp, Edge, shape), shape = shape)

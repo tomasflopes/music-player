@@ -39,11 +39,6 @@ import dev.tomasflopes.musicplayer.ui.theme.ArtSize
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
-/**
- * The fast add (design 7.12): playlists with the most recently used first, "New playlist" on top, one tap adds
- * [target] and closes the sheet with a one-line message. [onAdded] runs after something was chosen, so a screen can
- * end its selection then and not when the sheet is only swiped away.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddToPlaylistSheet(
@@ -58,7 +53,6 @@ fun AddToPlaylistSheet(
     val context = LocalContext.current
     var naming by remember { mutableStateOf(false) }
 
-    // Say what happened while the sheet is still there, then slide it away.
     fun finish(message: String?) {
         if (message != null) {
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()

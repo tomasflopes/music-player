@@ -186,7 +186,6 @@ class NowPlayingViewModelTest {
             assertEquals(listOf(5), playback.restored.map { it.index })
         }
 
-    /** Current song 1 at place 0, then songs 2..6 at places 1..5; the first [manual] of them were queued by hand. */
     private fun queued(manual: Int = 0) {
         playback.playbackState.value =
             PlaybackState(
@@ -276,7 +275,6 @@ class NowPlayingViewModelTest {
         assertEquals(emptyList<FakePlaybackController.Move>(), playback.moves)
     }
 
-    /** Song 1 playing and songs 2..6 after it, in the queue of [epoch]. */
     private fun playing(
         epoch: Int = 1,
         current: Long = 1,
@@ -291,7 +289,6 @@ class NowPlayingViewModelTest {
         epoch = epoch,
     )
 
-    /** The snackbar's side of the shared undo, over a queue that is playing. */
     private fun watched() {
         playback.playbackState.value = playing()
         UndoViewModel(undo)

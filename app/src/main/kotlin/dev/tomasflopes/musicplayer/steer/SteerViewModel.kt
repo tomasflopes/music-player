@@ -8,7 +8,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** What the steering chips of Now playing talk to (ADR 0147). A tap while one is being applied is ignored. */
 @HiltViewModel
 class SteerViewModel
     @Inject

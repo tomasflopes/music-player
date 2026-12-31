@@ -17,7 +17,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-/** The online photos the sheet lists: nothing asked yet, being asked, or the answer. */
 sealed interface OnlinePhotos {
     data object Idle : OnlinePhotos
 
@@ -28,10 +27,6 @@ sealed interface OnlinePhotos {
     ) : OnlinePhotos
 }
 
-/**
- * "Change photo" on the artist page (design 7.1, ADR 0029): the four ways to set an artist's picture. An edit
- * finishes even if the page is left right after it, so a gallery copy is never left half done.
- */
 @HiltViewModel
 class ArtistPhotoViewModel
     @Inject
@@ -43,7 +38,6 @@ class ArtistPhotoViewModel
         private val _online = MutableStateFlow<OnlinePhotos>(OnlinePhotos.Idle)
         val online: StateFlow<OnlinePhotos> = _online.asStateFlow()
 
-        /** Asks Deezer for the other artists with this name; one request at a time. */
         fun loadOnline(name: String) {
             if (_online.value == OnlinePhotos.Loading) return
             _online.value = OnlinePhotos.Loading

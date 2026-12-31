@@ -19,13 +19,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** What a mix card shows: the mix and the cover of its first song seed, if it has one. */
 data class MixItem(
     val mix: Mix,
     val cover: Song?,
 )
 
-/** Never played ones keep their order, after the played ones (as the app icon's shortcuts, ADR 0154). */
 internal fun byLastPlayed(
     mixes: List<Mix>,
     playedIds: List<Long>,
@@ -34,7 +32,6 @@ internal fun byLastPlayed(
     return mixes.sortedBy { places[it.id.value] ?: Int.MAX_VALUE }
 }
 
-/** The mixes as tiles for Home, last played first (`null` while loading), and the call that starts one (ADR 0076). */
 @HiltViewModel
 class MixesViewModel
     @Inject

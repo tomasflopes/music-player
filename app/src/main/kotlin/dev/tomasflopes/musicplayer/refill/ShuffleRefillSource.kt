@@ -13,11 +13,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
-/**
- * Keeps any shuffled queue going (ADR 0116): Shuffle all, and an album, playlist or list played or turned to shuffle.
- * The next [ShuffleRefillConfig.batchSize] songs come from the whole library through [TasteShufflePolicy], logged as
- * `shuffle_all` and never picked. Off with "Keep playing when the queue ends".
- */
 class ShuffleRefillSource(
     private val settings: SettingsRepository,
     private val library: RefillLibrary,

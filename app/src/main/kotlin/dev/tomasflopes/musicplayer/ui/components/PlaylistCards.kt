@@ -22,7 +22,6 @@ import dev.tomasflopes.musicplayer.ui.playlists.PlaylistItem
 import dev.tomasflopes.musicplayer.ui.theme.ArtSize
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-/** One playlist on Home or in the Library tab: cover, name, how many songs. */
 @Composable
 fun PlaylistRow(
     item: PlaylistItem,
@@ -56,7 +55,6 @@ fun PlaylistRow(
     }
 }
 
-/** The first row of the Playlists tab. */
 @Composable
 fun NewPlaylistRow(
     onClick: () -> Unit,

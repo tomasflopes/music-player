@@ -13,7 +13,6 @@ import javax.inject.Inject
 
 private const val PARTIAL_MIME = "application/octet-stream"
 
-/** A write grant on the Music tree. `renameDocument` cannot replace, so replace deletes the target first. */
 class SafCandidate
     @Inject
     constructor(
@@ -69,7 +68,6 @@ class SafCandidate
             path: String,
             content: SpikeContent,
         ): Uri {
-            // A leftover would make createDocument pick "name (1)".
             remove("$path.partial")
             val full = folder.check("$path.partial")
             val name = full.substringAfterLast('/')
@@ -111,7 +109,6 @@ class SafCandidate
 
 private const val AUTHORITY = "com.android.externalstorage.documents"
 
-/** The system folder picker, opened at Music. */
 internal fun musicPicker(): Intent =
     Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
         .putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri(AUTHORITY, SafTree.MUSIC_ID))

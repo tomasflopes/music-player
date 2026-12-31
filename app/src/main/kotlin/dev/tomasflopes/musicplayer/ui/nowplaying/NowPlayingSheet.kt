@@ -65,7 +65,6 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
-/** Now Playing (design 8.2): a bottom sheet over whichever tab is showing, opened from the mini-player. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NowPlayingSheet(
@@ -81,7 +80,6 @@ fun NowPlayingSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheet,
-        // The sheet is the cover's colour from edge to edge, so it draws its own top row in place of the handle.
         shape = RectangleShape,
         containerColor = tint.deepened(),
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -110,8 +108,6 @@ fun NowPlayingSheet(
                             onSteer = steer::steer,
                         ),
                 )
-                // Laid over the bottom of the queue, so it moves nothing above it. The sheet covers the shell's
-                // snackbar, so it carries its own.
                 Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding()) {
                     LookingForHost()
                     UndoSnackbarHost()
@@ -121,14 +117,12 @@ fun NowPlayingSheet(
     }
 }
 
-/** Quiet text on a tint is the normal text colour, a little thinner; the theme's grey is made for the background. */
 @Composable
 private fun OnTint(content: @Composable () -> Unit) {
     val colours = MaterialTheme.colorScheme.copy(onSurfaceVariant = quietOnTint())
     MaterialTheme(colours, MaterialTheme.shapes, MaterialTheme.typography, content)
 }
 
-/** Everything the sheet can ask the player for, so the content takes one parameter instead of eight callbacks. */
 internal data class NowPlayingActions(
     val onPlayPause: () -> Unit,
     val onPrevious: () -> Unit,
@@ -139,7 +133,6 @@ internal data class NowPlayingActions(
     val onJumpToUpcoming: (Int) -> Unit,
     val onJumpTo: (Int, Song) -> Unit,
     val onRemove: (Int, Song) -> Unit,
-    /** Drags the Up next row at the first row number to the second (ADR 0081). */
     val onMove: (Int, Int) -> Unit,
     val onStartRadio: (SongId) -> Unit,
     val onSteer: (SteerAction) -> Unit,
@@ -180,7 +173,6 @@ private fun NowPlayingContent(
     }
 }
 
-/** Played → now playing → up next (design 8.2); the list opens on the header, the played songs above it. */
 @Composable
 private fun QueueList(
     state: PlaybackState,
@@ -209,17 +201,14 @@ private fun QueueList(
     }
 }
 
-/** One Up next row: its place in the queue (-1 when repeat ALL wrapped it round) and whether it was queued by hand. */
 private data class UpRow(
     val song: Song,
     val index: Int,
     val manual: Boolean,
     val row: Int,
 ) {
-    /** A row passes over rows of its own group only, and never over one that repeat ALL wrapped round. */
     fun canPassOver(other: UpRow): Boolean = manual == other.manual && other.index >= 0
 
-    /** Stable while a row is dragged; a song can be queued twice, and a wrapped row has no place of its own. */
     val key: String get() = "up-${if (index >= 0) "$index" else "wrapped$row"}-${song.id.value}"
 }
 
@@ -228,11 +217,6 @@ private fun upRowsOf(state: PlaybackState) =
         UpRow(song, state.upcomingIndices.getOrElse(i) { -1 }, state.isManualUpcoming(i), i)
     }
 
-/**
- * The Up next list while it is dragged: a local copy that follows the finger, committed with one move on drop, as
- * the playlist page does (ADR 0043). A row cannot be dragged over the other group, so manual songs stay before auto
- * ones (ADR 0081). A new queue state from the player replaces the copy.
- */
 private class UpNextDrag(
     val rows: List<UpRow>,
     val reorder: ReorderableLazyListState,
@@ -272,7 +256,7 @@ private fun rememberUpNextDrag(
     )
 }
 
-// Keyed by place in the queue and song: a song can be queued twice, and a removal moves the rows after it.
+// Key by place and song: a song can be queued twice, and a removal moves the rows after it.
 private fun LazyListScope.playedRows(
     state: PlaybackState,
     actions: NowPlayingActions,
@@ -306,7 +290,6 @@ private fun LazyListScope.upNextRows(
     }
     items(drag.rows, key = { it.key }) { row ->
         if (row.index >= 0) {
-            // Only upcoming songs have a drag handle; played songs and the current one do not move (ADR 0081).
             ReorderableItem(drag.reorder, key = row.key) {
                 SwipeToRemove(
                     onRemove = { actions.onRemove(row.index, row.song) },
@@ -333,7 +316,6 @@ private fun LazyListScope.upNextRows(
                 }
             }
         } else {
-            // A row that repeat ALL wrapped round has no place of its own, so it cannot be removed or moved.
             SongRow(
                 showsPlaying = false,
                 song = row.song,
@@ -344,7 +326,6 @@ private fun LazyListScope.upNextRows(
     }
 }
 
-/** "Up next" with "Save as playlist" at the right: it keeps the queue. */
 @Composable
 private fun UpNextHeader(steered: Boolean) {
     SaveAsPlaylistButton(
@@ -360,7 +341,6 @@ private fun UpNextHeader(steered: Boolean) {
     ) { saveQueue(it) }
 }
 
-/** Played songs are dimmed so they are easy to tell from the ones still to come. */
 private const val PLAYED_ALPHA = 0.5f
 
 @Composable
@@ -373,7 +353,6 @@ private fun NothingUpNext() {
     )
 }
 
-/** Marks a song queued by hand (Play next / Add to queue), which shuffle never moves. */
 @Composable
 private fun QueuedMark() {
     Text(

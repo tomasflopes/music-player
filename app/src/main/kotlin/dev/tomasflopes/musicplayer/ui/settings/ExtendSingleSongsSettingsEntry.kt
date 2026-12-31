@@ -17,10 +17,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import javax.inject.Inject
 
-/**
- * "Keep playing when the queue ends" in Settings (ADR 0080, 0116): a song chosen in Search is followed by similar
- * songs, and Discover and shuffled queues get more songs instead of ending. Stored as `extendSingleSongs`.
- */
 class ExtendSingleSongsSettingsEntry
     @Inject
     constructor() : SettingsEntry {
@@ -50,7 +46,6 @@ class ExtendSingleSongsSettingsEntry
         }
 
         private companion object {
-            /** Right after Crossfade (100), before the debug entries (1_000 and up). */
             const val ORDER = 110
             const val KEEP_GOING = "Search picks, Discover and shuffles keep going"
             const val STOP = "Off: queues stop at their last song"

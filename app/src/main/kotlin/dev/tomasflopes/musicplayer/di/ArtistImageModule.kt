@@ -42,10 +42,6 @@ import javax.inject.Singleton
 
 private const val PHOTO_CACHE_BYTES = 50L * 1024 * 1024
 
-/**
- * Artist photos (ADR 0028-0030). One `@IntoSet` line per source is the whole registration; the chain sorts them
- * by priority, so nothing here depends on the order of the lines.
- */
 @Module
 @InstallIn(SingletonComponent::class)
 object ArtistImageModule {
@@ -78,7 +74,6 @@ object ArtistImageModule {
     @Singleton
     fun chain(sources: Set<@JvmSuppressWildcards ArtistImageSource>) = ArtistImageChain(sources)
 
-    /** Answers are forgotten when the setting changes, so Off takes effect on the rows already on screen. */
     @Provides
     @Singleton
     fun resolver(
@@ -116,7 +111,6 @@ object ArtistImageModule {
     @Provides
     fun localImageFiles(store: GalleryImageStore): LocalImageFiles = store
 
-    /** Downloads photos with OkHttp and keeps them in a 50 MB disk cache that the system may clear (ADR 0030). */
     @Provides
     @Singleton
     fun photoLoader(

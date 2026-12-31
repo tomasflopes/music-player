@@ -52,10 +52,8 @@ private val DividerInset = 10.dp
 private val ActionIcon = 20.dp
 private const val PILL_ALPHA = 0.3f
 
-/** Above this font scale the three parts no longer fit side by side. */
 private const val ONE_LINE_FONT_SCALE = 1.15f
 
-/** The middle part's share beside the two short ones, so its label stays on one line at 360 dp. */
 private const val MIDDLE_WEIGHT = 1.3f
 
 private val steps =
@@ -65,10 +63,6 @@ private val steps =
         Triple("Harder", "Play harder songs next", SteerAction.HARDER),
     )
 
-/**
- * Calmer, More like this and Harder (ADR 0147): they change the songs still to come, in every context. One control of
- * three equal parts, none selected; with large text, three buttons that wrap.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SteerControl(onSteer: (SteerAction) -> Unit) {
@@ -117,7 +111,6 @@ private fun SteerPart(
     }
 }
 
-/** Start radio (ADR 0072), Sound, and Save as mix while it is offered. */
 @Composable
 internal fun QuietActions(
     onStartRadio: () -> Unit,
@@ -131,13 +124,11 @@ internal fun QuietActions(
         QuietAction(Icons.Default.Radio, "Start radio", onStartRadio)
         QuietAction(Icons.Default.GraphicEq, "Sound", onShowSound)
         if (offerMix) {
-            // Opens the new-mix editor filled from the queue; nothing is saved here.
             QuietAction(Icons.Default.AutoAwesome, "Save as mix") { scope.launch { openNewMix(mix.seeds()) } }
         }
     }
 }
 
-/** Icon beside the label, or above it when large text needs the width. */
 @Composable
 private fun RowScope.QuietAction(
     icon: ImageVector,

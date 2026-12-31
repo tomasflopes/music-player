@@ -20,7 +20,6 @@ private const val TEEN_LAST = 13
 private const val TEN = 10
 private const val HUNDRED = 100
 
-/** Where a tap at [x] of [width] goes: the left third back, the rest forward, never past either end. */
 fun pageAfterTap(
     x: Float,
     width: Float,
@@ -40,7 +39,6 @@ fun ordinal(day: Int): String {
     return "$day$suffix"
 }
 
-/** The opening page's sentence; [firstDay] is the period's first day, or the log's when it began there. */
 fun openingLine(
     period: StatsPeriod,
     firstDay: LocalDate,
@@ -64,7 +62,6 @@ private fun unit(
     name: String,
 ) = "$count $name" + if (count == 1L) "" else "s"
 
-/** "That is 18 hours and 22 minutes of music.", days from 48 hours on; null under an hour. */
 fun durationSentence(ms: Long): String? {
     val minutes = ms / MS_PER_MINUTE
     val hours = minutes / MINUTES_PER_HOUR
@@ -79,7 +76,6 @@ fun durationSentence(ms: Long): String? {
     return "That is $large$rest of music."
 }
 
-/** The covers of the opening page: the best three songs with different covers. */
 fun openingCovers(ranked: List<RankedSong>): List<Song> =
     ranked
         .map { it.song }
@@ -90,16 +86,13 @@ fun openingCovers(ranked: List<RankedSong>): List<Song> =
 private const val HOURS = 24
 private const val NOON = 12
 
-/** The clock's centre goes to the side away from the peak wedge, which then has the page's width to reach into. */
 fun clockOnRight(peakHour: Int): Boolean = peakHour >= NOON
 
-/** "47 plays between 23:00 and 00:00." */
 fun hourSentence(
     plays: Int,
     hour: Int,
 ): String = "${countText(plays, "play")} between ${hourText(hour)} and ${hourText((hour + 1) % HOURS)}."
 
-/** "Longest day: Saturday 14, 81 minutes." for a month, "Longest day: 11 December, 81 minutes." for a year. */
 fun longestDayText(
     period: StatsPeriod,
     day: DayListened,
@@ -114,7 +107,6 @@ fun longestDayText(
     return "Longest day: $name, ${unit(day.listenedMs / MS_PER_MINUTE, "minute")}."
 }
 
-/** What the last page holds. */
 enum class Closing { BOTH, NEW_SONGS, COMEBACK, FAREWELL }
 
 fun closingOf(data: WrappedData): Closing =

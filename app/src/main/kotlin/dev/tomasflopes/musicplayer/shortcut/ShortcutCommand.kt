@@ -5,7 +5,6 @@ import dev.tomasflopes.musicplayer.core.model.mixes.MixId
 import dev.tomasflopes.musicplayer.core.taste.helper.HelperChoice
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverProvider
 
-/** What an app icon shortcut can ask for: starting music, nothing else (ADR 0154). */
 sealed interface ShortcutCommand {
     data class StartMix(
         val id: MixId,
@@ -16,10 +15,6 @@ sealed interface ShortcutCommand {
     data object ShuffleAll : ShortcutCommand
 }
 
-/**
- * The intent of a shortcut. `MainActivity` is exported, so anything may send one: only these actions and a positive
- * mix id mean something, everything else is ignored.
- */
 object ShortcutIntents {
     const val ACTION_MIX = "dev.tomasflopes.musicplayer.action.START_MIX"
     const val ACTION_DISCOVER = "dev.tomasflopes.musicplayer.action.START_DISCOVER"
@@ -37,11 +32,6 @@ object ShortcutIntents {
             else -> null
         }
 
-    /**
-     * The command an activity has to run for the intent it just got, so each tap runs once: none when the activity
-     * is being rebuilt ([restored]: rotation, process death) or reopened from the recent apps, which both bring the
-     * old intent back.
-     */
     fun toRun(
         action: String?,
         mixId: Long,
@@ -53,7 +43,6 @@ object ShortcutIntents {
     }
 }
 
-/** The shortcut's button as the card's starter takes it; the names are only shown, never used to start. */
 internal fun ShortcutCommand.toChoice(): HelperChoice =
     when (this) {
         is ShortcutCommand.StartMix -> HelperChoice.OfMix(id, "")

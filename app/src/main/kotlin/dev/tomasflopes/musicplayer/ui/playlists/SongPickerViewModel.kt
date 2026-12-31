@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-/** At most this many matches are drawn, so a 16k library never makes a 16k-row list (ADR 0041). */
 internal const val PICKER_LIMIT = 200
 
 data class SongPickerState(
@@ -35,10 +34,6 @@ data class SongPickerState(
     val alreadyIn: Set<SongId> = emptySet(),
 )
 
-/**
- * "Add songs" to one playlist, the way into the first songs of a new playlist (design 7.12): a search box over the
- * library and ticks. A plain contains-match on title, artist and album (the search engine itself is out of scope).
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SongPickerViewModel
@@ -52,7 +47,6 @@ class SongPickerViewModel
         private val query = MutableStateFlow("")
         private val selected = MutableStateFlow<Set<SongId>>(emptySet())
 
-        /** Each song with the text a query is matched against, built once per library snapshot, not per keystroke. */
         private val index: Flow<List<Pair<Song, String>>> =
             library
                 .observeSongs()
@@ -76,7 +70,6 @@ class SongPickerViewModel
             selected.value = if (id in selected.value) selected.value - id else selected.value + id
         }
 
-        /** Adds the ticked songs in library order and clears the ticks; `null` when nothing is ticked. */
         suspend fun addSelected(): String? {
             val id = playlistId.value
             val ticked = selected.value

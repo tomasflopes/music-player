@@ -13,7 +13,6 @@ import dev.tomasflopes.musicplayer.core.sync.WriteAccess
 import dev.tomasflopes.musicplayer.data.sync.SafLibraryWriter
 import kotlinx.coroutines.runBlocking
 
-/** The production [LibraryWriter] rooted at the spike folder, used as a candidate (ADRs 0121, 0122). */
 class LibraryWriterCandidate(
     resolver: ContentResolver,
     settings: SettingsRepository,
@@ -22,7 +21,6 @@ class LibraryWriterCandidate(
 ) : RecoverableCandidate {
     override val id = "library-writer"
 
-    /** Set only while a [replaceStopping] runs; the writer calls it between its delete and its rename. */
     private var between: suspend () -> Unit = {}
     private val writer: LibraryWriter =
         SafLibraryWriter(resolver, settings, journal, SpikeFolder.NAME, beforeRename = { between() })
@@ -72,7 +70,6 @@ class LibraryWriterCandidate(
         val partials = writer.partials()
         val mine =
             partials.firstOrNull { it.path == path } ?: return listOf("partials: ${partials.size}, none for the song")
-        // The server's manifest would carry the version the partial was named with.
         val manifest = Manifest(0, 1, "Music", listOf(ManifestFile(path, size, mine.version, 0)))
         val steps = PartialRecovery.plan(partials, manifest)
         val lines =

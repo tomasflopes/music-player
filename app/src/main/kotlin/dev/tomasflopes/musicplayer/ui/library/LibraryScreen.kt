@@ -38,20 +38,17 @@ import dev.tomasflopes.musicplayer.ui.library.playlists.PlaylistsTab
 import dev.tomasflopes.musicplayer.ui.library.songs.SongsTab
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-/** Where Library rows lead: the artist and album pages (plan Task 26). */
 private class LibraryActions(
     val onOpenArtist: (ArtistId) -> Unit,
     val onOpenAlbum: (AlbumId) -> Unit,
     val onNavigate: (String) -> Unit,
 )
 
-/** One sub-tab of Library. State inside the Library route, not a destination of its own (ADR 0016). */
 private class LibraryPage(
     val title: String,
     val content: @Composable (LibraryActions) -> Unit,
 )
 
-/** In display order (design 8.2). */
 private val pages =
     listOf(
         LibraryPage("Artists") { ArtistsTab(it.onOpenArtist) },
@@ -69,7 +66,6 @@ fun LibraryScreen(
     val actions =
         remember(onOpenArtist, onOpenAlbum, onNavigate) { LibraryActions(onOpenArtist, onOpenAlbum, onNavigate) }
     var selected by rememberSaveable { mutableIntStateOf(0) }
-    // Each sub-tab keeps its scroll position while another one is showing.
     val stateHolder = rememberSaveableStateHolder()
 
     Column(Modifier.fillMaxSize()) {
@@ -79,10 +75,6 @@ fun LibraryScreen(
     }
 }
 
-/**
- * The sub-tabs as pills sharing the width while their labels fit. With large text a label would break inside a word,
- * so each pill grows to its label on one line and the row scrolls.
- */
 @Composable
 private fun LibraryTabs(
     selected: Int,

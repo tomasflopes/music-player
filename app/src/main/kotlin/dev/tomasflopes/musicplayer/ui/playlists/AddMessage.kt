@@ -2,7 +2,6 @@ package dev.tomasflopes.musicplayer.ui.playlists
 
 import dev.tomasflopes.musicplayer.core.model.playlists.AddResult
 
-/** The one line the owner sees after adding songs to a playlist (ADR 0039). */
 object AddMessage {
     fun of(
         result: AddResult,

@@ -37,7 +37,6 @@ class CoverTintRuleTest {
         val tint = tintFromPixels(pixels(listOf(Color.hsv(350f, 1f, 1f), Color.hsv(10f, 1f, 1f))))
 
         assertTrue(tint.red > tint.blue && tint.red > tint.green)
-        // Red as the mean of 350 and 10, not cyan.
         assertEquals(tint.green, tint.blue, 0.05f)
     }
 

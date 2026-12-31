@@ -22,7 +22,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import java.time.Clock
 
-/** The "Looking for something else?" card (ADR 0153): the core classes are plain, the annotations live here. */
 @Module
 @InstallIn(SingletonComponent::class)
 object HelperModule {

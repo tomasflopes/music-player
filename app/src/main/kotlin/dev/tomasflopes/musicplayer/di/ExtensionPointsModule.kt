@@ -28,10 +28,6 @@ import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.analysis.AnalysisImportSettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.sync.LibrarySyncSettingsEntry
 
-/**
- * Where the extension points get their implementations: one `@IntoSet` line per new Home section or dynamic list
- * (core classes stay free of annotations, plan D5). Home and its cards read these sets and never name a member.
- */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class ExtensionPointsModule {
@@ -71,16 +67,13 @@ abstract class ExtensionPointsModule {
     @IntoSet
     abstract fun playlistsSection(section: PlaylistsSection): HomeSection
 
-    /** Empty in release; the debug source set adds its link with an `@IntoSet` binding (ADR 0019). */
     @Multibinds
     abstract fun settingsEntries(): Set<SettingsEntry>
 
-    /** Crossfade: a switch and a length, below the built-in rows (phase 6). */
     @Binds
     @IntoSet
     abstract fun crossfadeEntry(entry: CrossfadeSettingsEntry): SettingsEntry
 
-    /** Extend single songs: a switch, below Crossfade (ADR 0080). */
     @Binds
     @IntoSet
     abstract fun extendSingleSongsEntry(entry: ExtendSingleSongsSettingsEntry): SettingsEntry
@@ -89,7 +82,6 @@ abstract class ExtensionPointsModule {
     @IntoSet
     abstract fun analysisImportEntry(entry: AnalysisImportSettingsEntry): SettingsEntry
 
-    /** Library sync: one row that opens its own screen (ADR 0135). */
     @Binds
     @IntoSet
     abstract fun librarySyncEntry(entry: LibrarySyncSettingsEntry): SettingsEntry

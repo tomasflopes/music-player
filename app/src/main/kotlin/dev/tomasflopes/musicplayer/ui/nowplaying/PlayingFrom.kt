@@ -3,7 +3,6 @@ package dev.tomasflopes.musicplayer.ui.nowplaying
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 
-/** The sources whose name never changes. */
 private val FixedNames =
     mapOf(
         PlaySource.TOP100 to "Top 100",
@@ -18,7 +17,6 @@ private val FixedNames =
         PlaySource.QUEUE to "Your queue",
     )
 
-/** What stands under "Playing from" for the queue entry's [source] (ADR 0162). */
 internal fun playingFrom(
     source: PlaySource?,
     song: Song?,
@@ -31,7 +29,6 @@ internal fun playingFrom(
         else -> FixedNames[source] ?: songsName(source, song)
     }
 
-/** The artist, album or folder a queue came from is the playing song's own. */
 private fun songsName(
     source: PlaySource?,
     song: Song?,

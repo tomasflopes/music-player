@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class CoverSizeTest {
-    // Sheet heights are the screen's less the system bars.
     @Test
     fun `on a tall phone the cover takes the width less its margins`() {
         assertEquals(364.dp, coverSize(412.dp, 843.dp, fontScale = 1f))

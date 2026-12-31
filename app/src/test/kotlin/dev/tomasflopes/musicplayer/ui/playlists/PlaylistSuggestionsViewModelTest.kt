@@ -41,7 +41,6 @@ import kotlin.coroutines.EmptyCoroutineContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlaylistSuggestionsViewModelTest {
-    /** Songs 1-6 are by artist 10, song 7 by artist 20; all on their own albums. */
     private val songs =
         (1L..6L).map { testSong(it, artistId = 10, albumId = it) } + testSong(7, artistId = 20, albumId = 7)
     private val playlists = InMemoryPlaylists(songs)
@@ -91,7 +90,6 @@ class PlaylistSuggestionsViewModelTest {
         return id
     }
 
-    /** Keeps the view model's list alive, like the screen does, so it follows every change. */
     private fun TestScope.watch(viewModel: PlaylistSuggestionsViewModel) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.songs.collect {} }
     }

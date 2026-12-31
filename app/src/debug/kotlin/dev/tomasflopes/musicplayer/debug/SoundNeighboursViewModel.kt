@@ -32,7 +32,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-/** One neighbour of the seed: the song, its distance and its weighted, normalised values. */
 class NeighbourRow(
     val song: Song,
     val distance: Double,
@@ -41,7 +40,6 @@ class NeighbourRow(
 
 data class SoundNeighboursUiState(
     val query: String = "",
-    /** Songs the search found for [query]; empty once a seed is picked. */
     val matches: List<Song> = emptyList(),
     val seed: Song? = null,
     val seedValues: FloatArray = FloatArray(0),
@@ -49,10 +47,6 @@ data class SoundNeighboursUiState(
     val message: String = "",
 )
 
-/**
- * Debug-only (ADR 0019, 0073): pick a seed through the same search engine as the Search tab, then list the 20 songs
- * that sound closest to it, from the same [SoundVectorSource] Discover will use. Tapping a neighbour plays it.
- */
 @Suppress("LongParameterList")
 @HiltViewModel
 class SoundNeighboursViewModel
@@ -112,7 +106,6 @@ class SoundNeighboursViewModel
             }
         }
 
-        /** Plays [index] of the neighbours shown; the ones after it follow in order. */
         fun onNeighbourClick(index: Int) {
             val rows = mutableState.value.neighbours
             if (index !in rows.indices) return
@@ -126,7 +119,6 @@ class SoundNeighboursViewModel
             val row = space.indexOf(seed.id.value)
             if (row < 0) return shown.copy(message = "No sound profile for this song yet.")
             val keyOf = { id: Long -> songsById[id]?.let { SoundNeighbours.fileKey(it.fileName) } }
-            // Main artist from the tag, featured ones from the title: what the outlier guard compares (ADR 0087).
             val artistsOf = { id: Long ->
                 songsById[id]?.let { song ->
                     val featured = featuresById[SongId(id)].orEmpty().mapTo(HashSet(), SongArtistKeys::key)

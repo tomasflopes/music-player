@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-/** What one list shows on Home: its name, how many songs it has now (`null` while loading), and its first two. */
 data class DynamicListCard(
     val id: String,
     val title: String,
@@ -23,11 +22,6 @@ data class DynamicListCard(
     val covers: List<Song>,
 )
 
-/**
- * One card per registered [DynamicListProvider], in provider order; a new provider needs no change here. A card is
- * there from the first frame and fills in on its own, except a list that hides while empty
- * ([DynamicListProvider.showWhenEmpty]): its card appears once it has songs.
- */
 @HiltViewModel
 class DynamicListsViewModel
     @Inject
@@ -42,10 +36,6 @@ class DynamicListsViewModel
                 .combined()
                 .stateIn(viewModelScope, WhileSubscribed, ordered.mapNotNull { it.placeholder() })
 
-        /**
-         * Every start of the flow (the first, and each return to Home) opens with the last card, so only the first
-         * load shows a placeholder and no list holds back the others.
-         */
         private fun DynamicListProvider.cardsKeepingLast(): Flow<DynamicListCard?> {
             var last = placeholder()
             return songs()
@@ -59,8 +49,8 @@ class DynamicListsViewModel
         private fun DynamicListProvider.toCard(songs: List<Song>): DynamicListCard? =
             if (songs.isEmpty() && !showWhenEmpty) null else DynamicListCard(id, title, songs.size, songs.take(COVERS))
 
-        /** `combine` of no flows never emits; no providers must still mean "no cards". */
         private fun List<Flow<DynamicListCard?>>.combined(): Flow<List<DynamicListCard>> =
+            // `combine` of no flows never emits.
             if (isEmpty()) flowOf(emptyList()) else combine(this) { cards -> cards.filterNotNull() }
 
         private companion object {

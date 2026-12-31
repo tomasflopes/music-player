@@ -17,13 +17,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
-/** The seeds as the mix engine takes them. */
 internal fun List<Song>.asMixSeeds() = map { MixSeed(MixSeedKind.SONG, it.id.value) }
 
-/**
- * Plays a lane's day (ADR 0156): one [MixEngine] batch from its seeds over the lane's songs only, logged as `lane`.
- * A lane with no mix plays nothing and says so.
- */
 class StartLane(
     private val lanes: Lanes,
     private val library: RefillLibrary,

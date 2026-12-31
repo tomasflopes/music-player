@@ -13,14 +13,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-/** The names that are not on the queue's entry itself; `null` when one is not at hand. */
 internal data class SourceNames(
     val mix: String? = null,
     val lane: String? = null,
     val playlist: String? = null,
 )
 
-/** Looks up the name of what the playing queue came from. */
 @HiltViewModel
 class PlayingFromViewModel
     @Inject

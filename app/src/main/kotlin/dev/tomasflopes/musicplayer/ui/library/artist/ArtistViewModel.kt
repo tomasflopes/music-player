@@ -26,14 +26,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-/**
- * The artist page (design 8.2, 7.11): albums, the artist's own songs, then "Featured on".
- *
- * A tap on one of the own songs, and Play, queue the own songs in their listed order ([PlaySource.ARTIST]); Shuffle
- * queues them plus the Featured on songs, shuffled ([PlaySource.ARTIST_SHUFFLE], ADR 0027). A tap on a Featured on
- * song queues the Featured on list from it, as [PlaySource.ARTIST] too, because it is still a tap on this page.
- * The artist is chosen by [open], called by the screen with its route argument.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ArtistViewModel
@@ -63,10 +55,8 @@ class ArtistViewModel
             send(songs, 0, shuffle = true, PlaySource.ARTIST_SHUFFLE, picked = false)
         }
 
-        /** Plays the artist's own songs in their listed order, starting at the tapped one. */
         fun onSongClick(index: Int) = playOwn(startIndex = index, shuffle = false, picked = true)
 
-        /** Plays the Featured on list in its listed order, starting at the tapped song. */
         fun onFeaturedClick(index: Int) {
             val ready = state.value as? ArtistUiState.Ready ?: return
             send(ready.featuredOn, index, shuffle = false, PlaySource.ARTIST, picked = true)

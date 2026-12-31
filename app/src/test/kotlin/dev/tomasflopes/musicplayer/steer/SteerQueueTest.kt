@@ -252,7 +252,6 @@ class SteerQueueTest {
             assertTrue(f.playback.steered.isEmpty())
         }
 
-    /** A steered queue with its undo on offer, watched as the snackbar watches it. */
     private suspend fun TestScope.steered(): SteerFixture {
         val f = SteerFixture()
         UndoViewModel(f.undo)

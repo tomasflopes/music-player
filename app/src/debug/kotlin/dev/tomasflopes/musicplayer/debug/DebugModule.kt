@@ -9,7 +9,6 @@ import dev.tomasflopes.musicplayer.debug.synctest.SyncTestSettingsEntry
 import dev.tomasflopes.musicplayer.debug.writespike.WriteSpikeSettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
 
-/** Debug builds only: puts the debug entries in the set Settings draws (ADR 0019). Release has no such module. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class DebugModule {

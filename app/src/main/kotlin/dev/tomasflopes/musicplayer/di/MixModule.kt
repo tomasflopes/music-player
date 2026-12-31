@@ -26,7 +26,6 @@ import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.radio.ShortMessages
 import java.time.Clock
 
-/** Mixes (ADR 0076): the use cases are plain classes; the annotations live here (plan D5). Anchor query by default. */
 @Module
 @InstallIn(SingletonComponent::class)
 object MixModule {
@@ -40,7 +39,6 @@ object MixModule {
 
     @Provides fun mixEngine(config: MixConfig) = MixEngine(config, AnchorQuery(config))
 
-    /** What a mix learned from its own rows, scored on demand (ADR 0085). */
     @Provides fun mixScoreBoard(
         events: PlayEventSource,
         taste: TasteConfig,

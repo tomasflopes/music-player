@@ -34,7 +34,6 @@ import dev.tomasflopes.musicplayer.ui.art.LocalCoverArtLoader
 import dev.tomasflopes.musicplayer.ui.art.coverKey
 import dev.tomasflopes.musicplayer.ui.art.coverTile
 
-/** A song's embedded cover, or its initials tile when it has none. Decorative: the row's text names the song. */
 @Composable
 fun AlbumArt(
     song: Song?,
@@ -68,7 +67,6 @@ fun AlbumArt(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
-            // No letters while the cover may still arrive.
             !load.done -> Unit
             tile != null && tile.initials.isNotEmpty() -> Initials(tile.initials, size)
             else ->
@@ -84,7 +82,6 @@ fun AlbumArt(
 
 private const val ON_TINT_LIFT = 0.14f
 
-/** A tile on a surface of its own tint is lightened, so it stays visible. */
 @Composable
 private fun tileColor(
     tile: CoverTile?,
@@ -112,7 +109,6 @@ internal fun coverShape(size: Dp): Shape =
         else -> LargeCoverShape
     }
 
-/** Sized from the tile, not from the font scale: the letters are a picture. */
 @Composable
 private fun Initials(
     text: String,

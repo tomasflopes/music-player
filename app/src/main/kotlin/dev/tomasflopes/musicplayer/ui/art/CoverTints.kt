@@ -16,31 +16,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 
-/** The colour a song's cover gives the surfaces around it. */
 interface CoverTints {
-    /** `null` while unknown. */
     suspend fun tint(song: Song): Color?
 }
 
-/** What previews and tests get until a real one is provided. */
 object NoCoverTints : CoverTints {
     override suspend fun tint(song: Song): Color? = null
 }
 
 val LocalCoverTints = staticCompositionLocalOf<CoverTints> { NoCoverTints }
 
-/**
- * Works each cover's tint out once, off the main thread, and keeps it in memory. [pixels] is the cover, small, or
- * `null` when it cannot be read. A song without a cover, or whose read fails, takes the colour of its initials tile;
- * only a tint from a real cover is kept and shared by the album.
- */
 class CachedCoverTints(
     private val pixels: suspend (Song) -> IntArray?,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : CoverTints {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
 
-    // Holds the work itself, so places asking together wait for one computation.
     private val cache =
         object : LinkedHashMap<CoverKey, Deferred<Color?>>(16, 0.75f, true) {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<CoverKey, Deferred<Color?>>) = size > MAX
@@ -66,7 +57,6 @@ class CachedCoverTints(
 
 private const val TINT_FADE_MS = 300
 
-/** [song]'s tint, fading from the last one; `surfaceContainerHigh` until the first is known. */
 @Composable
 fun rememberCoverTint(song: Song?): Color {
     val tints = LocalCoverTints.current
@@ -81,6 +71,5 @@ fun rememberCoverTint(song: Song?): Color {
     return tint
 }
 
-/** Quiet text on a tint. */
 @Composable
 fun quietOnTint(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f)

@@ -37,7 +37,6 @@ import javax.inject.Inject
 private const val STOP_MS = 5_000L
 private const val READ_WRITE = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 
-/** The "Worker" section: what [SyncController] reports, in words. */
 data class WorkerUi(
     val tokenSaved: Boolean = false,
     val message: String = "",
@@ -115,7 +114,6 @@ class SyncTestViewModel
             }
         }
 
-        /** The picker's answer: keep the read and write grant on the Music folder only. */
         fun treePicked(uri: Uri) {
             if (SafTree.isMusic(uri)) {
                 context.contentResolver.takePersistableUriPermission(uri, READ_WRITE)
@@ -155,7 +153,6 @@ class SyncTestViewModel
             job?.cancel()
         }
 
-        /** Points sync at the chosen target and turns it on. A pushed token file moves into the encrypted store. */
         fun useForSync() {
             viewModelScope.launch(Dispatchers.IO) {
                 val address = runCatching { runner.address(target) }
@@ -176,7 +173,6 @@ class SyncTestViewModel
                         target.serverUrl
                     },
                 )
-                // The network rule is left as the owner set it (default Wi-Fi only); the switch below changes it.
                 syncSettings.setEnabled(true)
                 mutable.update { it.copy(token = files.tokenStatus()) }
             }
@@ -191,7 +187,6 @@ class SyncTestViewModel
 
         fun cancelSync() = syncController.cancel()
 
-        /** The emulator's network can count as metered, so the rule can be switched off here for a run. */
         fun toggleWifiOnly() {
             viewModelScope.launch { syncSettings.setWifiOnly(!syncSettings.settings.first().wifiOnly) }
         }

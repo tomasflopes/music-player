@@ -2,7 +2,6 @@ package dev.tomasflopes.musicplayer.ui.sound
 
 import dev.tomasflopes.musicplayer.core.model.transition.TransitionProfile
 
-/** A usable profile of which only the tempo and its confidence matter here. */
 internal fun profile(
     bpm: Double = 92.0,
     confidence: Float = 0.3f,

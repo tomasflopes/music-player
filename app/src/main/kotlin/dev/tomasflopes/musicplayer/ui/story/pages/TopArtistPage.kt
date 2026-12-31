@@ -48,7 +48,6 @@ private val MinCover = 220.dp
 private val Overlap = 32.dp
 private val ScrimFade = 72.dp
 
-/** Dark enough that the header's light text keeps its contrast over a white cover. */
 private const val SCRIM = 0.62f
 private const val FADE_FROM = 0.5f
 
@@ -91,7 +90,6 @@ class TopArtistPage
                         words.place(0, tall - overlap)
                     }
                 }
-                // Stays put: a scrim over the cover, and the plain tint once words scroll up under it.
                 val scrim =
                     if (scroll.value > 0) {
                         Brush.verticalGradient(listOf(tint, tint))
@@ -113,7 +111,6 @@ class TopArtistPage
         }
     }
 
-/** The cover at full width, cut from below when the page is short, fading into its tint. */
 @Composable
 private fun Cover(
     song: Song?,

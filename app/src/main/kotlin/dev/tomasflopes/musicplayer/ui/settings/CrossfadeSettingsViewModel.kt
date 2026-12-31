@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** The crossfade row of Settings (phase 6): the switch and the length, saved through [SettingsRepository]. */
 @HiltViewModel
 class CrossfadeSettingsViewModel
     @Inject
@@ -25,10 +24,8 @@ class CrossfadeSettingsViewModel
 
         fun onEnabled(enabled: Boolean) = change { it.copy(enabled = enabled) }
 
-        /** The slider was released on [seconds]; the store keeps it inside one to twelve. */
         fun onDurationSeconds(seconds: Int) = change { it.copy(durationMs = seconds * MS_PER_SECOND) }
 
-        /** Crossfade (phase 6, the default) or DJ mix (phase 7); the length applies to both. */
         fun onStyle(style: TransitionStyle) = change { it.copy(style = style) }
 
         private fun change(edit: (CrossfadeSettings) -> CrossfadeSettings) {

@@ -12,7 +12,6 @@ import androidx.compose.ui.unit.sp
 
 private const val MIN_SP = 13f
 
-/** Whether a layout whose lines end at [lineEnds] cuts a word of [text] in two. */
 internal fun breaksAWord(
     text: String,
     lineEnds: List<Int>,
@@ -21,10 +20,6 @@ internal fun breaksAWord(
         end in 1 until text.length && !text[end - 1].isWhitespace() && !text[end].isWhitespace() && text[end - 1] != '-'
     }
 
-/**
- * [text] in [style], made smaller a step at a time, down to 13 sp, until no line ends inside a word. It shrinks by
- * its own layout, so it also works where the parent asks for intrinsic sizes.
- */
 @Composable
 fun WholeWordsText(
     text: String,

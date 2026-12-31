@@ -45,17 +45,10 @@ private val ThumbIdle = 6.dp
 private val ThumbDragged = 10.dp
 private const val REST_ALPHA = 0.2f
 
-/** Tall enough to grab with a thumb, though the track itself is slim. */
 private val TouchHeight = 40.dp
 
-/** After a seek the bar stays where it was let go until the player's position catches up. */
 private const val HOLD_AFTER_SEEK_MS = 1_000L
 
-/**
- * The position bar of Now Playing: a slim track and a small thumb that grows while it is dragged. A tap or the end
- * of a drag seeks; while the finger is down the bar follows it instead of the player. It collects [position] itself,
- * so a tick recomposes this bar and its labels and nothing above it (ADR 0077).
- */
 @Composable
 internal fun SeekBar(
     position: Flow<PlaybackPosition>,

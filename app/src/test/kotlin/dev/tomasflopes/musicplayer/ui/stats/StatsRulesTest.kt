@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.time.YearMonth
 
-/** The pure rules of the Stats screen (ADR 0167). */
 class StatsRulesTest {
     private fun month(
         year: Int,

@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-/** [MiniPlayer] wired to the playback controller; tapping the bar calls [onOpen]. */
 @Composable
 fun MiniPlayerHost(
     onOpen: () -> Unit,

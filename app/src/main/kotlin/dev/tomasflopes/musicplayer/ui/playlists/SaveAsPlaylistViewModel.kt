@@ -8,7 +8,6 @@ import dev.tomasflopes.musicplayer.core.model.playlists.SaveAsPlaylist
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 import javax.inject.Inject
 
-/** "Save as playlist" for a list screen or the queue; each call answers with the message to show (ADR 0044). */
 @HiltViewModel
 class SaveAsPlaylistViewModel
     @Inject
@@ -22,7 +21,6 @@ class SaveAsPlaylistViewModel
             source: PlaySource,
         ): String = message(save(name, songs, listOf(source)), name)
 
-        /** The whole queue from the current song on, read now, not when the dialog was opened. */
         suspend fun saveQueue(name: String): String {
             val queue = playback.queueContent()
             return message(save(name, queue.songs, queue.sources), name)

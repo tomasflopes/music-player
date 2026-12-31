@@ -29,13 +29,11 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import java.util.Locale
 import javax.inject.Inject
 
-/** "21:00": the hour as a clock reads it. */
 internal fun hourText(hour: Int): String = "%02d:00".format(Locale.ENGLISH, hour)
 
 private val ClockSize = 340.dp
 private const val INNER = 0.34f
 
-/** The label of each quarter and where it sits, as a direction from the centre. */
 private val MARKS =
     listOf(
         "00" to Offset(0f, -1f),

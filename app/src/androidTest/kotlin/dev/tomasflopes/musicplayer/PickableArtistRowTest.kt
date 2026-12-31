@@ -16,7 +16,6 @@ import dev.tomasflopes.musicplayer.ui.theme.MusicPlayerTheme
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** An artist among the mix editor's matches shows that it is picked, and a tap on the row unpicks it. */
 @RunWith(AndroidJUnit4::class)
 class PickableArtistRowTest {
     private val screen = Screen()

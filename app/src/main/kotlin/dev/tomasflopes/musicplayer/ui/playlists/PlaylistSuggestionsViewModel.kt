@@ -20,12 +20,6 @@ import kotlinx.coroutines.launch
 import java.time.Clock
 import javax.inject.Inject
 
-/**
- * Behind "Suggested for this playlist" (design 7.13, ADR 0051), on the playlist page and in the picker of a new
- * playlist. [open] says which playlist and where the block is shown. "+" goes through the same use case as every
- * other add, so the playlist-add taste signal is recorded (ADR 0049); "✕" dismisses the song for this playlist only.
- * Both change what the playlist and its dismissals hold, and [songs] follows, so the list refreshes at once.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class PlaylistSuggestionsViewModel
@@ -56,13 +50,11 @@ class PlaylistSuggestionsViewModel
             target.value = Target(id, place)
         }
 
-        /** Adds [song] to the open playlist, at the end. */
         fun onAdd(song: Song) {
             val shown = target.value ?: return
             viewModelScope.launch { addSongs(shown.id, listOf(song.id)) }
         }
 
-        /** Dismisses [song] for the open playlist: it does not come back there and its neighbours rank lower. */
         fun onDismiss(song: Song) {
             val shown = target.value ?: return
             viewModelScope.launch { dismissals.dismiss(shown.id, song.id, clock.millis()) }

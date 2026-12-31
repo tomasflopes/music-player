@@ -9,7 +9,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-/** A section's title, with room for one action at the right. */
 @Composable
 internal fun SectionTitle(
     text: String,

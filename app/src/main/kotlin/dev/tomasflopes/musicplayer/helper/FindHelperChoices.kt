@@ -13,7 +13,6 @@ import dev.tomasflopes.musicplayer.core.taste.lists.RewindProvider
 import dev.tomasflopes.musicplayer.playback.PlaybackState
 import kotlinx.coroutines.flow.first
 
-/** Reads what [HelperChoices] picks from; only when a card is about to show. */
 class FindHelperChoices(
     private val mixes: MixReader,
     private val lastPlayed: LastPlayedMixSource,
@@ -39,7 +38,6 @@ class FindHelperChoices(
             .map { HelperList(it.id, it.title, it.playSource, it.songs().first().isNotEmpty()) }
 
     private companion object {
-        /** The lists the card offers, in order (ADR 0153). */
         val OFFERED_LISTS = listOf(DiscoverProvider.ID, RewindProvider.ID)
     }
 }

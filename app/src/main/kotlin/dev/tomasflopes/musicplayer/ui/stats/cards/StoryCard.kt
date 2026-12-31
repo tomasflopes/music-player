@@ -32,7 +32,6 @@ import dev.tomasflopes.musicplayer.ui.theme.Palette
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import javax.inject.Inject
 
-/** Opens the story of a finished period that has one. */
 class StoryCard
     @Inject
     constructor(

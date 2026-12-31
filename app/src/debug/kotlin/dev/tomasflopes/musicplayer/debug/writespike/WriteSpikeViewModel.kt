@@ -35,7 +35,6 @@ data class WriteSpikeUiState(
     val access: String = "",
     val candidates: List<String> = emptyList(),
     val chosen: String = "",
-    /** The button label when the chosen candidate still needs a screen. */
     val needs: String = "",
     val canProbe: Boolean = false,
     val canStop: Boolean = false,
@@ -112,7 +111,6 @@ class WriteSpikeViewModel
 
         fun sameSize() = launch { runners.create(::progress).sameSize(chosen, probe) }
 
-        /** The record for the check is on disk before the screen says to kill. */
         fun holdInside() =
             launch {
                 val candidate = chosen
@@ -151,7 +149,6 @@ class WriteSpikeViewModel
 
         fun writerContract() = launch { contract.run(::progress) }
 
-        /** 100 replaces (and for `library-writer` 100 adds) for the writer and for `saf`, in bulk/ with 100 files and again with 1,200. */
         fun largeFolder() =
             launch {
                 val out = StringBuilder("## large folder\n")
@@ -183,7 +180,6 @@ class WriteSpikeViewModel
             job?.cancel()
         }
 
-        /** MediaStore learns the pushed files, for this folder only; then who owns each. */
         fun scan() =
             launch {
                 val folder = File(Environment.getExternalStorageDirectory(), SpikeFolder.PATH)
@@ -197,7 +193,6 @@ class WriteSpikeViewModel
                     }
             }
 
-        /** True when the write flag could be taken on the grant the app already has, without a picker. */
         fun takeWithoutPrompt(): Boolean {
             val uri = tree.grant()?.uri ?: return false
             val taken =

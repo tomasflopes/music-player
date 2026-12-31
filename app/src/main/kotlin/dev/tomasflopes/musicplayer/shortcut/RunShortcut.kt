@@ -4,7 +4,6 @@ import dev.tomasflopes.musicplayer.core.model.mixes.MixReader
 import dev.tomasflopes.musicplayer.core.taste.helper.HelperChoice
 import dev.tomasflopes.musicplayer.radio.ShortMessages
 
-/** Starts what a shortcut asks for, as Home does; a shortcut to a deleted mix only says so. */
 class RunShortcut(
     private val mixes: MixReader,
     private val start: suspend (HelperChoice) -> Unit,

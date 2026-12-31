@@ -27,7 +27,6 @@ class StartRadioTest {
         override suspend fun space(): SoundSpace = space
     }
 
-    /** Remembers the moment it was asked about and answers with a fixed set. */
     private class FakePlayedSince(
         private val ids: Set<SongId> = emptySet(),
     ) : PlayedSinceSource {
@@ -53,7 +52,6 @@ class StartRadioTest {
     private val clock = Clock.fixed(now, ZoneOffset.UTC)
     private val config = RadioConfig(seed = 7)
 
-    /** Songs 1..40, each by an artist of its own, in a space where song n sits at position n. */
     private val songs = (1L..40L).map { testSong(it, artistId = it, title = "Title $it", artistName = "Artist $it") }
 
     private fun radio(

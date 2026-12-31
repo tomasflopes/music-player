@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-/** The title of a group of rows, with an action ("See all" unless named) when [onSeeAll] is given. */
 @Composable
 fun SectionHeader(
     title: String,

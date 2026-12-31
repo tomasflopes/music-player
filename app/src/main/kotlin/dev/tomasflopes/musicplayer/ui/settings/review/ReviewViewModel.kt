@@ -27,14 +27,12 @@ import javax.inject.Inject
 
 private data class Local(
     val access: WriteAccess? = null,
-    /** Until known, nothing is listed. */
     val otherFolder: Boolean = true,
     val deleting: Boolean = false,
     val dialog: ReviewDialog? = null,
     val notice: String? = null,
 )
 
-/** The review list (ADR 0138). Leaving the screen cancels a delete between two songs. */
 @HiltViewModel
 class ReviewViewModel
     @Inject
@@ -49,7 +47,6 @@ class ReviewViewModel
     ) : ViewModel() {
         private val local = MutableStateFlow(Local())
 
-        /** Null until the list is read. */
         val state: StateFlow<ReviewUiState?> =
             combine(
                 store.observe(),
@@ -64,7 +61,6 @@ class ReviewViewModel
             }.stateIn(viewModelScope, WhileSubscribed, null)
 
         init {
-            // A finished run may have made the list belong to the folder picked now.
             viewModelScope.launch {
                 sync.status
                     .map { it.running }

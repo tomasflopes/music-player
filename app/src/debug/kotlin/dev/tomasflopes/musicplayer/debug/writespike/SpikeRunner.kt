@@ -25,7 +25,6 @@ private const val BACKGROUND_FILES = 10
 private const val SAME_SIZE_ROUNDS = 3
 private const val DURATION_SLACK_MS = 100
 
-/** Content no player can read, so MediaStore has no duration for it. */
 private val NO_DURATION = listOf("13 ", "14 ")
 private val POLL = 100.milliseconds
 private val DELETE_POLL = 20.milliseconds
@@ -37,7 +36,6 @@ private class Step(
     val error: String?,
 )
 
-/** What the screen of a timed batch did: whether it [deleted] the files itself, and how long that took. */
 private class Request(
     val deleted: Boolean,
     val time: Duration?,
@@ -45,10 +43,6 @@ private class Request(
 
 private fun describe(e: Throwable) = "${e.javaClass.name}: ${e.message}"
 
-/**
- * Runs each test against one [WriteCandidate] and returns the text for the report. It checks the result on [disk]
- * itself and never swallows a failure.
- */
 class SpikeRunner(
     private val disk: SpikeDisk,
     private val consent: ConsentHost,
@@ -89,7 +83,6 @@ class SpikeRunner(
             timed(candidate, WriteBatch.Kind.REPLACE, contents) { candidate.replace(it, contents.getValue(it)) }
         }
 
-    /** 100 adds of new names in bulk/, removed again so the next round starts from the same files. */
     suspend fun addBulk(candidate: WriteCandidate): String =
         test(candidate, "add bulk") {
             val body = audioOf(disk.read(bulk().first()))
@@ -171,7 +164,6 @@ class SpikeRunner(
             line("same song.id after delete and add: ${if (again.song?.id == before.id) "PASS" else "FAIL"}")
         }
 
-    /** Replaces one file with content of one size: only the modified time can tell the app's scan. */
     suspend fun sameSize(
         candidate: WriteCandidate,
         probe: LibraryProbe,
@@ -181,7 +173,6 @@ class SpikeRunner(
             line("before: $before")
             val body = audioOf(disk.read(HISTORY_PATH))
             screen(candidate, WriteBatch(WriteBatch.Kind.REPLACE, listOf(HISTORY_PATH))) ?: return@test
-            // Round 0 only reaches the new size.
             for (round in 0..SAME_SIZE_ROUNDS) {
                 val name = if (round == 0) "the replace before round 1" else "round $round"
                 val run = stamp()
@@ -197,7 +188,6 @@ class SpikeRunner(
                         "file_size ${song.fileSize}, file ${file.size}".takeIf { song.fileSize != file.size },
                         "file_modified ${song.fileModified}, file ${file.modifiedSec}"
                             .takeIf { song.fileModified != file.modifiedSec },
-                        // The audio never changes, so neither may the duration.
                         "duration_ms ${song.durationMs}, before ${before.durationMs}".takeIf {
                             song.durationMs <= 0 || abs(song.durationMs - before.durationMs) > DURATION_SLACK_MS
                         },
@@ -206,7 +196,6 @@ class SpikeRunner(
             }
         }
 
-    /** Stops inside a replace and never returns: the process has to be killed. */
     suspend fun holdInside(
         candidate: WriteCandidate,
         probe: LibraryProbe,
@@ -240,7 +229,6 @@ class SpikeRunner(
             line("song row: ${probe.song(HISTORY_PATH)}")
             val run: Long
             if (candidate is RecoverableCandidate) {
-                // The recovery of a sync start: no new write, no download.
                 run = 0
                 candidate.recover(HISTORY_PATH, held.new.size).forEach { line(it) }
                 val now = disk.fingerprint(HISTORY_PATH)
@@ -295,14 +283,12 @@ class SpikeRunner(
             }
         }
 
-    /** The screen of the background test, shown before the app is closed. */
     suspend fun consentForBackground(candidate: WriteCandidate): String =
         test(candidate, "background consent") {
             screen(candidate, WriteBatch(WriteBatch.Kind.REPLACE, bulk().take(BACKGROUND_FILES))) ?: return@test
             line("consent given, pid ${pid()}")
         }
 
-    /** The replaces of the background test: no screen, the grant of [consentForBackground] is all there is. */
     suspend fun background(candidate: WriteCandidate): String =
         test(candidate, "background replaces") {
             val paths = bulk().take(BACKGROUND_FILES)
@@ -345,13 +331,11 @@ class SpikeRunner(
         return paths
     }
 
-    /** New content for every file over one audio array: all bulk files hold the same audio. */
     private suspend fun sharedBody(paths: List<String>): Map<String, BytesContent> {
         val body = audioOf(disk.read(paths.first()))
         return paths.associateWith { content(it, stamp(), body) }
     }
 
-    /** Shows the system screen of [batch] if there is one. Null: refused. */
     private suspend fun StringBuilder.screen(
         candidate: WriteCandidate,
         batch: WriteBatch,
@@ -379,14 +363,13 @@ class SpikeRunner(
 
     private fun failIfAny(step: Step) = check(step.error == null) { "${step.path}: ${step.error}" }
 
-    /** Path to what is wrong with it: its own error, the content on disk, or a file nobody asked for. */
     private suspend fun StringBuilder.problems(
         steps: List<Step>,
         expected: Map<String, BytesContent?>,
         before: Set<String>,
     ): Map<String, String> {
         val after = disk.files().toSet()
-        // Before any content is read back: opening a file makes Android scan it, which would repair its row.
+        // Before any content is read back: opening a file makes Android scan it and repair its row.
         val rows =
             steps
                 .filter { it.error == null && expected.getValue(it.path) != null && it.path in after }
@@ -424,7 +407,6 @@ class SpikeRunner(
         ).joinToString().ifEmpty { null }?.let { "MediaStore: $it" }
     }
 
-    /** Names test: screen, run, one line per name. */
     private suspend fun StringBuilder.phase(
         kind: WriteBatch.Kind?,
         candidate: WriteCandidate,
@@ -476,7 +458,6 @@ class SpikeRunner(
         val problems = problems(steps, expected, before)
         val files = "files ${steps.size}"
         when {
-            // The request deleted everything at once: per file numbers would mean nothing.
             screen.deleted && screen.time == null -> line("$files, not measured, under $DELETE_POLL")
             screen.deleted -> line("$files, total ${checkNotNull(screen.time) + total} (the request included)")
             else -> {
@@ -493,10 +474,6 @@ class SpikeRunner(
         problems.forEach { (path, problem) -> line("$path: $problem") }
     }
 
-    /**
-     * The system screen of a timed batch; null when refused. A delete request deletes inside the screen, so the row
-     * count is polled meanwhile: with a dialog the clock starts when the first row goes, not at the tap.
-     */
     private suspend fun StringBuilder.request(
         candidate: WriteCandidate,
         batch: WriteBatch,
@@ -529,7 +506,6 @@ class SpikeRunner(
         report(batch, result)
         if (!result.granted) return null
         if (!deletes) return Request(deleted = false, time = null)
-        // Without a dialog nobody had to tap, so the whole request counts.
         val start = if (result.dialogShown) firstGone.takeUnless { allAtOnce } else asked
         return Request(deleted = true, time = start?.elapsedNow())
     }
@@ -556,7 +532,6 @@ class SpikeRunner(
         val song: SongSnapshot?,
     )
 
-    /** Waits for the rescan. Null: it never came, and the report says which wait that was. */
     private suspend fun StringBuilder.await(
         probe: LibraryProbe,
         what: String,

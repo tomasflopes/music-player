@@ -26,10 +26,6 @@ import javax.inject.Inject
 
 private val ButtonHeight = 48.dp
 
-/**
- * Analysis in Settings (phase 3): the import from the computer and the progress, "Analysed N / M, K on phone queue".
- * The phone analyses the queue by itself in a background job (ADR 0059).
- */
 class AnalysisImportSettingsEntry
     @Inject
     constructor() : SettingsEntry {
@@ -76,7 +72,6 @@ class AnalysisImportSettingsEntry
         }
 
         private companion object {
-            /** After crossfade (100), before the debug entries (1_000 and up). */
             const val ORDER = 110
         }
     }

@@ -8,7 +8,6 @@ import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.SettingsGroup
 import javax.inject.Inject
 
-/** The row in Settings that opens the consistency report. It exists only in debug builds (ADR 0019). */
 class ConsistencyReportSettingsEntry
     @Inject
     constructor() : SettingsEntry {
@@ -27,7 +26,6 @@ class ConsistencyReportSettingsEntry
         }
 
         private companion object {
-            /** After the analysis benchmark (1_001). */
             const val ORDER = 1_002
         }
     }

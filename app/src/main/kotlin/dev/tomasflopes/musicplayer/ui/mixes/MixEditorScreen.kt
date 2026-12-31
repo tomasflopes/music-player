@@ -56,7 +56,6 @@ import dev.tomasflopes.musicplayer.ui.components.pickedBackground
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
-/** Create ([mixId] null) or edit a mix with seeds picked from songs and artists. */
 @Composable
 fun MixEditorScreen(
     mixId: Long?,
@@ -133,13 +132,8 @@ private fun ColumnScope.MixEditorContent(
 
 private val ButtonHeight = 52.dp
 
-/** Where the search field sits in the list: after the name, the count and the picked seeds. */
 private const val SEARCH_ITEM = 3
 
-/**
- * Everything above the buttons scrolls as one list, so five seeds, large text or the keyboard never push the search
- * field or the buttons out of reach. Typing brings the field to the top, with its matches under it.
- */
 @Composable
 private fun ColumnScope.MixForm(
     state: MixEditorState,
@@ -178,7 +172,6 @@ private fun ColumnScope.MixForm(
     }
 }
 
-/** How many songs and artists are picked, and the least to pick while there are fewer. */
 @Composable
 private fun SeedCount(state: MixEditorState) {
     Column(Modifier.padding(horizontal = Spacing.s, vertical = Spacing.xxs)) {
@@ -196,7 +189,6 @@ private fun SeedCount(state: MixEditorState) {
     }
 }
 
-/** The picked seeds as removable chips, wrapped onto as many rows as they need. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun SelectedSeeds(
@@ -256,7 +248,6 @@ private fun LazyListScope.searchResults(
     }
 }
 
-/** An artist among the matches: a tap on the row or on its mark picks or unpicks them. */
 @Composable
 internal fun PickableArtistRow(
     artist: Artist,

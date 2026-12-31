@@ -13,11 +13,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.time.Clock
 
-/**
- * Starts a radio from one song (design §7.6, ADR 0072): the batch replaces the queue and plays from the seed. Both
- * entry points, the song menu and Now playing, call this and nothing else; the choice of songs is [RadioPolicy]'s.
- * A seed with no sound profile plays nothing and says so.
- */
 class StartRadio(
     private val songs: SongReader,
     private val vectors: SoundVectorSource,
@@ -34,7 +29,6 @@ class StartRadio(
         if (batch.isEmpty()) messages.show(NO_PROFILE) else playback.play(radioRequest(batch))
     }
 
-    /** The batch for [seed], or an empty list when the seed has no point in the sound space. */
     private suspend fun batchFor(seed: Song): List<Song> {
         val space = vectors.space()
         if (space.indexOf(seed.id.value) < 0) return emptyList()

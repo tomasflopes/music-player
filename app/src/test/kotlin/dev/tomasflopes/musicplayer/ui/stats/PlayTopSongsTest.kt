@@ -32,7 +32,6 @@ import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
 
-/** "Play your top songs" (ADR 0169). */
 class PlayTopSongsTest {
     private val utc = ZoneId.of("UTC")
     private val november = StatsPeriod.Month(YearMonth.of(2026, 11))
@@ -44,7 +43,6 @@ class PlayTopSongsTest {
         override fun observeCount() = flowOf(0)
     }
 
-    /** Song n is played 61 - n times, so song 1 is the best; [library] are the ids still there. */
     private suspend fun play(
         library: List<Long>,
         from: Long? = null,

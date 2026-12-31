@@ -28,7 +28,6 @@ import javax.inject.Inject
 private val PlaylistCover = 56.dp
 private const val PLAYLISTS_SHOWN = 6
 
-/** The owner's playlists as rows, most recently used first, with "New playlist" in the header (design 8.2). */
 class PlaylistsSection
     @Inject
     constructor() : HomeSection {

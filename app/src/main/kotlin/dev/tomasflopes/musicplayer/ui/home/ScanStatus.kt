@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import dev.tomasflopes.musicplayer.core.model.ports.ScanPhase
 import dev.tomasflopes.musicplayer.core.model.ports.ScanProgress
 
-/** The scan's progress in words, on Home. Rescan itself lives in Settings (ADR 0052). */
 @Composable
 fun ScanStatus(
     label: String,
@@ -22,7 +21,6 @@ fun ScanStatus(
     )
 }
 
-/** One scan runs through several phases, each counting from 0; naming the phase stops that looking like rescans. */
 internal fun ScanProgress.label(): String? =
     when (phase) {
         ScanPhase.LISTING -> "Looking for files…"

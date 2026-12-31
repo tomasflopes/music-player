@@ -30,10 +30,6 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private val FieldHeight = 52.dp
 
-/**
- * A single-line search box with a clear button. Stateless: the caller owns the text. The keyboard's Search key only
- * hides the keyboard: the text and the results stay, and nothing is logged, opened or navigated.
- */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun SearchField(

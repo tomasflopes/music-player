@@ -11,11 +11,6 @@ import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.ui.graphics.vector.ImageVector
 
-/**
- * The bottom tabs, in order; Search is last, at the right edge (Stats holds Wrapped, ADR 0091). The tab showing
- * gets its filled icon, the others the outlined one. Routes carry no
- * arguments yet; the first detail route (album, artist) brings typed routes with it.
- */
 enum class TopLevelDestination(
     val route: String,
     val label: String,

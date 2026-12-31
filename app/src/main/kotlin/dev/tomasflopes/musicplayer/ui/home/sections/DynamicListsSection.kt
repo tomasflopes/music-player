@@ -30,13 +30,8 @@ import javax.inject.Inject
 private val TileHeight = 150.dp
 private val TileTextSidePadding = 6.dp
 
-/** Room the art takes above the text, so large text grows the tile instead of covering the picture. */
 private val ArtRoom = 84.dp
 
-/**
- * One tile per dynamic list, side by side and of one width. Rewind is not among them: it stands with the owner's
- * mixes (ADR 0161).
- */
 class DynamicListsSection
     @Inject
     constructor(
@@ -83,7 +78,6 @@ private fun ListTile(
     ) {
         Box {
             look.Art(card)
-            // Narrower at the sides than the art, so a long word fits a third of a 360 dp screen.
             Column(Modifier.fillMaxHeight().padding(horizontal = TileTextSidePadding, vertical = TileArtPadding)) {
                 Spacer(Modifier.height(ArtRoom))
                 Spacer(Modifier.weight(1f))

@@ -19,29 +19,24 @@ sealed interface NewSession {
         val session: LabelSession,
     ) : NewSession
 
-    /** Only [profiled] different songs have a sound profile; a session needs [LabelConfig.SONGS]. */
     data class TooFewSongs(
         val profiled: Int,
     ) : NewSession
 }
 
-/** Where sessions come from and where a song's audio is. */
 interface SessionSource {
     suspend fun create(
         seed: Long,
         now: Long,
     ): NewSession
 
-    /** The address of each song still in the library. */
     suspend fun locations(): Map<Long, String>
 }
 
-/** The size of each file of the library, by song id. */
 fun interface FileSizes {
     suspend fun all(): Map<Long, Long>
 }
 
-/** Sessions from the library on this phone. */
 @Suppress("LongParameterList")
 class LibrarySessionSource
     @Inject

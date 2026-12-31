@@ -36,13 +36,11 @@ import kotlin.coroutines.coroutineContext
 import kotlin.math.PI
 import kotlin.math.cos
 
-/** All a song list knows of the player: which song is loaded and whether it plays (ADR 0173). */
 data class PlayingSong(
     val id: SongId,
     val playing: Boolean,
 )
 
-/** How the row of the loaded song is marked, and what TalkBack says first. */
 enum class PlayingMark(
     val spoken: String,
 ) {
@@ -53,7 +51,6 @@ enum class PlayingMark(
 internal fun PlayingSong?.markFor(song: SongId): PlayingMark? =
     this?.takeIf { it.id == song }?.let { if (it.playing) PlayingMark.PLAYING else PlayingMark.PAUSED }
 
-/** A [State], so that only the rows whose mark changes read it again. */
 val LocalPlayingSong = staticCompositionLocalOf<State<PlayingSong?>> { mutableStateOf(null) }
 
 @Composable
@@ -85,7 +82,6 @@ internal fun barShare(
     return lerp(BarHeights[bar], wave, moving)
 }
 
-/** Three bars, moving while the song plays. */
 @Composable
 fun PlayingBars(
     mark: PlayingMark,
@@ -124,7 +120,6 @@ fun PlayingBars(
     }
 }
 
-/** A [cover] of [size] with the bars on a dark layer over it while its song is loaded. */
 @Composable
 fun MarkedCover(
     mark: PlayingMark?,

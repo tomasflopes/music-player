@@ -40,7 +40,6 @@ import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LanesViewModelTest {
-    /** Ten songs on each of the six lanes of [laneConfig], each by its own artist. */
     private val songs: List<Song> =
         (1L..60L).map { testSong(it, artistId = it, artistName = "Artist $it", hasCover = true) }
 
@@ -134,7 +133,6 @@ class LanesViewModelTest {
 
             clock.now = clock.now.plusSeconds(86_400)
             viewModel.start(card.day)
-            // The batch is built on a real background thread.
             withContext(Dispatchers.Default) { withTimeout(5_000) { while (playback.requests.isEmpty()) delay(10) } }
 
             assertEquals(

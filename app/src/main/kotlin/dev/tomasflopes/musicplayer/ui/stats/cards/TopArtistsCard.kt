@@ -68,7 +68,6 @@ class TopArtistsCard
         }
     }
 
-/** A large card: the number one, its cover fading into the cover's tint, the name and its plays. */
 @Composable
 private fun FirstArtist(
     artist: RankedArtist,

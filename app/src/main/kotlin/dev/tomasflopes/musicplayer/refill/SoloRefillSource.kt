@@ -13,14 +13,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
-/**
- * Extends a single song chosen from Search (ADR 0080): the next [SoloExtensionConfig.batchSize] songs that sound like
- * it, from [RadioPolicy.refill], logged as `radio` and never picked. The anchor stays the chosen song for the whole
- * queue. A song with no sound profile gives nothing, silently. Off when "Extend single songs" is off.
- *
- * A steered queue (ADR 0147) aims at the steering's level with a whole radio batch, so the list is long enough when
- * nothing refills it.
- */
 @Suppress("LongParameterList")
 class SoloRefillSource(
     private val settings: SettingsRepository,

@@ -31,10 +31,6 @@ import dev.tomasflopes.musicplayer.ui.home.sections.songCountLabel
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
-/**
- * "Add songs" to [playlistId]: search the library, tick songs, add them all at once. Once the playlist holds 2 songs,
- * "Suggested for this playlist" tops the list while the search box is empty (design 7.13, ADR 0051).
- */
 @Composable
 fun SongPickerScreen(
     playlistId: PlaylistId,

@@ -34,7 +34,6 @@ import javax.inject.Inject
 
 private const val COLUMNS = 2
 
-/** "Your mixes" (design 7.6, ADR 0161): Rewind and the owner's mixes as small tiles in two columns. */
 class MixesSection
     @Inject
     constructor() : HomeSection {

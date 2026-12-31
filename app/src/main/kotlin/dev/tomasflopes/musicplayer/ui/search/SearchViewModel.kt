@@ -41,20 +41,7 @@ import kotlinx.coroutines.launch
 import java.time.Clock
 import javax.inject.Inject
 
-/**
- * The Search tab (design 7.9, ADR 0012, ADR 0017).
- *
- * The index is rebuilt off the main thread whenever artists, albums or songs change, and every keystroke
- * searches the latest build. Choosing a result appends a [SearchEvent]; a song or the top card then plays, while an
- * artist or album row only opens its page.
- *
- * Playing one song (a row of the Songs section or of See all, or the top card's Play) starts that song alone and
- * extends it with songs that sound like it (ADR 0080), unless "Extend single songs" is off; the other matching
- * results are no longer queued.
- *
- * The constructor is a Hilt dependency list (the ports, the clock and the engine seam), hence the suppression.
- */
-@Suppress("LongParameterList")
+@Suppress("LongParameterList") // Hilt dependency list
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @HiltViewModel
 class SearchViewModel
@@ -75,24 +62,17 @@ class SearchViewModel
         private val seeAllType = MutableStateFlow<SearchItemType?>(null)
         private val busy = MutableStateFlow(false)
 
-        // Kept live for the ViewModel's life, so a tap reads the current value without waiting for the store.
         private val extendSingleSongs: StateFlow<Boolean> =
             settings.extendSingleSongs.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
-        /** The text field's content, kept apart from [state] so typing never waits for a search. */
         val query: StateFlow<String> = queryText.asStateFlow()
 
-        /** `true` while a query is being answered; the screen keeps the last results up and shows progress. */
         val searching: StateFlow<Boolean> = busy.asStateFlow()
 
-        // The library flows are collected and combined on [workDispatcher], so mapping thousands of rows never
-        // lands on the main thread while the tab opens.
-        // Featured artists have no change signal of their own and are rewritten at the end of a scan, so a short
-        // debounce lets that write land before the index reads it. Lazily: the index is kept while the tab's
-        // ViewModel lives, so switching tabs does not rebuild 16k songs.
         private val engines: StateFlow<SearchEngine?> =
             combine(artistReader.observeArtists(), albumReader.observeAlbums(), songReader.observeSongs(), ::Triple)
                 .flowOn(workDispatcher)
+                // The debounce lets the scanner's featured artists land first: they have no change signal.
                 .debounce(REBUILD_DEBOUNCE_MS)
                 .mapLatest { (artists, albums, songs) ->
                     engineFactory.build(LibrarySnapshot(artists, albums, songs, featureReader.all()))
@@ -105,7 +85,6 @@ class SearchViewModel
                     try {
                         emit(render(text, allType, engine))
                     } finally {
-                        // A newer query cancels this one and only then starts, so its `true` is never overwritten.
                         busy.value = false
                     }
                 }.stateIn(viewModelScope, WhileSubscribed, SearchUiState.Idle)
@@ -123,7 +102,6 @@ class SearchViewModel
             seeAllType.value = null
         }
 
-        /** The top card's Play: an artist's or album's songs in order, or the single song. */
         fun onPlayTop(item: SearchItem) = choose(item, shuffle = false)
 
         fun onShuffleTop(item: SearchItem) = choose(item, shuffle = true)
@@ -132,15 +110,10 @@ class SearchViewModel
 
         fun onAddToQueue(song: Song) = playback.addToQueue(listOf(song.ref))
 
-        /**
-         * An artist or album row opens its page (plan Task 26): the choice is logged here and the screen navigates,
-         * so nothing plays until the owner presses something on the page.
-         */
         fun onOpenResult(item: SearchItem) {
             viewModelScope.launch { log(item) }
         }
 
-        /** Plays the songs shown now (section or "See all"), starting at [index]. */
         fun onSongClick(index: Int) {
             val shown = shownSongs()
             val song = shown.getOrNull(index) ?: return
@@ -177,10 +150,6 @@ class SearchViewModel
             }
         }
 
-        /**
-         * One song, extended (ADR 0080): the queue is that song alone, seeded with it, and the refiller adds the songs
-         * that sound like it after it has started. With the setting off it is the shown list from the chosen song.
-         */
         private fun songRequest(
             song: Song,
             shown: List<Song>,

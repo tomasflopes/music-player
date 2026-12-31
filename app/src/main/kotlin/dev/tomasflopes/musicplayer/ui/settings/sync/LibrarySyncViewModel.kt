@@ -29,7 +29,6 @@ import javax.inject.Inject
 
 private const val STOP_MS = 5_000L
 
-/** Visible ASCII, 0x21 to 0x7E. */
 private val TOKEN = Regex("[!-~]+")
 private const val GRANTED = "Write access allowed. Tap Sync now."
 private const val NO_TAILSCALE = "Tailscale isn't installed on this phone."
@@ -49,10 +48,8 @@ class LibrarySyncViewModel
     ) : ViewModel() {
         private val notes = MutableStateFlow(ScreenNotes())
 
-        /** Null until the saved settings are read. */
         val state: StateFlow<LibrarySyncUiState?> =
             combine(settings.settings, tokens.hasToken, controller.status, notes) { s, hasToken, status, note ->
-                // A run that started for any reason makes an old "could not start" message stale.
                 if (status.running && (note.blocked != null || note.notice != null)) forgetMessages()
                 val shown = if (status.running) note.copy(blocked = null, notice = null) else note
                 librarySyncUi(s, hasToken, status, shown, clock.instant(), zone())
@@ -74,14 +71,12 @@ class LibrarySyncViewModel
 
         fun setWifiOnly(wifiOnly: Boolean) = change { settings.setWifiOnly(wifiOnly) }
 
-        /** False when [input] is not an address; nothing is saved then. */
         fun saveAddress(input: String): Boolean {
             val url = ServerUrl.normalize(input) ?: return false
             change { settings.setBaseUrl(url) }
             return true
         }
 
-        /** False when [input] cannot be a token; nothing is saved then. */
         fun saveToken(input: String): Boolean {
             val token = input.trim()
             if (!TOKEN.matches(token)) return false
@@ -101,7 +96,6 @@ class LibrarySyncViewModel
 
         fun cancel() = controller.cancel()
 
-        /** Answers the question that was shown, so a manifest that changed since asks again. */
         fun answer(question: QuestionUi) {
             forgetMessages()
             viewModelScope.launch {
@@ -117,12 +111,10 @@ class LibrarySyncViewModel
             if (!tailscale.open()) notes.update { it.copy(notice = NO_TAILSCALE) }
         }
 
-        /** When the screen resumes and after every run. */
         fun checkAccess() {
             viewModelScope.launch { refreshAccess() }
         }
 
-        /** Keeps a grant Android still holds; only when there is none, [openPicker] gets the saved folder. */
         fun allowWrite(openPicker: (String) -> Unit) {
             forgetMessages()
             viewModelScope.launch {
@@ -131,7 +123,6 @@ class LibrarySyncViewModel
             }
         }
 
-        /** The picker's answer, null when dismissed. Only the saved music folder is taken; nothing is scanned. */
         fun folderPicked(treeUri: String?) {
             if (treeUri == null) return
             viewModelScope.launch {

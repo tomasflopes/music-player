@@ -44,7 +44,6 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private val TouchTarget = 48.dp
 
-/** "Stats" with the Month / Year switch, and the stepper over the periods; a tap on the name lists them all. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StatsHeader(
@@ -106,7 +105,6 @@ private fun Stepper(
     onShow: (StatsPeriod) -> Unit,
     onList: () -> Unit,
 ) {
-    // Pulled left so the arrow, not its touch target, lines up with the title.
     Row(Modifier.padding(top = Spacing.xxs).offset(x = -Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
         Step(StatsStepper.older(period, periods), Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Earlier", onShow)
         Text(

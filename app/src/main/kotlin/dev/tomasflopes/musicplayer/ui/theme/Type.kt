@@ -10,7 +10,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import dev.tomasflopes.musicplayer.R
 
-/** The one typeface (ADR 0159): a variable file, one entry per weight the app uses. */
 @OptIn(ExperimentalTextApi::class)
 private val Figtree =
     FontFamily(
@@ -34,7 +33,6 @@ private fun style(
     letterSpacing = spacing.sp,
 )
 
-/** Digits of one width, for times, durations and counts that stand in a column. */
 fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = "tnum")
 
 val MusicPlayerTypography =

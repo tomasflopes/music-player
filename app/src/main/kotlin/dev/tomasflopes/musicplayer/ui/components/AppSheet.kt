@@ -26,7 +26,6 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
-/** The one bottom sheet: opens fully, keeps clear of the navigation bar, and scrolls when it does not fit. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppSheet(
@@ -34,7 +33,6 @@ fun AppSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) = AppSheet(onDismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true), content)
 
-/** For a sheet that slides itself away: it holds the [sheetState]. */
 @ExperimentalMaterial3Api
 @Composable
 fun AppSheet(
@@ -59,7 +57,6 @@ fun AppSheet(
     }
 }
 
-/** A sheet's [title], with a quiet line of [description] under it. */
 @Composable
 fun SheetHeading(
     title: String,
@@ -82,7 +79,6 @@ fun SheetHeading(
     }
 }
 
-/** What a sheet is about: its picture, its name and, quieter, a second line. */
 @Composable
 fun ItemHeader(
     title: String,

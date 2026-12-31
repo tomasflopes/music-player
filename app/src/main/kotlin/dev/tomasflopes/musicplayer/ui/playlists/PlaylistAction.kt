@@ -1,6 +1,5 @@
 package dev.tomasflopes.musicplayer.ui.playlists
 
-/** The entries of a playlist page's "More options" sheet, in order. */
 internal enum class PlaylistAction(
     val label: String,
     private val needsSongs: Boolean = false,

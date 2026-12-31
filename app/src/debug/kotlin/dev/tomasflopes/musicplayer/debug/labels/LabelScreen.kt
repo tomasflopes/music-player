@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
-/** Debug → Label songs: two questions per clip, and nothing that names the song (ADR 0148). */
 @Composable
 fun LabelScreen(viewModel: LabelViewModel) {
     val state by viewModel.state.collectAsState()

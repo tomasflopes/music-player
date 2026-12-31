@@ -18,7 +18,6 @@ import dev.tomasflopes.musicplayer.ui.playlists.PlaylistsViewModel
 import dev.tomasflopes.musicplayer.ui.playlists.openNewPlaylist
 import kotlinx.coroutines.launch
 
-/** The Playlists sub-tab of Library: "New playlist", then every playlist, most recently used first. */
 @Composable
 fun PlaylistsTab(
     onNavigate: (String) -> Unit,

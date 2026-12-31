@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** The story of the period named by the route. */
 @HiltViewModel
 class StoryViewModel
     @Inject
@@ -33,7 +32,6 @@ class StoryViewModel
         val period: StatsPeriod =
             savedState.get<String>(StoryRoute.ARG_KEY)?.let(StatsPeriod::parse) ?: source.currentMonth()
 
-        /** Null while loading. */
         val data: StateFlow<StoryData?> =
             source
                 .observe(period)
@@ -47,7 +45,6 @@ class StoryViewModel
                     )
                 }.stateIn(viewModelScope, WhileSubscribed, null)
 
-        /** Starts the period's top songs and then calls [onStarted]; leaving first would drop the request. */
         fun playTop(onStarted: () -> Unit) {
             viewModelScope.launch {
                 playback.playTopSongs(period, source, resolver)

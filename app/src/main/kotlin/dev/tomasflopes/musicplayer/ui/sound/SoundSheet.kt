@@ -32,10 +32,8 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private val BarHeight = 6.dp
 
-/** The least of a bar that is filled, so that the lowest song still shows its place. */
 private const val LEAST_FILL = 0.02f
 
-/** "Sound": the tempo of [song], and where its loudness, brightness and bass stand in the library. */
 @Composable
 fun SoundSheet(
     song: Song,
@@ -51,7 +49,6 @@ fun SoundSheet(
             verticalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
             SheetSection("Sound")
-            // The view model outlives the sheet, so it can still hold the song shown before this one.
             state.details.takeIf { state.songId == song.id }?.let { SoundRows(it) }
         }
     }
@@ -132,5 +129,4 @@ private fun ScaleEnd(word: String) {
     Text(word, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-/** One focus stop that reads [sentence] instead of the parts of the row. */
 private fun Modifier.spokenAs(sentence: String): Modifier = clearAndSetSemantics { contentDescription = sentence }

@@ -9,10 +9,8 @@ import dev.tomasflopes.musicplayer.ui.library.album.AlbumRoute
 import dev.tomasflopes.musicplayer.ui.library.artist.ArtistRoute
 import dev.tomasflopes.musicplayer.ui.stats.StatsScreen
 
-/** Opens a period's story, which lies above the tabs. */
 internal val LocalOpenStory = staticCompositionLocalOf<(StatsPeriod) -> Unit> { {} }
 
-/** The Stats tab. [resetRequest] is raised by a tap on the tab while it is already showing. */
 internal fun NavGraphBuilder.statsDestinations(
     navController: NavHostController,
     resetRequest: IntState,

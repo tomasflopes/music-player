@@ -32,7 +32,6 @@ class SoundViewModelTest {
     @AfterEach
     fun tearDown() = Dispatchers.resetMain()
 
-    /** Every song is louder, brighter and heavier than the one before it. */
     private fun spaceOf(vararg ids: Long): SoundSpace {
         val dim = SoundVectorizer.DIM
         val values = FloatArray(ids.size * dim) { (it / dim).toFloat() }

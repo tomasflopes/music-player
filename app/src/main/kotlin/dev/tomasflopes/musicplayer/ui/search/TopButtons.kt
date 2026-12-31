@@ -2,7 +2,6 @@ package dev.tomasflopes.musicplayer.ui.search
 
 import dev.tomasflopes.musicplayer.ui.components.TopButton
 
-/** The round buttons of a top result, the orange one first. A song's second control is its menu, not a button. */
 internal fun topButtons(item: SearchItem): List<TopButton> =
     when (item) {
         is ArtistItem -> listOf(TopButton.SHUFFLE, TopButton.PLAY_IN_ORDER)

@@ -11,7 +11,6 @@ import dagger.multibindings.IntoSet
 import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
 
-/** Debug builds only: the label screen's parts and its row in Settings. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class LabelModule {

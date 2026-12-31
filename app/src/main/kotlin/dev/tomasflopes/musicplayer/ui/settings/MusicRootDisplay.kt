@@ -3,7 +3,6 @@ package dev.tomasflopes.musicplayer.ui.settings
 import android.provider.MediaStore
 import dev.tomasflopes.musicplayer.core.model.ports.MusicRoot
 
-/** The folder as the owner knows it: the volume, then the path below it ("Internal storage/Music"). */
 fun MusicRoot.displayPath(): String {
     val volume =
         when (volumeName) {

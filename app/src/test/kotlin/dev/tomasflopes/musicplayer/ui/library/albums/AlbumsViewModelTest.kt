@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Test
 class AlbumsViewModelTest {
     private val cover = testSong(100, albumId = 10, hasCover = true)
 
-    // In sort-key order: "The Dark Side" sorts under D.
     private val damn = testAlbum(10, "DAMN.", "Kendrick Lamar", coverSongId = 100)
     private val darkSide = testAlbum(11, "The Dark Side", "Pink Floyd")
     private val zen = testAlbum(12, "Zen", "Sample")

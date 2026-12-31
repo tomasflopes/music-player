@@ -13,10 +13,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
-/**
- * Reads the embedded cover through MediaStore's `loadThumbnail` (nothing is downloaded) and keeps the most recent
- * covers in memory, so scrolling a long list does not decode the same album once per row.
- */
 class MediaStoreCoverArtLoader(
     private val resolver: ContentResolver,
     private val io: CoroutineDispatcher = Dispatchers.IO,
@@ -51,7 +47,6 @@ class MediaStoreCoverArtLoader(
         try {
             resolver.loadThumbnail(Uri.parse(contentUri), Size(sizePx, sizePx), null)
         } catch (ignored: IOException) {
-            // A file without a readable cover is normal; the row shows its placeholder.
             null
         }
 

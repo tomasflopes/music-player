@@ -24,7 +24,6 @@ import dev.tomasflopes.musicplayer.refill.FakeMixReader
 import dev.tomasflopes.musicplayer.refill.RefillBatch
 import dev.tomasflopes.musicplayer.refill.RefillSource
 
-/** A playlist queue playing song 1 at [level], and one refill source that answers with [batch] at 0.3 and 0.7. */
 internal class SteerFixture(
     level: Float? = 0.5f,
     lanes: Lanes = testLanes(),
@@ -34,12 +33,10 @@ internal class SteerFixture(
     val shown = mutableListOf<String>()
     val asked = mutableListOf<RefillSignal>()
 
-    /** Songs 2..11 are calm (0.3), 12..21 hard (0.7). */
     var batch: List<Song> = songs(2L..11L)
 
     val signal = RefillSignal(RefillSeed.Song(9), 0, emptyList(), emptyList(), epoch = 4, current = SongId(1))
 
-    /** What the source fails with instead of answering. */
     var failure: Exception? = null
     val failures = mutableListOf<Exception>()
     val mixes = FakeMixReader(Mix(MixId(2), "Run", emptyList(), 1, 1))
@@ -104,7 +101,6 @@ internal class SteerFixture(
         playback.playbackState.value = PlaybackState(current = testSong(1), epoch = signal.epoch)
     }
 
-    /** The player shows the swap the last [steerQueue] call sent. */
     fun applySteer() {
         val sent = playback.steered.last()
         val state = playback.playbackState.value

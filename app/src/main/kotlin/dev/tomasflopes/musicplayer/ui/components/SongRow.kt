@@ -23,13 +23,6 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private const val SELECTED_ALPHA = 0.18f
 
-/**
- * One song in any list: cover, title as tagged, "artist · album". Stateless: the caller decides what a tap does and
- * what, if anything, goes at the end of the row ([trailing], e.g. a [SongMenuButton]). An album page swaps the cover
- * for the track number ([leading]) and drops the album from the [subtitle]. A long press ([onLongClick]) starts a
- * selection (ADR 0040); a [selected] row is tinted. The loaded song's row marks itself (ADR 0173) unless
- * [showsPlaying] is off, as in the queue and the pickers.
- */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SongRow(
@@ -77,7 +70,6 @@ fun SongRow(
     }
 }
 
-/** The loaded song's title: orange and bold. */
 @Composable
 internal fun TextStyle.marked(mark: PlayingMark?): TextStyle =
     if (mark == null) this else copy(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)

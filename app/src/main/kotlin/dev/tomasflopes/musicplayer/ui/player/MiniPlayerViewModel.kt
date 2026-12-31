@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-/** The transport controls shown on every tab. Tapping the bar opens Now Playing, which has its own ViewModel. */
 @HiltViewModel
 class MiniPlayerViewModel
     @Inject
@@ -22,10 +21,8 @@ class MiniPlayerViewModel
     ) : ViewModel() {
         val state: StateFlow<PlaybackState> = playback.state
 
-        /** Collected only by the progress line (ADR 0077). */
         val position: Flow<PlaybackPosition> = playback.position
 
-        /** The bar exists only while a song is loaded. */
         val visible: StateFlow<Boolean> =
             playback.state
                 .map { it.current != null }

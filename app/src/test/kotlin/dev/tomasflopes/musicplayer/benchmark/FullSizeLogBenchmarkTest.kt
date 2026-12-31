@@ -70,12 +70,6 @@ import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.random.Random
 
-/**
- * How long the scores, batches and lists take with a full-size log (task D4), computing only: the ports are in
- * memory, so no database time is in it. Not part of `check`; run it with
- * `MUSICPLAYER_BENCH=1 ./gradlew :app:testDebugUnitTest --tests '*FullSizeLogBenchmarkTest' --rerun`.
- * The report is printed and written to `app/build/full-size-log-benchmark.txt`.
- */
 @EnabledIfEnvironmentVariable(named = "MUSICPLAYER_BENCH", matches = "1")
 class FullSizeLogBenchmarkTest {
     private val now = Instant.parse("2026-12-28T12:00:00Z")
@@ -181,7 +175,6 @@ class FullSizeLogBenchmarkTest {
         private val laneConfig = LaneConfig()
         private val laneDay = now.epochSecond / 86_400
 
-        /** New every time, with its own space, so nothing is cached: the map and the outlier threshold are built. */
         private fun coldLanes(): Lanes {
             val cold = SoundSpace(space.songIds, space.dim, space.values, space.levels)
             val version =
@@ -270,7 +263,6 @@ class FullSizeLogBenchmarkTest {
         val run: suspend () -> Int,
     )
 
-    /** The log in memory, filtered by the lower bound as the query does. */
     private class MemoryLog(
         private val rows: List<PlayEvent>,
     ) : PlayEventSource,

@@ -43,10 +43,6 @@ data class Target(
     val serverUrl: String,
 )
 
-/**
- * The tests of the Sync test screen (ADR 0127). Everything lands under `Music/zz-sync-spike/`: the writer and the
- * indexer are rooted there, so a manifest path `X` is `zz-sync-spike/X`. Each function returns one report block.
- */
 @Singleton
 @Suppress("TooManyFunctions")
 class SyncTestRunner
@@ -138,7 +134,6 @@ class SyncTestRunner
             return "## download ${picks.size} (${t.kind})\n${lines.joinToString("\n")}"
         }
 
-        /** The row, the hash and, on the fake, whether the hash is the generated one. */
         private suspend fun after(
             t: Target,
             file: ManifestFile,
@@ -303,13 +298,11 @@ class SyncTestRunner
                 .filter { it.size >= BIG_BYTES }
                 .minByOrNull { it.size }
 
-        /** Removes the song and any partials of it, so a run starts from nothing. */
         private suspend fun clean(path: String) {
             writer.partials().filter { it.path == path }.forEach { writer.discardPartial(it.path, it.version) }
             if (path in disk.files()) remover.remove(path)
         }
 
-        /** Cancels a download when about 40 % is read; the partial stays. Returns its size. */
         private suspend fun cutAt40(
             s: Session,
             file: ManifestFile,

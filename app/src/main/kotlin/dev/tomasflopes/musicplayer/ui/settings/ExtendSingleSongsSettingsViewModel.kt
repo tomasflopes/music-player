@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** The "Extend single songs" row of Settings (ADR 0080): on by default, saved through [SettingsRepository]. */
 @HiltViewModel
 class ExtendSingleSongsSettingsViewModel
     @Inject

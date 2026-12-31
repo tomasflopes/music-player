@@ -27,10 +27,6 @@ private val TitleMaxSize = 26.sp
 private val TitleMinSize = 20.sp
 private val TitleLineHeight = 1.2.em
 
-/**
- * The one row above a list (ADR 0163, 0171): back, title over its count, Shuffle and [more], the "More options"
- * button.
- */
 @Composable
 fun CompactRow(
     title: String,

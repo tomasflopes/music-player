@@ -60,10 +60,6 @@ private val CurrentPhoto = 72.dp
 
 private enum class SheetPage { MENU, ONLINE }
 
-/**
- * The "Change photo" sheet: choose from other Deezer artists with the name, pick an image from the gallery, use the
- * generated image, or go back to automatic. The gallery picker needs no permission; the image is copied once.
- */
 @Composable
 fun ChangePhotoSheet(
     artist: Artist,

@@ -3,22 +3,15 @@ package dev.tomasflopes.musicplayer.debug.labels
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import kotlin.random.Random
 
-/** What the picker needs to know of a song: copies share [duplicateKey], [artist] is the main artist. */
 class PickSong(
     val duplicateKey: String,
     val artist: String,
 )
 
-/**
- * Songs spread over the sound space: k-means with a fixed number of rounds from seeded starting songs, then the song
- * nearest to each centre. Copies of one song count once; at most [maxPerArtist] songs share a main artist, unless
- * there are too few artists to fill the list.
- */
 class SongPicker(
     private val rounds: Int = LabelConfig.KMEANS_ROUNDS,
     private val maxPerArtist: Int = LabelConfig.MAX_PER_ARTIST,
 ) {
-    /** The songs of [space] that may be picked, copies removed. A song [songOf] does not know is left out. */
     fun eligible(
         space: SoundSpace,
         songOf: (Long) -> PickSong?,
@@ -28,7 +21,6 @@ class SongPicker(
             .distinctBy { songOf(space.songIds[it])?.duplicateKey }
             .filter { songOf(space.songIds[it]) != null }
 
-    /** Up to [count] song ids, all different. */
     fun pick(
         space: SoundSpace,
         count: Int,
@@ -76,7 +68,6 @@ class SongPicker(
         repeat(rounds) {
             val members = List(count) { ArrayList<Int>() }
             for (row in 0 until points.size) members[closest(points, row, centres)] += row
-            // A centre that lost all its songs stays where it was.
             centres = centres.mapIndexed { i, old -> if (members[i].isEmpty()) old else points.centroid(members[i]) }
         }
         return centres

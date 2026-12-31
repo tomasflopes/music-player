@@ -32,7 +32,6 @@ import dev.tomasflopes.musicplayer.ui.components.ScreenTitle
 import dev.tomasflopes.musicplayer.ui.settings.SettingsRoute
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-/** [onNavigate] opens a route; sections use it to leave Home (a list card opens its screen). */
 @Composable
 fun HomeScreen(
     onNavigate: (String) -> Unit,
@@ -42,7 +41,6 @@ fun HomeScreen(
     HomeContent(viewModel.sections, scan, viewModel::shuffleAll, onNavigate)
 }
 
-/** The registered sections in order, under the title and, while a scan runs or has failed, its progress. */
 @Composable
 private fun HomeContent(
     sections: List<HomeSection>,
@@ -61,10 +59,8 @@ private fun HomeContent(
     }
 }
 
-/** Above this font scale the title and the pill no longer fit side by side. */
 private const val ONE_LINE_FONT_SCALE = 1.15f
 
-/** The Home title with Shuffle all one tap away, and the way in to Settings. */
 @Composable
 private fun HomeTitle(
     onShuffleAll: () -> Unit,

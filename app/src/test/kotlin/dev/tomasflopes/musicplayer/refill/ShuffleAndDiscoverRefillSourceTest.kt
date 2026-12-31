@@ -98,7 +98,6 @@ class ShuffleAndDiscoverRefillSourceTest {
     private fun skip(at: Long) =
         PlayEvent(SongId(60), at, 2_000, 200_000, EndedBy.SKIPPED, PlaySource.ALBUM, StartedBy.NAV, false)
 
-    /** A Discover refill over a real log, with every song but 60 queued, so 60 is the only possible pick. */
     private suspend fun batchAfter(vararg rows: PlayEvent): List<Long> {
         val log =
             object : PlayEventSource {

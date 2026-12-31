@@ -5,7 +5,6 @@ import java.time.Month
 import java.time.format.TextStyle
 import java.util.Locale
 
-/** "November 2026" for a month, "2026" for a year. English whatever the phone's language: the screens are. */
 fun periodLabel(
     period: StatsPeriod,
     locale: Locale = Locale.ENGLISH,
@@ -18,7 +17,6 @@ fun periodLabel(
         is StatsPeriod.Year -> period.value.toString()
     }
 
-/** [periodLabel] without the year for a month of [currentYear]. */
 fun periodName(
     period: StatsPeriod,
     currentYear: Int,

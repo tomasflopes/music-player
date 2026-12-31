@@ -31,7 +31,6 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private val TileHeight = 60.dp
 
-/** One mix on Home: tap to play it, long press to edit it. */
 @Composable
 fun MixTile(
     item: MixItem,
@@ -49,7 +48,6 @@ fun MixTile(
     )
 }
 
-/** Rewind stands with the mixes, on its own bone tile; it is a list, so there is nothing to edit. */
 @Composable
 fun RewindTile(
     name: String,
@@ -68,7 +66,6 @@ fun RewindTile(
     )
 }
 
-/** What stands in the row while there is no mix: the way to make one, and what one is. */
 @Composable
 fun FirstMixTile(
     onClick: () -> Unit,

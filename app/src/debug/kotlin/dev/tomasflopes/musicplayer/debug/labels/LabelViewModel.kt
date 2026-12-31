@@ -13,12 +13,10 @@ import java.io.IOException
 import java.io.OutputStream
 import javax.inject.Inject
 
-/** The time of day in milliseconds. */
 fun interface LabelClock {
     fun now(): Long
 }
 
-/** What the screen shows. It never holds a title, an artist or a cover: a name must not steer a score. */
 sealed interface LabelUiState {
     data object Loading : LabelUiState
 
@@ -29,7 +27,6 @@ sealed interface LabelUiState {
     data object BrokenFile : LabelUiState
 
     data class Item(
-        /** Counts from 1. */
         val number: Int,
         val total: Int,
         val energy: Int?,
@@ -44,10 +41,6 @@ sealed interface LabelUiState {
     ) : LabelUiState
 }
 
-/**
- * Debug-only (ADR 0148): the owner rates energy and mood of songs from all over the sound space. Every answer is
- * saved at once, so leaving or a killed process goes on at the same item.
- */
 @HiltViewModel
 class LabelViewModel
     @Inject
@@ -67,7 +60,6 @@ class LabelViewModel
         private var locations: Map<Long, String> = emptyMap()
         private var visible = false
 
-        /** An item came up while the screen was not yet visible. */
         private var playWhenVisible = false
 
         init {
@@ -117,7 +109,6 @@ class LabelViewModel
             }
         }
 
-        /** The caller has asked the owner first. The old file is kept under another name. */
         fun onStartOver() {
             player.release()
             session = null
@@ -134,7 +125,6 @@ class LabelViewModel
             }
         }
 
-        /** Writes the JSON Lines file to what [open] gives. */
         fun onExport(open: () -> OutputStream?) {
             val text = LabelJson.export(session ?: return)
             viewModelScope.launch {

@@ -22,12 +22,6 @@ import dev.tomasflopes.musicplayer.ui.home.dynamiclist.DaysWindowSheet
 import dev.tomasflopes.musicplayer.ui.home.dynamiclist.daysLabel
 import dev.tomasflopes.musicplayer.ui.home.isRunning
 
-/**
- * Settings: the music folder, rescanning it, the Recently added window and the artist photo setting, then the
- * registered entries.
- * [onPickFolder] is the one folder-picker launcher of `MainActivity`; the folder it returns is saved and scanned by
- * the shell.
- */
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,

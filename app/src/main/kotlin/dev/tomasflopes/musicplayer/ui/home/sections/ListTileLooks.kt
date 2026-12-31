@@ -23,14 +23,9 @@ import dev.tomasflopes.musicplayer.ui.components.AlbumArt
 import javax.inject.Inject
 import kotlin.math.min
 
-/**
- * How one list's tile on Home looks, registered by the list's id (`@IntoSet` in `ExtensionPointsModule`). A list
- * without one gets [PlainTileLook], so a new list still needs no change on Home.
- */
 interface ListTileLook {
     val listId: String
 
-    /** Place in the row; lower comes first, lists without a look follow in their own order. */
     val position: Int
 
     @Composable
@@ -41,7 +36,6 @@ interface ListTileLook {
 
     fun caption(card: DynamicListCard): String
 
-    /** Fills the whole tile, behind its two lines of text. */
     @Composable
     fun Art(card: DynamicListCard)
 }
@@ -51,7 +45,6 @@ internal fun lookFor(
     looks: Set<ListTileLook>,
 ): ListTileLook = looks.firstOrNull { it.listId == listId } ?: PlainTileLook(listId)
 
-/** The tiles in the order they stand in: by their look, the rest as given. */
 internal fun inTileOrder(
     cards: List<DynamicListCard>,
     looks: Set<ListTileLook>,
@@ -101,13 +94,11 @@ class TopHundredTileLook
 
         @Composable
         override fun Art(card: DynamicListCard) {
-            // A picture, not text: drawn to the tile's width whatever the font scale, and silent.
             val measurer = rememberTextMeasurer()
             val style = MaterialTheme.typography.displayLarge.copy(color = LocalContentColor.current)
             Canvas(Modifier.fillMaxSize()) {
                 val hundred = measurer.measure("100", style, softWrap = false)
                 val margin = TileArtPadding.toPx()
-                // As wide as the margins allow, but never down into the tile's two lines of text.
                 val factor =
                     min((size.width - 2 * margin) / hundred.size.width, HundredHeight.toPx() / hundred.size.height)
                 val topLeft = Offset((size.width - hundred.size.width * factor) / 2, margin)

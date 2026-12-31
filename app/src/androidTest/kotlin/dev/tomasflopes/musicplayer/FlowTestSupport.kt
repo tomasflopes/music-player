@@ -26,17 +26,12 @@ private const val SCAN_WAIT_MS = 30_000L
 private const val POLL_MS = 100L
 private const val SAMPLE_MIN = 20
 
-/**
- * Reads and clicks what is on screen through the accessibility tree that `UiAutomation` sees. Compose publishes
- * its text and content descriptions there, so this needs no UI-test dependency. Unverified on a device.
- */
 internal class Screen {
     private val automation: UiAutomation =
         InstrumentationRegistry
             .getInstrumentation()
             .uiAutomation
 
-    /** The first node on screen whose text or content description is exactly [label]. */
     fun find(label: String): AccessibilityNodeInfo? = nodes().firstOrNull { label in it.labels() }
 
     fun waitFor(
@@ -44,7 +39,6 @@ internal class Screen {
         timeoutMs: Long = UI_WAIT_MS,
     ): AccessibilityNodeInfo = until("'$label' on screen", timeoutMs) { find(label) }
 
-    /** Polls [probe] until it returns something, or fails after [timeoutMs]. */
     fun <T : Any> until(
         what: String,
         timeoutMs: Long,
@@ -52,7 +46,7 @@ internal class Screen {
     ): T {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() <= deadline) {
-            // Without this the cache can keep a button's old label for good, e.g. "Play" while it plays.
+            // Without this the cache can keep a button's old label for good.
             automation.clearCache()
             probe()?.let { return it }
             Thread.sleep(POLL_MS)
@@ -60,7 +54,6 @@ internal class Screen {
         throw AssertionError("Timed out after $timeoutMs ms waiting for $what")
     }
 
-    /** Clicks [node], or the nearest parent that can be clicked (Compose puts the click on the merged button). */
     fun click(node: AccessibilityNodeInfo) {
         var target: AccessibilityNodeInfo? = node
         while (target != null && !target.isClickable) {
@@ -70,7 +63,6 @@ internal class Screen {
         check(clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK)) { "the click was refused" }
     }
 
-    /** The first check box or switch on screen whose state is [checked]. */
     fun findChecked(checked: Boolean): AccessibilityNodeInfo? =
         nodes().firstOrNull { it.isCheckable && it.isChecked == checked }
 
@@ -91,12 +83,7 @@ internal class Screen {
         listOfNotNull(text?.toString(), contentDescription?.toString())
 }
 
-/**
- * Puts the emulator in the state a first run ends in: audio permission granted, the generated sample folder
- * (`scripts/push-samples.sh`) saved as the music folder and scanned. The saved folder is put back afterwards.
- * Run it on the emulator only: a scan limited to the sample folder retires every song outside it (they come
- * back with the next scan of their own folder).
- */
+// Emulator only: the scan retires every song outside the sample folder.
 internal class FlowRig {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private lateinit var graph: TestGraph
@@ -104,7 +91,6 @@ internal class FlowRig {
 
     val screen = Screen()
 
-    /** Every title the scan found in the sample folder: what the mini-player may legitimately show. */
     var sampleTitles: Set<String> = emptySet()
         private set
 

@@ -20,10 +20,6 @@ import dev.tomasflopes.musicplayer.core.taste.suggest.SuggestionRanker
 import dev.tomasflopes.musicplayer.core.taste.suggest.TasteScoreFilter
 import javax.inject.Singleton
 
-/**
- * Playlist suggestions (ADR 0051): the config, the filters and the use case. A new filter is one more
- * `@Provides @IntoSet` line here (Guidelines 2.4); the use case and the screens never name a filter.
- */
 @Module
 @InstallIn(SingletonComponent::class)
 object SuggestionModule {

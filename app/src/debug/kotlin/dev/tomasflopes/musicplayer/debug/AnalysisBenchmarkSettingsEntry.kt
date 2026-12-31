@@ -8,7 +8,6 @@ import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.SettingsGroup
 import javax.inject.Inject
 
-/** The row in Settings that opens the analysis benchmark. It exists only in debug builds (ADR 0019). */
 class AnalysisBenchmarkSettingsEntry
     @Inject
     constructor() : SettingsEntry {
@@ -27,7 +26,6 @@ class AnalysisBenchmarkSettingsEntry
         }
 
         private companion object {
-            /** Right after the debug screen entry. */
             const val ORDER = 1_001
         }
     }

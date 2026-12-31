@@ -12,10 +12,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * The Home tab: which sections it shows and in what order, the library's scan progress, and Shuffle all
- * (which the Shuffle all section draws and calls through this ViewModel).
- */
 @HiltViewModel
 class HomeViewModel
     @Inject
@@ -34,7 +30,6 @@ class HomeViewModel
 
         val scan: StateFlow<ScanProgress> = scanner.progress
 
-        /** Every song once, in a random order; does nothing while the library is empty. */
         fun shuffleAll() {
             viewModelScope.launch { playback.shuffleAll(songs) }
         }

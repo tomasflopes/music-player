@@ -14,11 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-/**
- * The one snackbar of the shared undo (ADR 0046). It shows the pending offer with an "Undo" action: a tap runs it,
- * and when the snackbar goes away any other way the offer expires. A newer offer replaces the one on show.
- * Only one host at a time should be [enabled]: the sheet over the app has its own, so the shell's steps aside.
- */
 @Composable
 fun UndoSnackbarHost(
     modifier: Modifier = Modifier,

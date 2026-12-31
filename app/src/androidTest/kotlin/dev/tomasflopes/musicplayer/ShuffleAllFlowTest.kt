@@ -7,10 +7,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * Shuffle all from Home: within [PLAY_WAIT_MS] of the tap the mini-player must show the title of a song of the
- * sample set and the pause icon (so it is playing). Needs the sample set on the device and the emulator.
- */
 @RunWith(AndroidJUnit4::class)
 class ShuffleAllFlowTest {
     private val rig = FlowRig()

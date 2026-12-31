@@ -127,7 +127,6 @@ class MixRefillSourceTest {
             assertTrue(batch.none { it in plain.take(3) })
         }
 
-    /** Songs up to 30 are loud, the rest quiet. */
     private val levelled = spaceOf(level = { if (it <= 30) 0.8f else 0.3f })
 
     private fun steeredSource() =

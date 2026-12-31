@@ -26,7 +26,6 @@ import org.junit.jupiter.api.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SongsViewModelTest {
-    // In the order the reader delivers them: by sort key, so "The Weeknd" sits under W.
     private val chainz = testSong(1, title = "2 Chainz")
     private val album = testSong(2, title = "Álbum")
     private val beta = testSong(3, title = "Beta")
@@ -106,7 +105,6 @@ class SongsViewModelTest {
 
     @Test
     fun `a tap before the library is read plays nothing`() {
-        // No collector yet, so the state is still the initial null.
         val viewModel = viewModel()
 
         assertNull(viewModel.songs.value)

@@ -10,7 +10,6 @@ import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverProvider
 import dev.tomasflopes.musicplayer.core.taste.shortcuts.ShortcutChoices
 import kotlinx.coroutines.flow.first
 
-/** Reads what [ShortcutChoices] picks from; Discover is ranked only when it has a place to fill. */
 class FindShortcuts(
     private val mixes: MixReader,
     private val lastPlayed: LastPlayedMixSource,

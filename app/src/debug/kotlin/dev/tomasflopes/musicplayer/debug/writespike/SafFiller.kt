@@ -7,7 +7,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-/** Makes a folder under the spike folder large with `fill<n>.txt` files, which no test touches. */
 class SafFiller
     @Inject
     constructor(
@@ -17,7 +16,6 @@ class SafFiller
     ) {
         private val resolver = context.contentResolver
 
-        /** [dir] is spelled from the storage root and must exist. Returns how many files were added. */
         suspend fun fill(
             dir: String,
             count: Int,

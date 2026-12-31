@@ -8,14 +8,12 @@ android {
         applicationId = "dev.tomasflopes.musicplayer"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-    // The debug write spike puts the commit in its report header.
     buildFeatures { resValues = true }
     buildTypes {
         debug {
             val commit = providers.exec { commandLine("git", "rev-parse", "--short", "HEAD") }.standardOutput.asText
             resValue("string", "git_commit", commit.get().trim())
         }
-        // Personal use: the release build is signed with the debug key so `installRelease` works without a keystore.
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -36,7 +34,6 @@ dependencies {
     implementation(projects.data)
     implementation(projects.playback)
     implementation(libs.androidx.work.runtime)
-    // Artist photos, the one network use (ADR 0028): Coil with its OkHttp fetcher, allowed in :app only.
     implementation(libs.coil.compose)
     implementation(libs.reorderable)
     implementation(libs.coil.network.okhttp)
@@ -51,11 +48,8 @@ dependencies {
     implementation(libs.hilt.lifecycle.viewmodel.compose)
 
     implementation(projects.core.tags)
-    // Debug write spike: it reads song and play_event, and writes tags into its own test files.
     debugImplementation(libs.room.runtime)
-    // Debug label screen: its session file and export are JSON.
     debugImplementation(libs.kotlinx.serialization.json)
-    // Its own short-lived player; the app itself only reaches Media3 through :playback.
     debugImplementation(libs.media3.exoplayer)
     debugImplementation(testFixtures(projects.core.tags))
     testImplementation(testFixtures(projects.core.model))

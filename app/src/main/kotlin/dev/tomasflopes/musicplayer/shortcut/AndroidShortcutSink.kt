@@ -9,7 +9,6 @@ import dev.tomasflopes.musicplayer.MainActivity
 import dev.tomasflopes.musicplayer.R
 import dev.tomasflopes.musicplayer.core.taste.helper.HelperChoice
 
-/** The shortcuts as dynamic shortcuts of the platform's [ShortcutManager], first choice first. */
 class AndroidShortcutSink(
     private val context: Context,
 ) : ShortcutSink {
@@ -49,7 +48,6 @@ class AndroidShortcutSink(
         rank: Int,
         request: Intent.() -> Unit,
     ): ShortcutInfo {
-        // An open app takes the tap in the activity it has, so it stays on the screen it was on.
         val intent =
             Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)

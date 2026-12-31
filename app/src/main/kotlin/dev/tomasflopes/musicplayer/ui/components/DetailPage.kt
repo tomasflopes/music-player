@@ -66,7 +66,6 @@ private const val NAME_ALPHA = 0.15f
 private const val FADE_FROM = 0.4f
 private const val NAME_AT = 0.7f
 
-/** A round 48 dp button: orange when [primary], else translucent. */
 @Composable
 fun RoundButton(
     icon: ImageVector,
@@ -95,11 +94,6 @@ fun RoundButton(
     }
 }
 
-/**
- * The page of an artist or an album (ADR 0171): [picture] fading into [tint], Back and "More options" over it, the
- * name with the round [buttons] at its lower edge, then [content]. Once the name has scrolled away a bar in the tint
- * stays at the top with the name and the [mainButton]. [selectionBar] sits above everything while songs are ticked.
- */
 @Composable
 fun DetailPage(
     name: String,
@@ -121,11 +115,9 @@ fun DetailPage(
     val density = LocalDensity.current
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val barPx = with(density) { (BarHeight + if (selecting) 0.dp else statusTop).roundToPx() }
-    // The name sits at the header's lower edge, so it has left once only the bar's height of header remains.
     val collapsed by remember(barPx) {
         derivedStateOf { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > headerHeight - barPx }
     }
-    // Quiet text on a tint must stay readable for rows and their menus alike.
     val colours = MaterialTheme.colorScheme.copy(onSurfaceVariant = quietOnTint())
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(tint, tint.deepened())))) {
         if (selecting) {
@@ -166,15 +158,12 @@ private fun Header(
 ) {
     val scrim = MaterialTheme.colorScheme.scrim
     Box(modifier.fillMaxWidth()) {
-        // The picture fades itself out, so the page's own gradient shows through and no edge can appear.
         picture(Modifier.matchParentSize().fadingOut())
-        // Keeps the status bar readable on a white picture.
         Box(
             Modifier.matchParentSize().background(
                 Brush.verticalGradient(0f to scrim.copy(alpha = SCRIM_ALPHA), 0.25f to Color.Transparent),
             ),
         )
-        // A second line of the name makes the header taller rather than cover the buttons above.
         Column(Modifier.fillMaxWidth().heightIn(min = HeaderHeight), verticalArrangement = Arrangement.Bottom) {
             Spacer(Modifier.statusBarsPadding().height(BarHeight + Spacing.xxs))
             Row(
@@ -192,7 +181,6 @@ private fun Header(
     }
 }
 
-/** Opaque at the top, gone at the bottom, and faint where the name stands. */
 private fun Modifier.fadingOut(): Modifier =
     graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
         drawContent()
@@ -206,7 +194,6 @@ private fun Modifier.fadingOut(): Modifier =
         )
     }
 
-/** Back and "More options" are always here; the rest fades in once the header's name has left. */
 @Composable
 private fun TopBar(
     name: String,

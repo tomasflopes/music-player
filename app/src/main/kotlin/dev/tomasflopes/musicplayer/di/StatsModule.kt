@@ -15,7 +15,6 @@ import dev.tomasflopes.musicplayer.ui.stats.cards.TopAlbumsCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.TopArtistsCard
 import dev.tomasflopes.musicplayer.ui.stats.cards.TopSongsCard
 
-/** The Wrapped cards (ADR 0091): one `@IntoSet` line per card; the Stats tab reads the set and never names a member. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class StatsModule {

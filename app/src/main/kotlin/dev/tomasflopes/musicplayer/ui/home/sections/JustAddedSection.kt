@@ -39,7 +39,6 @@ import javax.inject.Inject
 private val CoverSize = 148.dp
 private val PlaySize = 48.dp
 
-/** The newest songs as covers, newest first; a tap plays Recently added from there. Nothing while it is empty. */
 class JustAddedSection
     @Inject
     constructor() : HomeSection {

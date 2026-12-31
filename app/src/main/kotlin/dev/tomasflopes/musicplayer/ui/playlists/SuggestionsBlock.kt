@@ -11,11 +11,6 @@ import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.ui.components.SectionHeader
 import dev.tomasflopes.musicplayer.ui.components.SongRow
 
-/**
- * "Suggested for this playlist" as the last rows of a playlist list (design 7.13): a header, then each song with "+"
- * (add it) and "✕" (dismiss it). Draws nothing when there is no suggestion. Keys are text so they never meet the
- * song-id keys of the rows around them while a song moves from here into the playlist.
- */
 fun LazyListScope.suggestionsBlock(
     songs: List<Song>,
     onAdd: (Song) -> Unit,

@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-/** The Recently added list as Home shows it: the newest [shown], and the window in days it covers. */
 data class JustAdded(
     val songs: List<Song>,
     val days: Int,
@@ -39,12 +38,10 @@ class JustAddedViewModel
     ) : ViewModel() {
         private val list = providers.firstOrNull { it.id == RecentlyAddedProvider.ID }
 
-        /** `null` while loading. */
         val state: StateFlow<JustAdded?> =
             combine(list?.songs() ?: flowOf(emptyList()), settings.recentlyAddedDays, ::JustAdded)
                 .stateIn(viewModelScope, WhileSubscribed, null)
 
-        /** A tapped cover: the whole list from that song, as from the list's own screen. */
         fun playFrom(index: Int) = play(index, shuffle = false, picked = true)
 
         fun shuffleAll() = play(0, shuffle = true, picked = false)

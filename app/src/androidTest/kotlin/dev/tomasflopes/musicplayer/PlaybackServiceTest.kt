@@ -42,10 +42,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * Plays the generated sample library (pushed by `scripts/push-samples.sh`) through the real service.
- * Runs on the emulator: `ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest`.
- */
 @RunWith(AndroidJUnit4::class)
 class PlaybackServiceTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
@@ -70,7 +66,6 @@ class PlaybackServiceTest {
                 db = graph.db(),
                 config = LibraryConfig(),
             ).scan(MusicRoot("content://test", "external_primary", SampleLibrary.ROOT + "/")) {}
-            // The kept list may still be the one from before the scan for a moment (ADR 0151).
             songs = withTimeout(SCAN_READ_MS) { graph.songs().observeSongs().first { it.size >= SAMPLE_MIN } }
             assertTrue("push the samples first: scripts/push-samples.sh", songs.size >= SAMPLE_MIN)
             val connecting =
@@ -79,14 +74,13 @@ class PlaybackServiceTest {
                     val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
                     MediaController.Builder(context, token).buildAsync()
                 }
-            // Awaited off the main thread: a service that is not up yet is created there, so waiting on it never ends.
+            // Await off the main thread: a service that is not up yet is created there.
             second = connecting.get()
         }
 
     @After
     fun tearDown() {
         runBlocking { onMain { second.pause() } }
-        // The queue outlives the test, and its repeat mode with it: the next one starts from OFF again.
         runBlocking { onMain { second.repeatMode = Player.REPEAT_MODE_OFF } }
         runBlocking { onMain { playback.setShuffle(false) } }
     }
@@ -124,7 +118,6 @@ class PlaybackServiceTest {
 
     private fun current() = playback.state.value.current
 
-    /** Everything the position flow emits to one collector in [forMs], collected on the main thread. */
     private fun collectPositions(forMs: Long): List<PlaybackPosition> =
         runBlocking {
             val seen = mutableListOf<PlaybackPosition>()

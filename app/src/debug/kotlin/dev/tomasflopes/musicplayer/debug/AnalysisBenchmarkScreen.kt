@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 
-/** Debug → Analysis benchmark: median and p95 per stage, the sample rates found and an estimate for 16,000 songs. */
 @Composable
 fun AnalysisBenchmarkScreen(viewModel: AnalysisBenchmarkViewModel) {
     val state by viewModel.state.collectAsState()

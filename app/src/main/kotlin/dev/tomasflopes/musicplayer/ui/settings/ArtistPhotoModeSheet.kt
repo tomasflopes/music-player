@@ -29,7 +29,6 @@ internal fun artistPhotoLabel(mode: ArtistPhotoMode): String =
         ArtistPhotoMode.ALWAYS -> "Always"
     }
 
-/** Off, Wi-Fi only or Always. Only the artist's name is sent, and never when this is Off (ADR 0028). */
 @Composable
 fun ArtistPhotoModeSheet(
     selected: ArtistPhotoMode,

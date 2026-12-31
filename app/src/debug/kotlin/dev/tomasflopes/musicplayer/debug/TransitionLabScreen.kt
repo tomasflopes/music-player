@@ -30,10 +30,6 @@ import dev.tomasflopes.musicplayer.playback.lab.LabReading
 import dev.tomasflopes.musicplayer.playback.lab.LabSummary
 import java.util.Locale
 
-/**
- * Debug, Transition lab (ADR 0093): two songs, the plan the planner makes, and a live reading while the lab plays it.
- * The numbers the owner reports from the phone are in the summary: start alignment error, drift, and the speed log.
- */
 @Composable
 fun TransitionLabScreen(viewModel: TransitionLabViewModel) {
     val state by viewModel.state.collectAsState()
@@ -120,7 +116,6 @@ private fun Controls(
     }
 }
 
-/** Phase lock (slice 2) and the bass swap (slice 3) apply to the next run; the swap is on, for A/B listening. */
 @Composable
 private fun Toggles(
     phaseLock: Boolean,
@@ -169,10 +164,6 @@ private fun Mono(text: String) =
 
 private fun number(value: Double) = if (value.isNaN()) "-" else String.format(Locale.ROOT, "%.1f", value)
 
-/**
- * The cheap levers of phase 7b (ADR 0113), one slider each. They change the numbers of the lab's next plan and run
- * only; the app's own numbers stay as `TransitionConfig` has them.
- */
 @Composable
 private fun Levers(
     levers: TransitionConfig,

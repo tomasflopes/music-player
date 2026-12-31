@@ -89,7 +89,6 @@ class HourPage
         }
     }
 
-/** A clock bigger than the page: its far side bleeds off, the peak wedge never does. */
 @Composable
 private fun Clock(
     clock: ListeningClock,
@@ -100,7 +99,6 @@ private fun Clock(
     val tone = MaterialTheme.colorScheme.onPrimaryContainer
     val accent = MaterialTheme.colorScheme.primary
     Canvas(Modifier.fillMaxSize()) {
-        // Away from where the peak points, so its wedge has the longer run.
         val lean = -direction((peak + HALF) * HOUR).y
         val centre =
             Offset(
@@ -114,7 +112,6 @@ private fun Clock(
             val label = measurer.measure(text, style)
             val half = Offset(label.size.width / 2f, label.size.height / 2f)
             val to = direction(quarter * QUARTER)
-            // Just past the wedges, pulled in from an edge only while it stays clear of the two beside it.
             val edge =
                 if (to.x ==
                     0f
@@ -132,13 +129,11 @@ private fun Clock(
     }
 }
 
-/** [degrees] clockwise from the top. */
 private fun direction(degrees: Float): Offset {
     val angle = Math.toRadians(degrees.toDouble())
     return Offset(sin(angle).toFloat(), -cos(angle).toFloat())
 }
 
-/** The largest radius, up to [most], at which the outer corners of the [peak] wedge stay [room] inside [size]. */
 internal fun outerRadius(
     peak: Int,
     centre: Offset,
@@ -153,7 +148,6 @@ internal fun outerRadius(
         minOf(radius, across, down)
     }
 
-/** How far one can go from [from] along [step] (one axis of a direction) before leaving the room. */
 private fun reach(
     step: Float,
     from: Float,

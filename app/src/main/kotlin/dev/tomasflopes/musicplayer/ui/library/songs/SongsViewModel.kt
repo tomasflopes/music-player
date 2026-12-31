@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-/** The Songs sub-tab of Library: every song by title, with the A-Z sections computed once per library snapshot. */
 @HiltViewModel
 class SongsViewModel
     @Inject
@@ -24,14 +23,12 @@ class SongsViewModel
         private val playback: PlaybackController,
         songReader: SongReader,
     ) : ViewModel() {
-        /** `null` until the first read, so an empty library and a loading one look different. */
         val songs: StateFlow<IndexedList<Song>?> =
             songReader
                 .observeSongs()
                 .indexed { it.title }
                 .stateIn(viewModelScope, WhileSubscribed, null)
 
-        /** Plays the list in its shown order, starting at the tapped song. */
         fun onSongClick(index: Int) {
             val shown = songs.value?.items ?: return
             if (index !in shown.indices) return

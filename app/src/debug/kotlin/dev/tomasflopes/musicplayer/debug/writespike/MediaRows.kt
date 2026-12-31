@@ -11,7 +11,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
 data class MediaRow(
-    /** In the audio, video or image collection; null for other kinds, which the media requests do not take. */
     val uri: Uri?,
     val filesUri: Uri,
     val path: String,
@@ -19,7 +18,6 @@ data class MediaRow(
     val owner: String?,
 )
 
-/** MediaStore rows of files under the spike folder. */
 class MediaRows
     @Inject
     constructor(
@@ -52,7 +50,6 @@ class MediaRows
             ).firstOrNull { it.path == path }
         }
 
-        /** One file's row, pending or not; null when there is none. */
         fun state(path: String): IndexedRow? {
             val full = folder.check(path)
             val columns =
@@ -83,7 +80,6 @@ class MediaRows
             }
         }
 
-        /** Reads the row again, right before a write or a delete: throws if it is not inside the folder. */
         fun guard(uri: Uri) {
             val columns = arrayOf(FileColumns.RELATIVE_PATH, FileColumns.DISPLAY_NAME)
             checkNotNull(resolver.query(uri, columns, null, null, null)).use {
@@ -116,7 +112,6 @@ class MediaRows
                     val size = it.getLong(column++)
                     val owner = it.getString(column++)
                     val type = it.getInt(column++)
-                    // A folder row has no mime type.
                     if (it.getString(column) == null || !full.startsWith("${SpikeFolder.PATH}/")) continue
                     rows +=
                         MediaRow(

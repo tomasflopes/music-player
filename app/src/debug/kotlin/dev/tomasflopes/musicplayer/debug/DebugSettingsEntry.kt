@@ -8,7 +8,6 @@ import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.SettingsGroup
 import javax.inject.Inject
 
-/** The row in Settings that opens the debug screen. It exists only in debug builds (ADR 0019). */
 class DebugSettingsEntry
     @Inject
     constructor() : SettingsEntry {
@@ -27,7 +26,6 @@ class DebugSettingsEntry
         }
 
         private companion object {
-            /** After every built-in entry. */
             const val ORDER = 1_000
         }
     }

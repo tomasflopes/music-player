@@ -67,7 +67,6 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** What the screen can ask for, so the composables below take one parameter instead of a callback per button. */
 private class SearchActions(
     val onQueryChange: (String) -> Unit,
     val onSeeAll: (SearchItemType) -> Unit,
@@ -80,12 +79,6 @@ private class SearchActions(
     val onAddToQueue: (Song) -> Unit,
 )
 
-/**
- * [onOpenArtist] and [onOpenAlbum] navigate to the page of the chosen result; the choice is logged here first.
- *
- * The keyboard opens once per [focusRequest] (the shell raises it when the Search tab is tapped), and only after
- * [transition], the tab's enter animation, has finished, so the IME never animates in the middle of it.
- */
 @Composable
 fun SearchScreen(
     onOpenArtist: (ArtistId) -> Unit,
@@ -153,11 +146,6 @@ private fun SearchContent(
     }
 }
 
-/**
- * Focuses [focus] once for each new [focusRequest], after [transition] has settled. What has been handled is kept
- * with the screen's saved state, so coming back from an artist or album page, or a restore, does not open the
- * keyboard again, and a request is never served twice.
- */
 @Composable
 private fun AutofocusOnceSettled(
     focusRequest: Int,
@@ -167,7 +155,6 @@ private fun AutofocusOnceSettled(
     var handled by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(focusRequest) {
         if (focusRequest == handled) return@LaunchedEffect
-        // If the transition never reports settled, the keyboard still opens, just later.
         withTimeoutOrNull(SETTLE_TIMEOUT_MS) {
             snapshotFlow { transition.currentState == EnterExitState.Visible }.first { it }
         }
@@ -177,10 +164,8 @@ private fun AutofocusOnceSettled(
     }
 }
 
-/** The longest the keyboard waits for the tab transition (the default navigation fade is 700 ms). */
 private const val SETTLE_TIMEOUT_MS = 1_000L
 
-/** A thin bar under the field while results are on their way; its height is always reserved so nothing jumps. */
 @Composable
 private fun SearchProgress(visible: Boolean) {
     Box(Modifier.fillMaxWidth().padding(horizontal = Spacing.s, vertical = Spacing.xxxs).height(4.dp)) {

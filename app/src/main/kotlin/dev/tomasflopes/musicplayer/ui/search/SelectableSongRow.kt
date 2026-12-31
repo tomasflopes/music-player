@@ -7,7 +7,6 @@ import dev.tomasflopes.musicplayer.ui.components.SongMenuButton
 import dev.tomasflopes.musicplayer.ui.components.SongRow
 import dev.tomasflopes.musicplayer.ui.selection.SelectionState
 
-/** A song result: a tap plays it (and is logged) unless a selection is going on; a long press starts one. */
 @Composable
 internal fun SelectableSongRow(
     song: Song,
@@ -31,7 +30,6 @@ internal fun SelectableSongRow(
     )
 }
 
-/** The songs on screen, which a selection can tick. */
 internal fun SearchUiState.shownSongs(): List<Song> =
     when (this) {
         is SearchUiState.Results -> sections.songs.map { it.song }

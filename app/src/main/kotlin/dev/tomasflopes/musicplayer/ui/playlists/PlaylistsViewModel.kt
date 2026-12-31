@@ -16,20 +16,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-/** What a playlist card or row shows: the playlist and the cover of its first song. */
 data class PlaylistItem(
     val playlist: Playlist,
     val cover: Song?,
 )
 
-/** Every playlist with its cover, most recently used first. */
 internal fun PlaylistReader.observeItems(songs: SongReader): Flow<List<PlaylistItem>> =
     observePlaylists().map { playlists ->
         val covers = songs.songsByIds(playlists.mapNotNull { it.coverSongId }).associateBy { it.id }
         playlists.map { PlaylistItem(it, covers[it.coverSongId]) }
     }
 
-/** The playlists as cards and rows, most recently used first: one source for Home and the Library tab. */
 @HiltViewModel
 class PlaylistsViewModel
     @Inject
@@ -41,7 +38,6 @@ class PlaylistsViewModel
         val items: StateFlow<List<PlaylistItem>> =
             reader.observeItems(songs).stateIn(viewModelScope, WhileSubscribed, emptyList())
 
-        /** The new playlist's id, or `null` when [rawName] is not a valid name. */
         suspend fun create(rawName: String): PlaylistId? =
             (createPlaylist(rawName) as? CreatePlaylist.Result.Created)?.id
     }

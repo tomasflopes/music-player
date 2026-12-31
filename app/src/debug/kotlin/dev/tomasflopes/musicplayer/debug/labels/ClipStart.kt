@@ -2,7 +2,6 @@ package dev.tomasflopes.musicplayer.debug.labels
 
 import dev.tomasflopes.musicplayer.core.model.transition.TransitionProfile
 
-/** Where the 20 s of a song start: in the middle of its body, or at 40 % without profile times; inside the song. */
 object ClipStart {
     fun of(
         durationMs: Long,

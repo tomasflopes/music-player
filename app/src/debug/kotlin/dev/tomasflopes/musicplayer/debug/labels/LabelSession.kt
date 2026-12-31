@@ -1,6 +1,5 @@
 package dev.tomasflopes.musicplayer.debug.labels
 
-/** One item of a session with its answer. [path] and [size] are how the server finds the file. */
 data class LabelItem(
     val songId: Long,
     val path: String,
@@ -15,11 +14,9 @@ data class LabelItem(
 ) {
     val rated: Boolean get() = energy != null && mood != null
 
-    /** Rated or skipped: it goes into the export. */
     val done: Boolean get() = rated || skipped
 }
 
-/** The whole session: the items in their order and [cursor], the item on screen (`items.size` when all are done). */
 data class LabelSession(
     val createdAtMs: Long,
     val seed: Long,
@@ -44,7 +41,6 @@ data class LabelSession(
             cursor = (cursor + 1).coerceAtMost(items.size),
         )
 
-    /** The item after this one; stays while this one lacks a rating. */
     fun next() = if (current?.rated == true) copy(cursor = cursor + 1) else this
 
     fun back() = copy(cursor = (cursor - 1).coerceAtLeast(0))

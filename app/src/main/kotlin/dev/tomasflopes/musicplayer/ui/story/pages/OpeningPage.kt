@@ -40,7 +40,6 @@ import javax.inject.Inject
 private val MinPicture = 260.dp
 private val CoverShape = RoundedCornerShape(20.dp)
 
-/** The picture is this many times as tall as its unit, so both fit whichever side is the shorter. */
 private const val TALL = 1.25f
 
 class OpeningPage
@@ -95,12 +94,10 @@ class OpeningPage
         }
     }
 
-/** A record with up to three covers around it, the first in front; the lower left is left clear. */
 @Composable
 private fun Pile(covers: List<Song>) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val unit = min(maxWidth, maxHeight / TALL)
-        // Against the right edge, so a small picture still leaves "Tap to start" clear.
         val left = maxWidth - unit
 
         @Composable

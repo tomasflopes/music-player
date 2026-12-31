@@ -7,7 +7,6 @@ import androidx.activity.viewModels
 import dagger.hilt.android.AndroidEntryPoint
 import dev.tomasflopes.musicplayer.ui.theme.MusicPlayerTheme
 
-/** Opened from Settings in debug builds (ADR 0019, 0148). Its player lives only while it is on screen. */
 @AndroidEntryPoint
 class LabelActivity : ComponentActivity() {
     private val viewModel: LabelViewModel by viewModels()

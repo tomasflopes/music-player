@@ -8,7 +8,6 @@ import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.SettingsGroup
 import javax.inject.Inject
 
-/** The row in Settings that opens the Transition lab. It exists only in debug builds (ADR 0019, 0093). */
 class TransitionLabSettingsEntry
     @Inject
     constructor() : SettingsEntry {
@@ -27,7 +26,6 @@ class TransitionLabSettingsEntry
         }
 
         private companion object {
-            /** After Sound neighbours (1_003). */
             const val ORDER = 1_004
         }
     }

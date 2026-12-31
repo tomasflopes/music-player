@@ -21,7 +21,6 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 
-/** Sixty songs, each by its own artist with its own title, at position = id in a one-dimensional sound space. */
 internal val refillSongs: List<Song> =
     (1L..60L).map { testSong(it, artistId = it, title = "Title $it", artistName = "Artist $it") }
 

@@ -106,7 +106,6 @@ class SearchViewModelTest {
     @AfterEach
     fun tearDown() = Dispatchers.resetMain()
 
-    /** A ViewModel whose state is being collected, as it is while the Search tab is on screen. */
     private fun TestScope.viewModel(
         factory: SearchEngineFactory = CoreSearchEngineFactory(dispatcher = dispatcher),
         songs: SongReader = songReader,
@@ -484,7 +483,6 @@ class SearchViewModelTest {
     }
 }
 
-/** An engine whose searches wait for [gate], so a test can look at the state while a search is pending. */
 private class GatedEngineFactory(
     private val inner: SearchEngineFactory,
     private val gate: CompletableDeferred<Unit>,

@@ -38,12 +38,6 @@ internal val ActionHeight = 56.dp
 private val CoverSize = 64.dp
 private const val DISABLED_ALPHA = 0.38f
 
-/**
- * The "more" button of a song row. It opens a bottom sheet with Play next, Add to queue, Add to playlist, Start
- * radio and Sound as large rows, easy to hit with a thumb. The caller binds the queue actions; adding to a playlist and
- * starting a radio (ADR 0072) and the sound of the song are the same everywhere, so the
- * button does these for [song] itself.
- */
 @Composable
 fun SongMenuButton(
     song: Song,
@@ -58,7 +52,6 @@ fun SongMenuButton(
     SongMenu(song, open, onDismiss = { open = false }, onPlayNext = onPlayNext, onAddToQueue = onAddToQueue)
 }
 
-/** The sheet behind [SongMenuButton], for a row that opens it another way. Stays composed while [open] is false. */
 @Composable
 fun SongMenu(
     song: Song,

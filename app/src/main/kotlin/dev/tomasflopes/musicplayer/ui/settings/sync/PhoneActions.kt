@@ -13,14 +13,11 @@ import javax.inject.Inject
 private const val READ_WRITE = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 private const val TAILSCALE = "com.tailscale.ipn"
 
-/** Keeps read and write access to a picked folder (ADR 0121). */
 fun interface WriteGrant {
-    /** False when Android holds no grant on [treeUri] to keep. */
     fun take(treeUri: String): Boolean
 }
 
 fun interface TailscaleLauncher {
-    /** False when Tailscale is not installed. */
     fun open(): Boolean
 }
 

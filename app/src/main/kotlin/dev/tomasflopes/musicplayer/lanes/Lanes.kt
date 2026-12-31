@@ -15,17 +15,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.time.ZoneId
 
-/** The library, its sound and its lanes as of one moment. */
 class LaneSnapshot(
     val space: SoundSpace,
     val library: List<Song>,
     val map: LaneMap,
 )
 
-/**
- * The lanes of the library (ADR 0155, 0156), read off the main thread. The [LaneMap] is built once per sound space and
- * library list; with another active profiler version it is empty, so there are no lanes anywhere.
- */
 @Suppress("LongParameterList")
 class Lanes(
     private val vectors: SoundVectorSource,
@@ -52,7 +47,6 @@ class Lanes(
                 ?: LaneSnapshot(space, library, LaneMap.of(space, library, config)).also { cached = it }
         }
 
-    /** The seeds of each of [days], from one read of the log; an empty list for a lane without a mix. */
     suspend fun seeds(
         snapshot: LaneSnapshot,
         days: List<LaneDay>,

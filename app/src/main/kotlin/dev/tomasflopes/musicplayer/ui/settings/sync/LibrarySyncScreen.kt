@@ -52,7 +52,6 @@ private const val EXPLANATION = "Copies new and changed songs from the server to
 private const val ADDRESS_ERROR = "Enter an address like https://name.tailnet.ts.net:8443"
 private const val TOKEN_ERROR = "That doesn't look like a token."
 
-/** Library sync (ADR 0135): the switch, where the server is, the token, the network rule and the runs. */
 @Composable
 fun LibrarySyncScreen(
     onBack: () -> Unit,
@@ -96,7 +95,6 @@ fun LibrarySyncScreen(
     }
 }
 
-/** The picker starts at a folder's document URI; a tree URI does not open there. */
 private fun folderDocument(treeUri: String): Uri {
     val tree = Uri.parse(treeUri)
     return DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
@@ -243,7 +241,7 @@ private fun TokenSection(
     }
 }
 
-/** The typed token lives only in this `remember`: never in saved state (ADR 0135). */
+// Keep the typed token in `remember` only, never in saved state.
 @Composable
 private fun TokenField(
     enabled: Boolean,

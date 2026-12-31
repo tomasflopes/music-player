@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** What the Analysis row shows while an import runs and after it ends. */
 data class ImportState(
     val running: Boolean = false,
     val progress: Float = 0f,
@@ -30,7 +29,6 @@ class AnalysisImportViewModel
         private val importer: ProfileImporter,
         progressSource: RoomAnalysisProgress,
     ) : ViewModel() {
-        /** Analysed, waiting on the phone queue and given up, for the current profiler version (ADR 0058, 0059). */
         val progress: StateFlow<AnalysisProgressRow> =
             progressSource
                 .observe()
@@ -39,7 +37,6 @@ class AnalysisImportViewModel
         private val mutableState = MutableStateFlow(ImportState())
         val state: StateFlow<ImportState> = mutableState.asStateFlow()
 
-        /** Imports the export the owner picked. A second import changes nothing that is already stored. */
         fun onFilePicked(uri: Uri) {
             if (mutableState.value.running) return
             viewModelScope.launch {

@@ -19,7 +19,6 @@ import dev.tomasflopes.musicplayer.radio.ShortMessages
 import dev.tomasflopes.musicplayer.refill.RefillSource
 import dev.tomasflopes.musicplayer.steer.SteerQueue
 
-/** Calmer, Harder and More like this (ADR 0147), built from the refill sources of [RefillModule]. */
 @Module
 @InstallIn(SingletonComponent::class)
 object SteerModule {

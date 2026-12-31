@@ -20,10 +20,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-/**
- * A page's [words] over its [picture]. The picture takes what height is left, but never less than [minPicture]:
- * on a small screen or with large text the picture shrinks first and then the page scrolls, so nothing overlaps.
- */
 @Composable
 internal fun PageLayout(
     safe: PaddingValues,
@@ -32,7 +28,6 @@ internal fun PageLayout(
     words: @Composable ColumnScope.() -> Unit,
     picture: @Composable () -> Unit,
 ) {
-    // Below the header, so scrolled words never run under it.
     BoxWithConstraints(Modifier.fillMaxSize().padding(top = safe.calculateTopPadding())) {
         val viewport = constraints.maxHeight
         Layout(
@@ -64,7 +59,6 @@ internal fun PageLayout(
 
 private val PULL = 20.dp
 
-/** Closes the room a big number's line leaves under its digits. */
 internal fun Modifier.pulledUp() =
     layout { measurable, constraints ->
         val placed = measurable.measure(constraints)

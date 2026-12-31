@@ -52,10 +52,6 @@ data class Steered(
     val epoch: Int,
 )
 
-/**
- * Records what screens ask the player to do; it never plays anything. A test models the player changing by setting
- * [playbackState], which [state] follows.
- */
 class FakePlaybackController : PlaybackController {
     val playbackState = MutableStateFlow(PlaybackState())
     override val state: StateFlow<PlaybackState> = playbackState
@@ -63,11 +59,9 @@ class FakePlaybackController : PlaybackController {
     override val position: Flow<PlaybackPosition> = playbackPosition
     val requests = mutableListOf<PlayRequest>()
 
-    /** Every "Play next" and "Add to queue" call, in order, with the songs it carried. */
     val playNextCalls = mutableListOf<List<SongRef>>()
     val addToQueueCalls = mutableListOf<List<SongRef>>()
 
-    /** Transport calls: how often each button was pressed, and the arguments of the ones that take one. */
     var togglePlayPauseCalls = 0
     var nextCalls = 0
     var previousCalls = 0
@@ -76,7 +70,6 @@ class FakePlaybackController : PlaybackController {
     val jumps = mutableListOf<Int>()
     val shuffleCalls = mutableListOf<Boolean>()
 
-    /** What [queueContent] answers; tests set it. */
     var queue = QueueContent(emptyList(), emptySet())
 
     override fun queueContent(): QueueContent = queue
@@ -93,7 +86,6 @@ class FakePlaybackController : PlaybackController {
         addToQueueCalls += songs
     }
 
-    /** What a refill batch carried: the songs, the seed and epoch it was built for, and its source. */
     data class AppendedBatch(
         val songs: List<SongRef>,
         val seed: RefillSeed,
@@ -112,7 +104,6 @@ class FakePlaybackController : PlaybackController {
         appendedBatches += AppendedBatch(songs, seed, epoch, source)
     }
 
-    /** What [steerSignal] answers, and every [steer] and [undoSteer] received. */
     var steerable: RefillSignal? = null
     val steered = mutableListOf<Steered>()
     var undoneSteers = 0
@@ -153,7 +144,6 @@ class FakePlaybackController : PlaybackController {
         jumps += index
     }
 
-    /** Queue edits (ADR 0047): what was asked, and what a removal answers (an entry that was there, by default). */
     val queueJumps = mutableListOf<Pair<Int, SongId>>()
     val removals = mutableListOf<Pair<Int, SongId>>()
     val restored = mutableListOf<RemovedQueueEntry>()
@@ -186,7 +176,6 @@ class FakePlaybackController : PlaybackController {
         restored += entry
     }
 
-    /** Every reorder asked for (ADR 0081): the places in the whole queue and the song that was dragged. */
     data class Move(
         val from: Int,
         val to: Int,
@@ -212,12 +201,6 @@ class FakePlaybackController : PlaybackController {
     }
 }
 
-/**
- * A library that is just [songs] (and their [refs]). [library] can be re-emitted to model a library change.
- * [artistSongs], [albumSongs], [featuredOn] and [folderSongs] (by folder path) answer the per-artist, per-album,
- * featured-on and per-folder queries (a test gives them in the order the real reader would), [songsByIds] looks in
- * [library]; the others are empty.
- */
 class FakeSongReader(
     private val refs: List<SongRef> = emptyList(),
     songs: List<Song> = emptyList(),
@@ -253,7 +236,6 @@ class FakeSongReader(
     override suspend fun allSongRefs(): List<SongRef> = refs
 }
 
-/** [library] can be re-emitted to model a library change. */
 class FakeArtistReader(
     artists: List<Artist> = emptyList(),
 ) : ArtistReader {
@@ -264,7 +246,6 @@ class FakeArtistReader(
     override fun observeArtist(id: ArtistId): Flow<Artist?> = library.map { list -> list.firstOrNull { it.id == id } }
 }
 
-/** [library] can be re-emitted to model a library change; [artistAlbums] answers the per-artist query. */
 class FakeAlbumReader(
     albums: List<Album> = emptyList(),
     private val artistAlbums: Map<ArtistId, List<Album>> = emptyMap(),
@@ -278,14 +259,12 @@ class FakeAlbumReader(
     override fun observeArtistAlbums(id: ArtistId): Flow<List<Album>> = flowOf(artistAlbums[id].orEmpty())
 }
 
-/** The folder tree as the scanner wrote it: [children] by parent path, `null` being the music folder itself. */
 class FakeFolderReader(
     private val children: Map<String?, List<Folder>> = emptyMap(),
 ) : FolderReader {
     override fun observeChildren(parentPath: String?): Flow<List<Folder>> = flowOf(children[parentPath].orEmpty())
 }
 
-/** Featured artists by song, as the scanner would have written them. */
 class FakeSongFeatureReader(
     var features: Map<SongId, List<String>> = emptyMap(),
 ) : SongFeatureReader {
@@ -294,7 +273,6 @@ class FakeSongFeatureReader(
     override suspend fun all(): Map<SongId, List<String>> = features
 }
 
-/** Keeps every appended search event, in order. */
 class FakeSearchHistoryWriter : SearchHistoryWriter {
     val events = mutableListOf<SearchEvent>()
 
@@ -307,11 +285,9 @@ class FakeSettingsRepository : SettingsRepository {
     val root = MutableStateFlow<MusicRoot?>(null)
     override val musicRoot: Flow<MusicRoot?> = root
 
-    /** The saved window; [setRecentlyAddedDays] changes it, as the real store does. */
     val days = MutableStateFlow(20)
     override val recentlyAddedDays: Flow<Int> = days
 
-    /** Every value a screen asked to save, in order. */
     val savedDays = mutableListOf<Int>()
 
     override suspend fun setMusicRoot(root: MusicRoot) {
@@ -323,7 +299,6 @@ class FakeSettingsRepository : SettingsRepository {
         this.days.value = days
     }
 
-    /** The saved crossfade choice; [setCrossfade] coerces the length, as the real store does. */
     val crossfadeSettings = MutableStateFlow(CrossfadeSettings())
     override val crossfade: Flow<CrossfadeSettings> = crossfadeSettings
 
@@ -331,7 +306,6 @@ class FakeSettingsRepository : SettingsRepository {
         crossfadeSettings.value = settings.coerced()
     }
 
-    /** "Extend single songs": on by default, as in the real store. */
     val extendSingleSongsOn = MutableStateFlow(true)
     override val extendSingleSongs: Flow<Boolean> = extendSingleSongsOn
 
@@ -349,7 +323,6 @@ class FakeArtistPhotoSettings : ArtistPhotoSettings {
     }
 }
 
-/** A dynamic list whose songs a test can change through [list]. */
 class FakeDynamicListProvider(
     override val id: String,
     override val order: Int = 0,
@@ -360,7 +333,6 @@ class FakeDynamicListProvider(
 ) : DynamicListProvider {
     val list = MutableStateFlow(songs)
 
-    /** How many holds are open now. */
     var holds = 0
         private set
 
@@ -372,7 +344,6 @@ class FakeDynamicListProvider(
     }
 }
 
-/** A Home section that draws nothing; tests look at which sections Home would show and in what order. */
 class FakeHomeSection(
     override val id: String,
     override val order: Int = 0,
@@ -381,7 +352,6 @@ class FakeHomeSection(
     override fun Content(onNavigate: (String) -> Unit) = Unit
 }
 
-/** A Settings row that draws nothing; tests look at which entries Settings would show and in what order. */
 class FakeSettingsEntry(
     override val id: String,
     override val order: Int = 0,
@@ -392,7 +362,6 @@ class FakeSettingsEntry(
 }
 
 class FakeScanController : LibraryScanController {
-    /** Tests set this to show a scan in any phase. */
     val state = MutableStateFlow(ScanProgress(ScanPhase.IDLE, 0, 0))
     override val progress: StateFlow<ScanProgress> = state
     var scanRequests = 0

@@ -10,10 +10,6 @@ import java.io.File
 import java.io.IOException
 import java.time.Clock
 
-/**
- * Gallery pictures for artists, copied once into the app's own storage (ADR 0030) so no permission on the original
- * is kept. Every copy gets a new name, so an image cache never serves a picture that was replaced.
- */
 class GalleryImageStore(
     private val context: Context,
     private val clock: Clock,
@@ -22,7 +18,6 @@ class GalleryImageStore(
 
     fun file(fileName: String): File = File(directory, fileName)
 
-    /** The new file's name, or `null` when the picture could not be read or written. */
     @Suppress("SwallowedException")
     suspend fun copy(
         artistId: ArtistId,
@@ -42,7 +37,6 @@ class GalleryImageStore(
         }
 
     override suspend fun delete(fileName: String) {
-        // Only names this class made: never a path that could leave the folder.
         if (File(fileName).name == fileName) withContext(Dispatchers.IO) { file(fileName).delete() }
     }
 

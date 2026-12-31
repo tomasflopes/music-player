@@ -22,7 +22,6 @@ import dev.tomasflopes.musicplayer.ui.lanes.LanesViewModel
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import javax.inject.Inject
 
-/** "Today's mixes" (ADR 0156): up to four sound lanes as large cards. Nothing while there is none to show. */
 class LanesSection
     @Inject
     constructor() : HomeSection {
@@ -39,7 +38,6 @@ class LanesSection
                 SectionHeader("Today's mixes", Modifier.padding(top = Spacing.l, bottom = Spacing.xxs))
                 LazyRow(
                     state = row,
-                    // One card at a time, each coming to rest at the page's margin with the next one peeking in.
                     flingBehavior = rememberSnapFlingBehavior(SnapLayoutInfoProvider(row, SnapPosition.Start)),
                     contentPadding = PaddingValues(horizontal = Spacing.s),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.s),

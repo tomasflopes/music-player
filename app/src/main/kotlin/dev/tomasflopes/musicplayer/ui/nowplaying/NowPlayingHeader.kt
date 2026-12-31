@@ -58,7 +58,6 @@ private val SkipIconSize = 32.dp
 private val AddButtonSize = 48.dp
 private const val QUIET_CONTAINER_ALPHA = 0.12f
 
-/** The large cover, the song's tags (they lead to their pages), the seek bar, the transport and what else to do. */
 @Composable
 internal fun NowPlayingHeader(
     state: PlaybackState,
@@ -90,7 +89,6 @@ internal fun NowPlayingHeader(
     }
 }
 
-/** While paused the cover steps back a little. */
 @Composable
 private fun Cover(
     song: Song,
@@ -112,7 +110,6 @@ private fun Cover(
     }
 }
 
-/** "+" (design 7.12): opens the add sheet for the playing song, so even in Shuffle all it is one tap away. */
 @Composable
 private fun AddToPlaylistButton(songId: SongId) {
     var open by remember { mutableStateOf(false) }
@@ -130,7 +127,6 @@ private fun AddToPlaylistButton(songId: SongId) {
     if (open) AddToPlaylistSheet(AddTarget.Songs(listOf(songId)), onDismiss = { open = false })
 }
 
-/** Shuffle, previous, play / pause, next, repeat. Shuffle and repeat light up in the accent colour while on. */
 @Composable
 private fun TransportRow(
     state: PlaybackState,

@@ -22,10 +22,6 @@ import dev.tomasflopes.musicplayer.ui.helper.LookingForHost
 import dev.tomasflopes.musicplayer.ui.nowplaying.NowPlayingSheet
 import dev.tomasflopes.musicplayer.ui.player.MiniPlayerHost
 
-/**
- * The mini-player sits directly above the tab bar, on every tab; tapping it opens the Now Playing sheet. The tab
- * that owns the screen showing stays selected on the pages opened from it (ADR 0114).
- */
 @Composable
 internal fun BottomChrome(
     onSelectTab: (TopLevelDestination) -> Unit,
@@ -38,7 +34,6 @@ internal fun BottomChrome(
     }
     val background = MaterialTheme.colorScheme.background
     Column(Modifier.fadeAbove(background).background(background)) {
-        // Above the mini-player: it takes its room from the page, so no button of the player moves.
         LookingForHost()
         MiniPlayerHost(onOpen = { onNowPlayingChange(true) })
         TabBar(onSelectTab, current)
@@ -47,7 +42,6 @@ internal fun BottomChrome(
 
 private val FadeHeight = 16.dp
 
-/** Draws a short fade into [colour] over the page just above, so lists disappear softly under the bottom bar. */
 private fun Modifier.fadeAbove(colour: Color) =
     drawBehind {
         val height = FadeHeight.toPx()
@@ -58,7 +52,6 @@ private fun Modifier.fadeAbove(colour: Color) =
         )
     }
 
-/** The tabs on the page's own background: the selected one is told by its filled icon, orange and weight. */
 @Composable
 private fun TabBar(
     onSelectTab: (TopLevelDestination) -> Unit,

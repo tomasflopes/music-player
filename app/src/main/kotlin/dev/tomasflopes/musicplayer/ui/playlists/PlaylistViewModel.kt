@@ -31,7 +31,6 @@ import javax.inject.Inject
 sealed interface PlaylistUiState {
     data object Loading : PlaylistUiState
 
-    /** The route named a playlist that does not exist (any more). */
     data object NotFound : PlaylistUiState
 
     data class Ready(
@@ -41,10 +40,6 @@ sealed interface PlaylistUiState {
     ) : PlaylistUiState
 }
 
-/**
- * One playlist: its songs in order, playing them, and editing it. The playlist is chosen by [open] from the route
- * argument. Every play carries the playlist id so the listening log can say where a song was played from (ADR 0042).
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class PlaylistViewModel
@@ -85,7 +80,6 @@ class PlaylistViewModel
             playback.play(PlayRequest(songs, index, shuffle, PlaySource.PLAYLIST, picked, ready.id.value))
         }
 
-        /** `false` when [name] is not a valid name; the playlist keeps its name then. */
         suspend fun rename(name: String): Boolean {
             val id = playlistId.value ?: return false
             return renamePlaylist(id, name)
@@ -96,7 +90,6 @@ class PlaylistViewModel
             viewModelScope.launch { store.delete(id) }
         }
 
-        /** Takes the song out and offers the shared undo, which puts it back at its place (ADR 0046). */
         fun remove(song: SongId) {
             val ready = state.value as? PlaylistUiState.Ready ?: return
             val removed = ready.songs.firstOrNull { it.id == song } ?: return
@@ -109,7 +102,6 @@ class PlaylistViewModel
             }
         }
 
-        /** Moves the song at [from] to [to] (both positions in the list on screen); out of range is ignored. */
         fun move(
             from: Int,
             to: Int,

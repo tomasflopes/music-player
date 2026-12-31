@@ -10,18 +10,10 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 
-/** Where the shortcuts go. */
 fun interface ShortcutSink {
-    /** Replaces them all; false when the system refused (its rate limit), so they are still the old ones. */
     fun publish(shortcuts: List<HelperChoice>): Boolean
 }
 
-/**
- * Keeps the app icon's shortcuts up to date. The system limits how often an app may set them, so it is asked only
- * when the list differs from the one it took last; a refused list is tried again at the next change or [refresh].
- *
- * @param changes emits whenever the list may differ; resolved lazily, inside [scope].
- */
 class ShortcutPublisher(
     private val changes: () -> Flow<Any>,
     private val find: suspend () -> List<HelperChoice>,
@@ -36,7 +28,6 @@ class ShortcutPublisher(
         scope.launch { merge(changes(), asked).conflate().collect { update() } }
     }
 
-    /** The app came to the front, which lifts the system's limit. */
     fun refresh() {
         asked.tryEmit(Unit)
     }

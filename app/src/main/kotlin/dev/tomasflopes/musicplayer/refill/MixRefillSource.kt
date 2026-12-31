@@ -15,13 +15,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
-/**
- * Refills a playing mix (design §7.6, ADR 0078): the next [MixConfig.batchSize] songs from [MixEngine.refill], logged
- * as `mix`. The mix is read again at each refill, so an edit applies at the next one and a deleted mix gives nothing.
- * What the mix learned from its own rows ([MixScoreBoard], ADR 0085) is read again too, so a skip a minute ago shapes
- * the next batch (refill batches log as `mix`, ADR 0079, and so feed the mix score). A steered mix (ADR 0147) aims at
- * the steering's level, and its anchor, while it is in the library, stands in for the mix's seeds.
- */
 class MixRefillSource(
     private val mixes: MixReader,
     private val vectors: SoundVectorSource,

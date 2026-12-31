@@ -21,12 +21,10 @@ private val BoxSize = 24.dp
 private val IconSize = 18.dp
 private val BorderWidth = 2.dp
 
-/** The band behind a picked row. */
 @Composable
 fun Modifier.pickedBackground(picked: Boolean): Modifier =
     if (picked) background(MaterialTheme.colorScheme.surfaceContainerHigh) else this
 
-/** The check mark of a row that can be picked: an orange rounded square once it is. */
 @Composable
 fun PickBox(
     checked: Boolean,

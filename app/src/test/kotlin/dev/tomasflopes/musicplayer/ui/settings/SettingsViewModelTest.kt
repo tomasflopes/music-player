@@ -50,7 +50,6 @@ class SettingsViewModelTest {
     private fun viewModel(vararg entries: FakeSettingsEntry) =
         SettingsViewModel(settings, artistPhotos, config, scanner, entries.toSet())
 
-    /** Keeps the state subscribed, as the screen does, so `value` follows the settings. */
     private fun TestScope.subscribed(viewModel: SettingsViewModel): SettingsViewModel {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
         return viewModel

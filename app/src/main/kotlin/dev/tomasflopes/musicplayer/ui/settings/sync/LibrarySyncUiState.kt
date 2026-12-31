@@ -17,13 +17,11 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** [fraction] is null while there is nothing to measure: the bar is indeterminate. */
 data class ProgressUi(
     val text: String,
     val fraction: Float?,
 )
 
-/** A run that waits for the owner. [key] is the manifest the question is about. */
 data class QuestionUi(
     val title: String,
     val text: String,
@@ -32,17 +30,14 @@ data class QuestionUi(
     val allowsShrink: Boolean,
 )
 
-/** The button under a message; the other actions have their own place on the screen. */
 enum class MessageAction { OPEN_TAILSCALE, REPLACE_TOKEN }
 
-/** What the screen itself knows, beside the saved state and the runs. */
 data class ScreenNotes(
     val blocked: SyncReport? = null,
     val notice: String? = null,
     val access: WriteAccess? = null,
 )
 
-/** Everything the Library sync screen and its Settings row draw. It never holds the token (ADR 0135). */
 data class LibrarySyncUiState(
     val enabled: Boolean,
     val address: String?,
@@ -111,10 +106,6 @@ private fun rowValue(
     }
 }
 
-/**
- * A run that asked is saved together with its question, so a missing question means it was asked in another music
- * folder and the controller left it out (ADR 0141): its numbers are that folder's.
- */
 private fun askedInAnotherFolder(status: SyncStatus): Boolean =
     status.pending == null &&
         status.last
@@ -122,7 +113,6 @@ private fun askedInAnotherFolder(status: SyncStatus): Boolean =
             ?.kind
             .let { it == ReportKind.NEEDS_CONFIRMATION || it == ReportKind.REFUSED_SHRUNK }
 
-/** The card or the write notice already says it; a granted folder makes the old grant message wrong. */
 private fun alreadySaid(
     status: SyncStatus,
     question: QuestionUi?,
@@ -205,7 +195,6 @@ private fun progressUi(p: SyncProgress?): ProgressUi {
 private val TIME = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 private val DAY_AND_TIME = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.ENGLISH)
 
-/** "08:14" for today, "21 Dec, 08:14" for any other day. */
 fun formatRunTime(
     atMs: Long,
     now: Instant,
@@ -216,7 +205,6 @@ fun formatRunTime(
     return (if (today) TIME else DAY_AND_TIME).format(at)
 }
 
-/** After a sentence the time goes on its own line. */
 fun withTime(
     text: String,
     time: String,

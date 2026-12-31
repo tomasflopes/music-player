@@ -8,10 +8,6 @@ import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
 import dev.tomasflopes.musicplayer.playback.PlayRequest
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 
-/**
- * Plays [period]'s most played songs in order, best first (ADR 0169), from [from] when a song was tapped. A song
- * no longer in the library is left out.
- */
 internal suspend fun PlaybackController.playTopSongs(
     period: StatsPeriod,
     source: PeriodStatsSource,

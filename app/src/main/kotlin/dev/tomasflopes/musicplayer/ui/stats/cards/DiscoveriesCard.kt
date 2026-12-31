@@ -34,10 +34,8 @@ import javax.inject.Inject
 
 private val TileCorner = RoundedCornerShape(20.dp)
 
-/** "New songs" says nothing when the log itself began in the period. */
 internal fun showsNewSongs(stats: PeriodStats): Boolean = stats.newDiscoveries.count > 0 && !stats.logStartsHere
 
-/** New songs and the comeback artist, side by side; one alone takes the width. */
 class DiscoveriesCard
     @Inject
     constructor() : WrappedCard {
@@ -123,7 +121,6 @@ private fun Comeback(
             .semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // The picture goes under the word: beside it, a narrow tile broke the word.
         Column(
             verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
             modifier = Modifier.padding(bottom = Spacing.s),

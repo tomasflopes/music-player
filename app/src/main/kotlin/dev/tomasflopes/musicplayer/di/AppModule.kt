@@ -25,7 +25,6 @@ import kotlinx.coroutines.Dispatchers
 import java.time.Clock
 import javax.inject.Singleton
 
-/** Where tunables and app-level services that several modules read are created, once. */
 private const val TINT_PIXELS = 32
 
 @Module
@@ -43,7 +42,6 @@ object AppModule {
     @Singleton
     fun clock(): Clock = Clock.systemUTC()
 
-    /** The one pending undo of the app, shared by the queue and playlists (ADR 0046). */
     @Provides
     @Singleton
     fun undoSlot(): UndoSlot = SingleUndoSlot()
@@ -63,7 +61,6 @@ object AppModule {
             }
         })
 
-    /** What the playback service reads covers through (notification, lock screen, car); shares the screens' cache. */
     @Provides
     @Singleton
     fun coverBitmapSource(loader: CoverArtLoader): CoverBitmapSource = CoverArtBitmapSource(loader)

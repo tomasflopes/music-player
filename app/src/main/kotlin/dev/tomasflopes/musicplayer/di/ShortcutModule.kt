@@ -29,7 +29,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import javax.inject.Singleton
 
-/** The app icon shortcuts (ADR 0154). */
 @Module
 @InstallIn(SingletonComponent::class)
 object ShortcutModule {
@@ -46,7 +45,6 @@ object ShortcutModule {
         messages: ShortMessages,
     ) = RunShortcut(mixes, { start(it) }, messages)
 
-    /** A mix created, renamed or deleted, a row in the log, or a scan that changed phase. */
     @Provides @Singleton
     fun shortcutPublisher(
         @ApplicationContext context: Context,

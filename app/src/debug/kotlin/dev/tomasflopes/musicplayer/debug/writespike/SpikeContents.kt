@@ -15,7 +15,6 @@ data class Fingerprint(
 
 private const val BUFFER = 64 * 1024
 
-/** Reads the stream to its end without holding it. */
 fun InputStream.fingerprint(): Fingerprint {
     val digest = MessageDigest.getInstance("SHA-256")
     val buffer = ByteArray(BUFFER)
@@ -29,7 +28,6 @@ fun InputStream.fingerprint(): Fingerprint {
     return Fingerprint(size, digest.digest().joinToString("") { "%02x".format(it) })
 }
 
-/** A tag and the audio after it. [body] is not copied, so many files can share one. */
 class BytesContent(
     val tag: ByteArray,
     val body: ByteArray,
@@ -46,7 +44,6 @@ class BytesContent(
     }
 }
 
-/** Writes half of [whole] and throws, as a lost connection would. */
 class BrokenContent(
     private val whole: BytesContent,
 ) : SpikeContent {
@@ -65,13 +62,11 @@ private const val ID3_HEADER = 10
 private const val SYNCHSAFE_BITS = 7
 private const val PADDING = 512
 
-/** The title of new content. It ends in " v2" and holds the run's [stamp], so no earlier run can pass for it. */
 fun titleOf(
     path: String,
     stamp: Long,
 ) = "${path.substringAfterLast('/')} rewritten $stamp v2"
 
-/** The new content of a song: a fresh ID3 tag plus [body], the old audio. */
 fun content(
     path: String,
     stamp: Long,

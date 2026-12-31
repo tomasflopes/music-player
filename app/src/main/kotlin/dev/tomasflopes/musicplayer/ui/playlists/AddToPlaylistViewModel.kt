@@ -27,7 +27,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-/** What "add to playlist" adds: chosen songs, a whole album (track order) or a whole artist (album by album). */
 sealed interface AddTarget {
     data class Songs(
         val ids: List<SongId>,
@@ -42,7 +41,6 @@ sealed interface AddTarget {
     ) : AddTarget
 }
 
-/** What is being added, as the sheet shows it on top: an [artist]'s picture, else the [cover] of a song, else none. */
 data class AddHeader(
     val title: String,
     val subtitle: String? = null,
@@ -50,10 +48,6 @@ data class AddHeader(
     val artist: ArtistId? = null,
 )
 
-/**
- * Behind [AddToPlaylistSheet]: the playlists, most recently used first, and the two things the sheet can do. Each
- * returns the line to show the owner, so the sheet can show it before it closes (ADR 0040).
- */
 @HiltViewModel
 class AddToPlaylistViewModel
     @Inject
@@ -70,7 +64,6 @@ class AddToPlaylistViewModel
         val playlists: StateFlow<List<PlaylistItem>> =
             reader.observeItems(songs).stateIn(viewModelScope, WhileSubscribed, emptyList())
 
-        /** Null when what was to be added has left the library. */
         suspend fun header(target: AddTarget): AddHeader? =
             when (target) {
                 is AddTarget.Songs -> {
@@ -95,7 +88,6 @@ class AddToPlaylistViewModel
             playlist: Playlist,
         ): String = AddMessage.of(run(target, playlist.id), playlist.name)
 
-        /** `null` when [rawName] is not a valid name; nothing is created then. */
         suspend fun createAndAdd(
             target: AddTarget,
             rawName: String,

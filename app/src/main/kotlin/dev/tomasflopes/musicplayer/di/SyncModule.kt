@@ -14,12 +14,10 @@ import javax.inject.Singleton
 private const val CONNECT_TIMEOUT_S = 5L
 private const val READ_TIMEOUT_S = 30L
 
-/** The OkHttp client of sync only, so no other `OkHttpClient` injection can pick it up. */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class SyncHttp
 
-/** The network side of sync (ADR 0127). Separate from Coil's client: no cache, no redirects. */
 @Module
 @InstallIn(SingletonComponent::class)
 object SyncModule {

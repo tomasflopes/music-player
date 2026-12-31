@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-/** The large title at the top of a tab. */
 @Composable
 fun ScreenTitle(
     text: String,

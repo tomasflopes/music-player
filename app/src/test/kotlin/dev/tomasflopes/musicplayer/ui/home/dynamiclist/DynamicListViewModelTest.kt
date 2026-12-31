@@ -36,7 +36,6 @@ class DynamicListViewModelTest {
     private val playback = FakePlaybackController()
     private val settings = FakeSettingsRepository()
 
-    // Added 5, 18 and 25 days ago, and one 400 days ago; the default window is 20 days.
     private val fiveDays = testSong(1, dateAddedEpochSec = daysAgo(5))
     private val eighteenDays = testSong(2, dateAddedEpochSec = daysAgo(18))
     private val twentyFiveDays = testSong(3, dateAddedEpochSec = daysAgo(25))
@@ -58,7 +57,6 @@ class DynamicListViewModelTest {
             settings,
         )
 
-    /** Opens [id] and keeps its state subscribed, as the screen does, so `value` follows the list. */
     private fun TestScope.open(
         viewModel: DynamicListViewModel,
         id: String = RecentlyAddedProvider.ID,
@@ -212,7 +210,6 @@ class DynamicListViewModelTest {
         runTest {
             val viewModel = open(viewModel())
 
-            // Ticked in the opposite order to the list (newest first): the list's order wins.
             viewModel.onPlayNextSelected(listOf(eighteenDays.id, fiveDays.id))
 
             assertEquals(listOf(listOf(fiveDays.ref, eighteenDays.ref)), playback.playNextCalls)

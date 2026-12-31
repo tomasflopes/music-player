@@ -14,11 +14,9 @@ import kotlinx.serialization.json.long
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
-/** The two JSON forms of a session: the file that resumes it and the JSON Lines export. */
 object LabelJson {
     private const val VERSION = 1
 
-    /** Throws [IllegalArgumentException] or [NoSuchElementException] when [text] is not a whole session. */
     fun decode(text: String): LabelSession {
         val json = Json.parseToJsonElement(text).jsonObject
         require(json.number("version").toInt() == VERSION) { "Unknown session version" }
@@ -51,7 +49,6 @@ object LabelJson {
             )
         }.toString()
 
-    /** A header line, then one line for every item that was rated or skipped; `item` counts from 1. */
     fun export(session: LabelSession): String {
         val header =
             buildJsonObject {

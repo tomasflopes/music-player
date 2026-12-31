@@ -10,7 +10,6 @@ import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.shuffle.shuffleAll
 import kotlinx.coroutines.flow.first
 
-/** Starts a choice of the card the way Home does, so the log rows carry the same source and mix id (ADR 0153). */
 class StartHelperChoice(
     private val startMix: suspend (MixId) -> Unit,
     private val providers: Set<DynamicListProvider>,
@@ -25,7 +24,6 @@ class StartHelperChoice(
         }
     }
 
-    /** As the list's own Play button does: in its order, from the first song. */
     private suspend fun playList(id: String) {
         val provider = providers.firstOrNull { it.id == id } ?: return
         val list = provider.songs().first()

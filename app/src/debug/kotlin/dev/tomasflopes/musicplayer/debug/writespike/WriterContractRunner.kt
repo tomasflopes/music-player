@@ -14,7 +14,6 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 
-/** Runs [LibraryWriterContract] against [SafLibraryWriter] rooted at `zz-sync-spike/contract`. */
 class WriterContractRunner
     @Inject
     constructor(

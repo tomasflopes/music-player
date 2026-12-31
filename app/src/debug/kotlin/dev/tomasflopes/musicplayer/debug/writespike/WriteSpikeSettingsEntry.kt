@@ -8,7 +8,6 @@ import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.SettingsGroup
 import javax.inject.Inject
 
-/** The row in Settings that opens the write spike. It exists only in debug builds (ADR 0019). */
 class WriteSpikeSettingsEntry
     @Inject
     constructor() : SettingsEntry {
@@ -27,7 +26,6 @@ class WriteSpikeSettingsEntry
         }
 
         private companion object {
-            /** After the other debug rows. */
             const val ORDER = 1_100
         }
     }

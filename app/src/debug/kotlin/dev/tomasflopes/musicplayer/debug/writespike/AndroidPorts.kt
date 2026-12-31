@@ -22,7 +22,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
-/** Reads through the SAF grant: it sees every file, `.partial` ones too, whatever access the candidate has. */
 class SafSpikeDisk
     @Inject
     constructor(
@@ -52,7 +51,6 @@ class SafSpikeDisk
             withContext(Dispatchers.IO) { open(path).use { it.readBytes() } }
     }
 
-/** The runner asks here; the activity launches the screen and answers. */
 @Singleton
 class ConsentBroker
     @Inject
@@ -122,7 +120,6 @@ class AppBackgroundWork
         }
     }
 
-/** Reads `song` and `play_event`; writes nothing. */
 class DbLibraryProbe
     @Inject
     constructor(

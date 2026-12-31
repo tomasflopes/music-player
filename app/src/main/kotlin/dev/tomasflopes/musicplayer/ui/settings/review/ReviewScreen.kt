@@ -62,7 +62,6 @@ private const val INTRO = "These songs aren't on the server. They keep playing u
 private const val SELECTED_ALPHA = 0.18f
 private val CardCorner = 18.dp
 
-/** Songs that are only on this phone (ADR 0138): keep, delete, or undo a keep. */
 @Composable
 fun ReviewScreen(
     onBack: () -> Unit,
@@ -185,7 +184,6 @@ private fun ReviewList(
     }
 }
 
-/** The second line is the path: a song renamed on the server has the same title twice. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ReviewSongRow(
@@ -249,7 +247,6 @@ private fun Heading(
     }
 }
 
-/** This row's part of its group's card: the list stays lazy, so the card is drawn row by row. */
 @Composable
 private fun Modifier.cardRow(
     index: Int,

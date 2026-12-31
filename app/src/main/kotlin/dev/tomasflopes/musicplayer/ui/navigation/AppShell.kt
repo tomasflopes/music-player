@@ -65,7 +65,6 @@ import dev.tomasflopes.musicplayer.ui.shell.ShellViewModel
 import dev.tomasflopes.musicplayer.ui.story.StoryRoute
 import dev.tomasflopes.musicplayer.ui.story.StoryScreen
 
-/** The app below the system bars: the folder prompt until a music folder is chosen, then the tabs. */
 @Composable
 fun AppShell(
     viewModel: ShellViewModel,
@@ -73,7 +72,6 @@ fun AppShell(
     onPickFolder: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // The Surface gives every state the theme's background and text colour, not only the ones inside a Scaffold.
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when (state) {
             ShellState.LOADING -> Unit
@@ -85,7 +83,6 @@ fun AppShell(
 
 private const val TABS_ROUTE = "tabs"
 
-/** The tabs, and over them the story, which has no navigation bar or mini-player. */
 @Composable
 private fun TabsAndStory(onPickFolder: () -> Unit) {
     val root = rememberNavController()
@@ -110,9 +107,7 @@ private fun Tabs(onPickFolder: () -> Unit) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val routes = remember(backStackEntry) { navController.tabRoutesOnStack() + backStackEntry?.destination?.route }
-    // Raised when Search is opened or tapped again on its first screen; the screen opens the keyboard once per value.
     val searchFocusRequest = rememberSaveable { mutableIntStateOf(0) }
-    // Raised when Stats is tapped again on its first screen.
     val statsResetRequest = rememberSaveable { mutableIntStateOf(0) }
     val onSelectTab: (TopLevelDestination) -> Unit = { destination ->
         when (TabTapRule.onTap(destination, routes)) {
@@ -127,11 +122,9 @@ private fun Tabs(onPickFolder: () -> Unit) {
         }
     }
 
-    // Hoisted so the shell's undo snackbar steps aside while the sheet, which covers it, shows its own.
     var nowPlayingOpen by rememberSaveable { mutableStateOf(false) }
     val openNewMix: (List<SongId>) -> Unit = { seeds ->
         nowPlayingOpen = false
-        // A new editor already open gives way to this one, so it is filled with these songs.
         navController.navigate(NewMixRoute.create(seeds)) { popUpTo(NewMixRoute.PATTERN) { inclusive = true } }
     }
     val openPage: (SongPage) -> Unit = { page ->
@@ -154,7 +147,6 @@ private fun Tabs(onPickFolder: () -> Unit) {
             },
         ) { padding ->
             val direction = LocalLayoutDirection.current
-            // Not the top: artist and album pages draw their picture behind the status bar (ADR 0171).
             val belowStatusBar =
                 PaddingValues(
                     start = padding.calculateStartPadding(direction),
@@ -179,7 +171,6 @@ private fun Pages(
     NavHost(
         navController = navController,
         startDestination = TopLevelDestination.HOME.route,
-        // Consumed, so a screen that makes room for the keyboard does not count the bottom bar twice.
         modifier = Modifier.padding(room).consumeWindowInsets(room),
     ) {
         appDestinations(navController, searchFocusRequest, statsResetRequest, onPickFolder)
@@ -229,7 +220,6 @@ private fun NavGraphBuilder.appDestinations(
     settingsDestination(navController, onPickFolder)
 }
 
-/** The screen of one dynamic list, opened from a Home card. */
 private fun NavGraphBuilder.dynamicListDestination(navController: NavHostController) {
     screen(
         route = DynamicListRoute.PATTERN,
@@ -242,10 +232,6 @@ private fun NavGraphBuilder.dynamicListDestination(navController: NavHostControl
     }
 }
 
-/**
- * The mix editor: one screen for a new mix and for an existing one, opened from the "Your mixes" row on Home, and for
- * a new one filled with songs from a selection or from Now playing ([LocalNewMix]).
- */
 private fun NavGraphBuilder.mixDestinations(navController: NavHostController) {
     screen(
         route = NewMixRoute.PATTERN,
@@ -264,7 +250,6 @@ private fun NavGraphBuilder.mixDestinations(navController: NavHostController) {
     }
 }
 
-/** The playlist page and its song picker, both opened from Home, Library or a new playlist. */
 private fun NavGraphBuilder.playlistDestinations(navController: NavHostController) {
     screen(
         route = PlaylistRoute.PATTERN,
@@ -289,10 +274,7 @@ private fun NavGraphBuilder.playlistDestinations(navController: NavHostControlle
     }
 }
 
-/**
- * The Search tab; its keyboard opens after the tab's enter animation, once per [focusRequest] value. The graph is
- * built once and remembered, so the value is passed as state and read inside the screen, never captured here.
- */
+// The graph is built once: read the focus request inside the screen, never capture its value here.
 private fun NavGraphBuilder.searchDestination(
     navController: NavHostController,
     focusRequest: IntState,
@@ -307,7 +289,6 @@ private fun NavGraphBuilder.searchDestination(
     }
 }
 
-/** Settings is a page opened from Home's gear, not a tab; the folder picker is the shell's own (ADR 0016). */
 private fun NavGraphBuilder.settingsDestination(
     navController: NavHostController,
     onPickFolder: () -> Unit,
@@ -330,10 +311,6 @@ private fun NavGraphBuilder.settingsDestination(
     }
 }
 
-/**
- * Switching tabs keeps each tab's state and never stacks copies of the same tab. Selecting Home from a page opened
- * from Home (Settings, a list, a playlist) pops to Home; restoring the saved state would bring the page back.
- */
 private fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
     val insideHome = HomeStackRule.popsToHome(currentDestination?.route, otherTabOnStack())
     if (destination == TopLevelDestination.HOME && insideHome) {

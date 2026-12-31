@@ -81,7 +81,6 @@ private class FakeCandidate(
     }
 }
 
-/** The stub android.jar gives no way to construct one. */
 private fun anyIntentSender(): IntentSender {
     val field = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe").apply { isAccessible = true }
     val unsafe = field.get(null)
@@ -159,7 +158,6 @@ class SpikeRunnerTest {
             assertTrue("MediaStore row right: 5 of 5" in report, report)
         }
 
-    /** A library that follows the disk: the title and size of what was written last. */
     private fun libraryProbe(
         follow: (Int) -> Boolean = { true },
         id: () -> Long = { 1 },

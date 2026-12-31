@@ -18,7 +18,6 @@ private val OnSurface = Palette.onSurface
 private val Container = Color(0xFF1C1B1A)
 private val ContainerHigh = Color(0xFF232221)
 
-/** The app's one fixed scheme: dark background, orange accents, no light mode (design 8.1). */
 private val MusicPlayerColors =
     darkColorScheme(
         primary = Orange,
@@ -27,7 +26,6 @@ private val MusicPlayerColors =
         onPrimaryContainer = OnOrangeContainer,
         secondary = Color(0xFF8A6D3B),
         onSecondary = Color(0xFFFFFFFF),
-        // The navigation bar's selected indicator uses the secondary container; without these it would be purple.
         secondaryContainer = OrangeContainer,
         onSecondaryContainer = OnOrangeContainer,
         background = Background,

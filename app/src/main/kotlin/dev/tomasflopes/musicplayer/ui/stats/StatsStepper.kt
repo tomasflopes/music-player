@@ -4,7 +4,6 @@ import dev.tomasflopes.musicplayer.core.taste.stats.StatsPeriod
 import java.time.Month
 import java.time.YearMonth
 
-/** Where the Stats header can go. Periods are newest first and all of one kind. */
 object StatsStepper {
     fun older(
         period: StatsPeriod,
@@ -16,10 +15,6 @@ object StatsStepper {
         periods: List<StatsPeriod>,
     ): StatsPeriod? = periods.lastOrNull { it.key > period.key }
 
-    /**
-     * The month to show when leaving [year]: the current one for the current year, else that year's last month
-     * with data, read from the year's [bars] (null while they are not loaded).
-     */
     fun monthOf(
         year: Int,
         current: YearMonth,

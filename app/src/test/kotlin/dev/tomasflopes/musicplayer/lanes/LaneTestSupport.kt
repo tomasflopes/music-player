@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import java.time.ZoneOffset
 
-/** Songs 1..120 are in lane 1 (level 0.2), 121..160 in lane 2 (level 0.8); the other lanes are empty. */
 internal val laneSongs: List<Song> =
     (1L..160L).map { testSong(it, artistId = it, title = "Title $it", artistName = "Artist $it") }
 

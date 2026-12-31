@@ -30,10 +30,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** At most this many matches of each kind are drawn, so a 16k library never makes a 16k-row list (ADR 0041). */
 private const val MATCH_LIMIT = 50
 
-/** A picked seed with the text that stands for it in the list. */
 data class SeedItem(
     val seed: MixSeed,
     val label: String,
@@ -47,15 +45,9 @@ data class MixEditorState(
     val songs: List<Song> = emptyList(),
     val artists: List<Artist> = emptyList(),
     val message: String? = null,
-    /** Whether saving still needs more songs or artists, so the screen says how many. */
     val needsMore: Boolean = true,
 )
 
-/**
- * The create and edit screen of a mix (design 7.6, ADR 0076): a name, 3 to 5 seeds and a search box over the songs and
- * artists of the library (a plain contains-match, as the playlist picker). The rules for names and seed counts are the
- * use cases' (`CreateMix`, `UpdateMix`); this class only holds what is on screen.
- */
 @HiltViewModel
 class MixEditorViewModel
     @Inject
@@ -71,14 +63,12 @@ class MixEditorViewModel
         private var mixId: MixId? = null
         private var originalSeedCount = 0
 
-        // What was typed or picked outlives the process; without it, the route or the stored mix fills the draft.
         private val restored = restoredDraft()
         private val draft = MutableStateFlow(restored ?: Draft())
 
         private val library = songs.observeSongs()
         private val artistList = artists.observeArtists()
 
-        /** Song labels and artist labels by id, for the seeds picked so far. */
         private val labels =
             combine(library, artistList) { allSongs, allArtists ->
                 allSongs.associate { it.id.value to "${it.title} - ${it.artistName}" } to
@@ -120,7 +110,6 @@ class MixEditorViewModel
             if (restored == null && seeds.isNotEmpty()) viewModelScope.launch { fill(seeds) }
         }
 
-        /** Starts a new mix from the songs of the route that are still in the library. */
         private suspend fun fill(ids: List<SongId>) {
             val found = songs.songsByIds(ids)
             val seeds = found.map { MixSeed(MixSeedKind.SONG, it.id.value) }.take(MixLimits.MAX_SEEDS)
@@ -132,7 +121,6 @@ class MixEditorViewModel
             }
         }
 
-        /** Loads [id] once, or starts an empty new mix when it is `null`. */
         suspend fun open(id: Long?) {
             if (id == null || mixId != null) return
             val mix = mixes.mix(MixId(id)) ?: return
@@ -155,7 +143,6 @@ class MixEditorViewModel
                 }
             }
 
-        /** Saves the mix; `true` when it was saved, otherwise [MixEditorState.message] says why not. */
         suspend fun save(): Boolean {
             val now = draft.value
             val id = mixId
@@ -177,7 +164,6 @@ class MixEditorViewModel
             return failure == null
         }
 
-        /** A new mix needs the usual minimum; a stored one that has fewer may be saved with as many as it had. */
         private fun minimumSeeds(): Int =
             if (mixId == null) {
                 MixLimits.CREATE_MIN_SEEDS
@@ -210,7 +196,6 @@ class MixEditorViewModel
         private fun songHaystack(song: Song): String =
             SortKey.of("${song.title} ${song.artistName} ${song.tagArtistName} ${song.albumTitle.orEmpty()}")
 
-        /** What the owner has typed and picked so far. */
         private data class Draft(
             val name: String = "",
             val query: String = "",

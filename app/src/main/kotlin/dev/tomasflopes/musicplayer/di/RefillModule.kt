@@ -44,12 +44,6 @@ import kotlinx.coroutines.flow.map
 import java.time.Clock
 import javax.inject.Singleton
 
-/**
- * Refill (ADR 0078, 0080, 0116): one source per kind of seed in a Hilt set, so a new kind is one more `@IntoSet`
- * line. The refiller runs on its own Default scope for the life of the process and reads its sources lazily. A failed
- * refill is logged and dropped, never fatal: the refiller reports it with its seed and epoch, and the scope's handler
- * is the last line for anything else.
- */
 @Module
 @InstallIn(SingletonComponent::class)
 object RefillModule {

@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** The app is offline except for artist photos (ADR 0028): the merged manifest asks for exactly these permissions. */
 class NoInternetPermissionTest {
     private fun manifest(property: String) = File(checkNotNull(System.getProperty(property))).readText()
 
@@ -48,13 +47,11 @@ class NoInternetPermissionTest {
                 "android.permission.READ_MEDIA_AUDIO",
             )
 
-        /** Added by libraries for their own use, never by this app's code (WorkManager, Media3 foreground service). */
         val PLATFORM_ADDED =
             setOf(
                 "android.permission.WAKE_LOCK",
                 "android.permission.FOREGROUND_SERVICE",
                 "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
-                // SyncWorker, a data-sync foreground service (ADR 0133).
                 "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
                 "android.permission.RECEIVE_BOOT_COMPLETED",
                 "android.permission.POST_NOTIFICATIONS",

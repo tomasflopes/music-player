@@ -18,10 +18,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * `HttpLibrarySource` against `FakeLibraryServer` on loopback, on the device (ADR 0127). The contract covers 200,
- * 304, 401, 206 resume, 416 and `If-Range` answering 200 after a change; cancelling mid-stream is checked here.
- */
 @RunWith(AndroidJUnit4::class)
 class HttpLibrarySourceInstrumentedTest {
     private val client = OkHttpClient()

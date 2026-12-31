@@ -14,7 +14,6 @@ import kotlinx.coroutines.withContext
 
 private const val SAMPLE_PIXELS = 32
 
-/** The tint of an artist's photo, read through the loader that shows it, so it shares its cache. `null` until known. */
 @Composable
 fun rememberPhotoTint(
     host: ArtistImageHost?,

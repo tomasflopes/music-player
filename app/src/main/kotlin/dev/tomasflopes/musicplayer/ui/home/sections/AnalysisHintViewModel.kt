@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Whether Home shows the import hint, from the analysis progress and whether it was closed. */
 @HiltViewModel
 class AnalysisHintViewModel
     @Inject

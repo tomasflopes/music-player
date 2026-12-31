@@ -8,7 +8,6 @@ import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.SettingsGroup
 import javax.inject.Inject
 
-/** The row in Settings that opens the sync test. It exists only in debug builds (ADR 0019). */
 class SyncTestSettingsEntry
     @Inject
     constructor() : SettingsEntry {
@@ -27,7 +26,6 @@ class SyncTestSettingsEntry
         }
 
         private companion object {
-            /** After "Write test". */
             const val ORDER = 1_200
         }
     }

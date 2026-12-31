@@ -15,7 +15,6 @@ import dev.tomasflopes.musicplayer.core.model.Artist
 import dev.tomasflopes.musicplayer.ui.theme.ArtSize
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-/** One artist in any list: a round avatar, the name as tagged and how many songs they have. */
 @Composable
 fun ArtistRow(
     artist: Artist,

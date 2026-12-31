@@ -14,7 +14,6 @@ import dev.tomasflopes.musicplayer.core.model.playlists.SaveAsPlaylist
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import java.time.Clock
 
-/** The playlist use cases are plain classes in `:core:model`; the annotations live here (plan D5). */
 @Module
 @InstallIn(SingletonComponent::class)
 object PlaylistModule {

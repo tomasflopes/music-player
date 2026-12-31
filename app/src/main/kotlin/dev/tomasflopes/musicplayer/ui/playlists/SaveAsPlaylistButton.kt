@@ -20,10 +20,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
-/**
- * "Save as playlist": asks for a name (starting at [defaultName]), then runs [save] and shows its message
- * (ADR 0044). [save] is `viewModel.saveList(...)` for a list or `viewModel.saveQueue(...)` for the queue.
- */
 @Composable
 fun SaveAsPlaylistButton(
     defaultName: String,

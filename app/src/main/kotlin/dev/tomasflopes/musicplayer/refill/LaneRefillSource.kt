@@ -14,11 +14,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
-/**
- * Refills a playing lane (ADR 0156, 0158) from the seeds of the queue's own day, also after midnight, over the lane's
- * songs, logged as `lane`. A steered lane (ADR 0147) picks from the whole library, since one lane has too few songs
- * far from its own loudness; an anchor in the library stands in for the seeds.
- */
 class LaneRefillSource(
     private val lanes: Lanes,
     private val library: RefillLibrary,

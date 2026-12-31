@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 
-/** Radii of the grooves as shares of the disc, the brighter ones first. */
 private val BRIGHT = listOf(0.82f, 0.64f, 0.48f)
 private val FAINT = listOf(0.94f, 0.76f, 0.70f, 0.58f, 0.54f)
 private const val LABEL = 0.31f
@@ -16,7 +15,6 @@ private const val BRIGHT_ALPHA = 0.8f
 private const val FAINT_ALPHA = 0.35f
 private const val RING_WIDTH = 0.027f
 
-/** A record seen from above. With [ringed], the label has a dark ring and a spindle. */
 fun DrawScope.record(
     center: Offset,
     radius: Float,

@@ -30,7 +30,6 @@ import org.junit.jupiter.api.Test
 class AlbumViewModelTest {
     private val album = testAlbum(10, "Two Discs", "Sample", coverSongId = 21)
 
-    // Out of tag order on purpose; the reader's contract is AlbumOrder, so the fake is given them sorted.
     private val discOneTrackOne = testSong(21, albumId = 10, trackNumber = 1, discNumber = 1, hasCover = true)
     private val discOneTrackTwo = testSong(22, albumId = 10, trackNumber = 2, discNumber = 1)
     private val discTwoTrackOne = testSong(23, albumId = 10, trackNumber = 1, discNumber = 2)
@@ -63,7 +62,6 @@ class AlbumViewModelTest {
     @AfterEach
     fun tearDown() = Dispatchers.resetMain()
 
-    /** Opens [id] and keeps its state subscribed, as the screen does, so `value` follows the album. */
     private fun TestScope.open(id: Long = 10): AlbumViewModel {
         val viewModel = AlbumViewModel(playback, songs, albums)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }

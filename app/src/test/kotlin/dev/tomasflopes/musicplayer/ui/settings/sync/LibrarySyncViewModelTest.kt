@@ -47,7 +47,6 @@ class LibrarySyncViewModelTest {
             override suspend fun access() = access
         }
 
-    /** As Android does: a grant is kept only when it holds one, from before or from the picker. */
     private val grant =
         WriteGrant { uri ->
             if (held) {

@@ -15,10 +15,6 @@ import dev.tomasflopes.musicplayer.ui.components.AlphabetRail
 import dev.tomasflopes.musicplayer.ui.components.AlphabetRailWidth
 import kotlinx.coroutines.launch
 
-/**
- * A lazy list with stable [key]s and an A-Z rail over [list]'s sections. Rows leave room for the rail on the right;
- * a row gets its position in the list so a tap can say where playback starts.
- */
 @Composable
 internal fun <T> IndexedLazyList(
     list: IndexedList<T>,

@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 
-/** Debug → Sync test: download, resume and delete against a fake or the real server, in Music/zz-sync-spike. */
 @Composable
 fun SyncTestScreen(
     viewModel: SyncTestViewModel,

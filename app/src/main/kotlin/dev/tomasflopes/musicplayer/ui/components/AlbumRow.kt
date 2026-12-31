@@ -16,7 +16,6 @@ import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.ui.theme.ArtSize
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-/** One album in any list. [cover] is any song of the album, since covers are read from the files. */
 @Composable
 fun AlbumRow(
     album: Album,

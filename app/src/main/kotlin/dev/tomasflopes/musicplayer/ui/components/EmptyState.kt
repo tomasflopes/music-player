@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-/** What a list shows when there is nothing to list. */
 @Composable
 fun EmptyState(
     text: String,

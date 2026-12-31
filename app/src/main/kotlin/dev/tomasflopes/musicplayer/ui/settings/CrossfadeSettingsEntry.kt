@@ -29,7 +29,6 @@ import kotlin.math.roundToInt
 
 private const val MS_PER_SECOND = 1_000f
 
-/** Crossfade in Settings (phase 6, ADR 0019): an on/off switch and, while it is on, a one to twelve second slider. */
 class CrossfadeSettingsEntry
     @Inject
     constructor() : SettingsEntry {
@@ -45,7 +44,6 @@ class CrossfadeSettingsEntry
         }
 
         private companion object {
-            /** After the built-in rows, before the debug entries (1_000 and up). */
             const val ORDER = 100
         }
     }
@@ -90,7 +88,6 @@ private fun CrossfadeRow(
     }
 }
 
-/** The style of a transition: the phase 6 crossfade, or beat-matched DJ mixes that fall back to the crossfade. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StyleChips(

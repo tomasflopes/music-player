@@ -1,6 +1,5 @@
 package dev.tomasflopes.musicplayer.debug.writespike
 
-/** What the check after a kill needs from before it: the process that knew it is gone. */
 data class Held(
     val songId: Long,
     val old: Fingerprint,

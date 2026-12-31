@@ -25,7 +25,6 @@ import dev.tomasflopes.musicplayer.ui.art.coverTile
 
 private val InitialsSize = 72.dp
 
-/** [song]'s cover filling the space, cropped from its centre, or its initials tile. Decorative. */
 @Composable
 fun CoverFill(
     song: Song?,
@@ -50,7 +49,6 @@ fun CoverFill(
     }
 }
 
-/** Sized from the picture, not from the font scale: the letters are a picture. */
 @Composable
 internal fun LargeInitials(
     text: String,
