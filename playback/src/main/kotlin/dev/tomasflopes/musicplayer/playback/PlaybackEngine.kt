@@ -255,9 +255,7 @@ internal class PlaybackEngine(
                 request.shuffle,
                 randomStart,
                 request.playlistId,
-                request.mixId,
-                request.soloSeed,
-                request.laneSeed,
+                request.seed,
             )
             prepareWindow()
             sync.onQueueReplaced()
@@ -402,9 +400,7 @@ internal class PlaybackEngine(
                     removed.source,
                     removed.manual,
                     removed.playlistId,
-                    removed.mixId,
-                    removed.soloSeed,
-                    removed.laneSeed,
+                    removed.seed,
                 ),
             )
             prepareWindow()

@@ -2,6 +2,7 @@ package dev.tomasflopes.musicplayer.playback
 
 import dev.tomasflopes.musicplayer.core.model.SongRef
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
+import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 
 data class RemovedQueueEntry(
     val index: Int,
@@ -12,7 +13,5 @@ data class RemovedQueueEntry(
     val wasCurrent: Boolean,
     val positionMs: Long,
     val wasPlaying: Boolean,
-    val mixId: Long? = null,
-    val soloSeed: Long? = null,
-    val laneSeed: Long? = null,
+    val seed: RefillSeed? = null,
 )

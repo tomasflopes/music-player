@@ -5,6 +5,7 @@ import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.SongRef
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.log.StartedBy
+import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.playback.queue.QueueEntry
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -17,7 +18,7 @@ class PlayEventTrackerMixTest {
     private fun entry(
         manual: Boolean = false,
         mixId: Long? = null,
-    ) = QueueEntry(SongRef(SongId(7), ArtistId(1)), PlaySource.MIX, manual, mixId = mixId)
+    ) = QueueEntry(SongRef(SongId(7), ArtistId(1)), PlaySource.MIX, manual, seed = mixId?.let(RefillSeed::Mix))
 
     @Test
     fun `a row logs the mix its entry came from`() {

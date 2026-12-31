@@ -2,7 +2,6 @@ package dev.tomasflopes.musicplayer.playback.queue
 
 import dev.tomasflopes.musicplayer.core.model.SongRef
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
-import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 
 data class QueueEntry(
@@ -10,16 +9,16 @@ data class QueueEntry(
     val source: PlaySource,
     val manual: Boolean,
     val playlistId: Long? = null,
-    val mixId: Long? = null,
-    val soloSeed: Long? = null,
-    val laneSeed: Long? = null,
+    val seed: RefillSeed? = null,
 ) {
-    val refillSeed: RefillSeed?
-        get() =
-            mixId?.let(RefillSeed::Mix)
-                ?: soloSeed?.let(RefillSeed::Song)
-                ?: laneSeed?.let(LaneDay::unpack)?.let(RefillSeed::Lane)
+    val mixId: Long? get() = (seed as? RefillSeed.Mix)?.id
 }
+
+internal fun RefillSeed.keptOnEntry(): RefillSeed? =
+    when (this) {
+        is RefillSeed.Mix, is RefillSeed.Song, is RefillSeed.Lane -> this
+        RefillSeed.Discover, RefillSeed.Shuffle -> null
+    }
 
 enum class RepeatMode { OFF, ALL, ONE }
 

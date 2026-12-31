@@ -7,6 +7,7 @@ import dev.tomasflopes.musicplayer.core.model.mixes.MixReader
 import dev.tomasflopes.musicplayer.core.model.ports.PlayedSinceSource
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
+import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.ref
 import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
 import dev.tomasflopes.musicplayer.core.taste.mix.MixEngine
@@ -61,5 +62,5 @@ internal fun mixRequest(
     shuffle = false,
     source = PlaySource.MIX,
     picked = true,
-    mixId = id.value,
+    seed = RefillSeed.Mix(id.value),
 )

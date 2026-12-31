@@ -18,22 +18,22 @@ class QueueCodecBytesTest {
     private val list = (1L..6L).map(::ref)
 
     private fun saved(): SavedQueue {
-        val later = LaneDay(4, 20_001).packed()
-        val earlier = LaneDay(2, 20_000).packed()
+        val later = RefillSeed.Lane(LaneDay(4, 20_001))
+        val earlier = RefillSeed.Lane(LaneDay(2, 20_000))
         val entries =
             listOf(
-                QueueEntry(list[4], PlaySource.PLAYLIST, manual = false, playlistId = 30L, mixId = 12L),
-                QueueEntry(list[1], PlaySource.MIX, manual = false, mixId = 12L),
+                QueueEntry(list[4], PlaySource.PLAYLIST, manual = false, playlistId = 30L, seed = RefillSeed.Mix(12)),
+                QueueEntry(list[1], PlaySource.MIX, manual = false, seed = RefillSeed.Mix(12)),
                 QueueEntry(list[0], PlaySource.PLAYLIST, manual = false, playlistId = 5L),
                 QueueEntry(list[2], PlaySource.QUEUE, manual = true),
-                QueueEntry(list[5], PlaySource.RADIO, manual = false, soloSeed = 90L),
-                QueueEntry(list[3], PlaySource.RADIO, manual = false, soloSeed = 7L),
-                QueueEntry(list[4], PlaySource.RADIO, manual = false, soloSeed = 90L),
-                QueueEntry(list[1], PlaySource.LANE, manual = false, laneSeed = later),
-                QueueEntry(list[0], PlaySource.LANE, manual = false, laneSeed = earlier),
-                QueueEntry(list[2], PlaySource.LANE, manual = false, laneSeed = later),
-                QueueEntry(list[5], PlaySource.MIX, manual = false, mixId = 3L),
-                QueueEntry(list[3], PlaySource.MIX, manual = false, mixId = 12L),
+                QueueEntry(list[5], PlaySource.RADIO, manual = false, seed = RefillSeed.Song(90)),
+                QueueEntry(list[3], PlaySource.RADIO, manual = false, seed = RefillSeed.Song(7)),
+                QueueEntry(list[4], PlaySource.RADIO, manual = false, seed = RefillSeed.Song(90)),
+                QueueEntry(list[1], PlaySource.LANE, manual = false, seed = later),
+                QueueEntry(list[0], PlaySource.LANE, manual = false, seed = earlier),
+                QueueEntry(list[2], PlaySource.LANE, manual = false, seed = later),
+                QueueEntry(list[5], PlaySource.MIX, manual = false, seed = RefillSeed.Mix(3)),
+                QueueEntry(list[3], PlaySource.MIX, manual = false, seed = RefillSeed.Mix(12)),
                 QueueEntry(ref(99, artist = 7), PlaySource.QUEUE, manual = true),
             )
         return SavedQueue(QueueSnapshot(entries, list, 3, shuffled = true, repeatMode = RepeatMode.ALL), 42_123L)
@@ -54,8 +54,8 @@ class QueueCodecBytesTest {
         val entries =
             listOf(
                 QueueEntry(list[0], PlaySource.PLAYLIST, manual = false, playlistId = 7L),
-                QueueEntry(list[1], PlaySource.MIX, manual = false, mixId = 3L),
-                QueueEntry(list[2], PlaySource.RADIO, manual = false, soloSeed = 8L),
+                QueueEntry(list[1], PlaySource.MIX, manual = false, seed = RefillSeed.Mix(3)),
+                QueueEntry(list[2], PlaySource.RADIO, manual = false, seed = RefillSeed.Song(8)),
                 QueueEntry(list[3], PlaySource.QUEUE, manual = true),
                 QueueEntry(list[4], PlaySource.ALBUM, manual = false),
             )
@@ -70,7 +70,7 @@ class QueueCodecBytesTest {
 
         assertEquals(
             listOf(RefillSeed.Mix(3), RefillSeed.Song(8), RefillSeed.Lane(LaneDay(4, 20_000)), null),
-            decoded.snapshot.entries.map { it.refillSeed },
+            decoded.snapshot.entries.map { it.seed },
         )
     }
 

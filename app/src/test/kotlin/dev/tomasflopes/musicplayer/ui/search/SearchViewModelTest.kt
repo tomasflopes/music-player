@@ -8,6 +8,7 @@ import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.log.SearchEvent
 import dev.tomasflopes.musicplayer.core.model.log.SearchItemType
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
+import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.ref
 import dev.tomasflopes.musicplayer.core.search.SearchResults
 import dev.tomasflopes.musicplayer.fakes.FakeAlbumReader
@@ -94,7 +95,14 @@ class SearchViewModelTest {
     private val featureReader = FakeSongFeatureReader(mapOf(night.id to listOf("Ed")))
 
     private fun soloRequest(song: Song) =
-        PlayRequest(listOf(song.ref), 0, shuffle = false, PlaySource.SEARCH, picked = true, soloSeed = song.id.value)
+        PlayRequest(
+            listOf(song.ref),
+            0,
+            shuffle = false,
+            PlaySource.SEARCH,
+            picked = true,
+            seed = RefillSeed.Song(song.id.value),
+        )
 
     private val clock = Clock.fixed(Instant.ofEpochMilli(NOW), ZoneOffset.UTC)
 

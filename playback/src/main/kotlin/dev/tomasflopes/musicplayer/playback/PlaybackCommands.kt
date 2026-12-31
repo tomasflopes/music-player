@@ -44,9 +44,6 @@ internal object PlaybackCommands {
     private const val SOURCE = "source"
     private const val PICKED = "picked"
     private const val PLAYLIST_ID = "playlistId"
-    private const val MIX_ID = "mixId"
-    private const val SOLO_SEED = "soloSeed"
-    private const val LANE_SEED = "laneSeed"
     private const val SEED_KIND = "seedKind"
     private const val SEED_ID = "seedId"
     private const val SEED_MIX = "mix"
@@ -86,9 +83,7 @@ internal object PlaybackCommands {
             putString(SOURCE, request.source.wire)
             putBoolean(PICKED, request.picked)
             request.playlistId?.let { putLong(PLAYLIST_ID, it) }
-            request.mixId?.let { putLong(MIX_ID, it) }
-            request.soloSeed?.let { putLong(SOLO_SEED, it) }
-            request.laneSeed?.let { putLong(LANE_SEED, it) }
+            request.seed?.let { putSeed(it) }
         }
 
     fun requestOf(bundle: Bundle) =
@@ -99,9 +94,7 @@ internal object PlaybackCommands {
             source = PlaySource.fromWire(bundle.getString(SOURCE) ?: PlaySource.SONGS.wire),
             picked = bundle.getBoolean(PICKED),
             playlistId = if (bundle.containsKey(PLAYLIST_ID)) bundle.getLong(PLAYLIST_ID) else null,
-            mixId = if (bundle.containsKey(MIX_ID)) bundle.getLong(MIX_ID) else null,
-            soloSeed = if (bundle.containsKey(SOLO_SEED)) bundle.getLong(SOLO_SEED) else null,
-            laneSeed = if (bundle.containsKey(LANE_SEED)) bundle.getLong(LANE_SEED) else null,
+            seed = storedSeedOf(bundle),
         )
 
     fun bundleOf(
@@ -110,6 +103,12 @@ internal object PlaybackCommands {
         epoch: Int,
         source: PlaySource,
     ) = bundleOf(songs).apply {
+        putSeed(seed)
+        putInt(EPOCH, epoch)
+        putString(SOURCE, source.wire)
+    }
+
+    private fun Bundle.putSeed(seed: RefillSeed) {
         val (kind, id) =
             when (seed) {
                 is RefillSeed.Mix -> SEED_MIX to seed.id
@@ -120,9 +119,9 @@ internal object PlaybackCommands {
             }
         putString(SEED_KIND, kind)
         putLong(SEED_ID, id)
-        putInt(EPOCH, epoch)
-        putString(SOURCE, source.wire)
     }
+
+    private fun storedSeedOf(bundle: Bundle): RefillSeed? = if (bundle.containsKey(SEED_KIND)) seedOf(bundle) else null
 
     fun seedOf(bundle: Bundle): RefillSeed {
         val id = bundle.getLong(SEED_ID)
@@ -181,9 +180,7 @@ internal object PlaybackCommands {
             putString(SOURCE, removed.source.wire)
             putBoolean(MANUAL, removed.manual)
             removed.playlistId?.let { putLong(PLAYLIST_ID, it) }
-            removed.mixId?.let { putLong(MIX_ID, it) }
-            removed.soloSeed?.let { putLong(SOLO_SEED, it) }
-            removed.laneSeed?.let { putLong(LANE_SEED, it) }
+            removed.seed?.let { putSeed(it) }
             putBoolean(WAS_CURRENT, removed.wasCurrent)
             putLong(POSITION, removed.positionMs)
             putBoolean(WAS_PLAYING, removed.wasPlaying)
@@ -199,8 +196,6 @@ internal object PlaybackCommands {
             wasCurrent = bundle.getBoolean(WAS_CURRENT),
             positionMs = bundle.getLong(POSITION),
             wasPlaying = bundle.getBoolean(WAS_PLAYING),
-            mixId = if (bundle.containsKey(MIX_ID)) bundle.getLong(MIX_ID) else null,
-            soloSeed = if (bundle.containsKey(SOLO_SEED)) bundle.getLong(SOLO_SEED) else null,
-            laneSeed = if (bundle.containsKey(LANE_SEED)) bundle.getLong(LANE_SEED) else null,
+            seed = storedSeedOf(bundle),
         )
 }

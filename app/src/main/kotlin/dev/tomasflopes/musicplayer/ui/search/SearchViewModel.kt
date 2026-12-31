@@ -14,6 +14,7 @@ import dev.tomasflopes.musicplayer.core.model.ports.SearchHistoryWriter
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.core.model.ports.SongFeatureReader
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
+import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.ref
 import dev.tomasflopes.musicplayer.core.search.AlbumHit
 import dev.tomasflopes.musicplayer.core.search.ArtistHit
@@ -162,7 +163,7 @@ class SearchViewModel
                     shuffle = false,
                     PlaySource.SEARCH,
                     picked = true,
-                    soloSeed = song.id.value,
+                    seed = RefillSeed.Song(song.id.value),
                 )
             } else {
                 PlayRequest(shown.map { it.ref }, index, shuffle = false, PlaySource.SEARCH, picked = true)

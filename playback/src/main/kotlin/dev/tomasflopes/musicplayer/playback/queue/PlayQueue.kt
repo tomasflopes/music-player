@@ -48,9 +48,7 @@ class PlayQueue(
         shuffled: Boolean,
         randomStart: Boolean = false,
         playlistId: Long? = null,
-        mixId: Long? = null,
-        soloSeed: Long? = null,
-        laneSeed: Long? = null,
+        seed: RefillSeed? = null,
     ) {
         epoch++
         forgetSteering()
@@ -61,7 +59,8 @@ class PlayQueue(
         entries.clear()
         val manualAhead = pendingManual.map { it.ref }
         val order = ordering.initial(songs, startIndex, source, shuffled, randomStart, manualAhead)
-        entries += order.map { QueueEntry(it, label, manual = false, playlistId, mixId, soloSeed, laneSeed) }
+        val kept = seed?.keptOnEntry()
+        entries += order.map { QueueEntry(it, label, manual = false, playlistId, kept) }
         currentIndex =
             when {
                 entries.isEmpty() -> -1
@@ -130,12 +129,8 @@ class PlayQueue(
         seed: RefillSeed,
     ): List<QueueEntry> {
         val label = source.withShuffle(shuffled)
-        val mixId = (seed as? RefillSeed.Mix)?.id
-        val soloSeed = (seed as? RefillSeed.Song)?.id
-        val laneSeed = (seed as? RefillSeed.Lane)?.day?.packed()
-        return songs.map {
-            QueueEntry(it, label, manual = false, mixId = mixId, soloSeed = soloSeed, laneSeed = laneSeed)
-        }
+        val kept = seed.keptOnEntry()
+        return songs.map { QueueEntry(it, label, manual = false, seed = kept) }
     }
 
     fun refillSignal(): RefillSignal? {
@@ -155,7 +150,7 @@ class PlayQueue(
         val kept = keptBySteering()
         return RefillSignal(
             seed =
-                entries.lastOrNull { !it.manual }?.refillSeed
+                entries.lastOrNull { !it.manual }?.seed
                     ?: RefillSeed.Song(playing.ref.songId.value),
             nonManualAhead = 0,
             queued = kept.map { it.ref },
@@ -241,7 +236,7 @@ class PlayQueue(
         val last = entries.lastOrNull { !it.manual }
         return when {
             last == null || repeatMode != RepeatMode.OFF -> null
-            last.refillSeed != null -> last.refillSeed
+            last.seed != null -> last.seed
             last.source == PlaySource.DISCOVER -> RefillSeed.Discover
             shuffled -> RefillSeed.Shuffle
             else -> null

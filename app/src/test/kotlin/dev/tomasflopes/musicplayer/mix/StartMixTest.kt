@@ -5,6 +5,7 @@ import dev.tomasflopes.musicplayer.core.model.mixes.Mix
 import dev.tomasflopes.musicplayer.core.model.mixes.MixId
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeed
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeedKind
+import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
 import dev.tomasflopes.musicplayer.core.taste.mix.MixEngine
@@ -69,7 +70,7 @@ class StartMixTest {
             assertEquals(false, request.shuffle)
             assertEquals(PlaySource.MIX, request.source)
             assertEquals(true, request.picked)
-            assertEquals(3L, request.mixId)
+            assertEquals(RefillSeed.Mix(3), request.seed)
             assertEquals(null, request.playlistId)
             assertEquals(25, request.songs.size)
             assertTrue(messages.shown.isEmpty())

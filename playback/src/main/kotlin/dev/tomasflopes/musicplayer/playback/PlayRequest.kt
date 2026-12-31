@@ -2,6 +2,7 @@ package dev.tomasflopes.musicplayer.playback
 
 import dev.tomasflopes.musicplayer.core.model.SongRef
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
+import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 
 data class PlayRequest(
     val songs: List<SongRef>,
@@ -10,7 +11,5 @@ data class PlayRequest(
     val source: PlaySource,
     val picked: Boolean,
     val playlistId: Long? = null,
-    val mixId: Long? = null,
-    val soloSeed: Long? = null,
-    val laneSeed: Long? = null,
+    val seed: RefillSeed? = null,
 )

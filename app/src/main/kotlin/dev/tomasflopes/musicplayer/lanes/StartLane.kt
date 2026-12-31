@@ -5,6 +5,7 @@ import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeed
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeedKind
 import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
+import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.ref
 import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
 import dev.tomasflopes.musicplayer.core.taste.lanes.LaneScoreBoard
@@ -54,7 +55,7 @@ class StartLane(
                     shuffle = false,
                     source = PlaySource.LANE,
                     picked = true,
-                    laneSeed = day.packed(),
+                    seed = RefillSeed.Lane(day),
                 ),
             )
         }

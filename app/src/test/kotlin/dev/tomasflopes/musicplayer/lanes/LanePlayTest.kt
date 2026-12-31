@@ -63,7 +63,7 @@ class LanePlayTest {
             start()(day)
             val request = playback.requests.single()
             assertEquals(PlaySource.LANE, request.source)
-            assertEquals(day.packed(), request.laneSeed)
+            assertEquals(RefillSeed.Lane(day), request.seed)
             val queued = request.songs.map { it.songId.value }.toMutableList()
 
             repeat(3) {

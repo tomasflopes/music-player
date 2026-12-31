@@ -49,7 +49,7 @@ class PlayQueueSteerTest {
 
         queue.entries().takeLast(2).forEach {
             assertEquals(PlaySource.RADIO, it.source)
-            assertEquals(solo, it.refillSeed)
+            assertEquals(solo, it.seed)
             assertNull(it.playlistId)
             assertFalse(it.manual)
         }
@@ -59,7 +59,7 @@ class PlayQueueSteerTest {
     @Test
     fun `a mix stays the mix`() {
         val queue = PlayQueue(ReverseShuffle, Random(1))
-        queue.replace(refs("ABC"), 0, PlaySource.MIX, shuffled = false, mixId = 4)
+        queue.replace(refs("ABC"), 0, PlaySource.MIX, shuffled = false, seed = RefillSeed.Mix(4))
 
         assertEquals(RefillSeed.Mix(4), queue.steerSignal()!!.seed)
         queue.steer("XY", RefillSeed.Mix(4), PlaySource.MIX)

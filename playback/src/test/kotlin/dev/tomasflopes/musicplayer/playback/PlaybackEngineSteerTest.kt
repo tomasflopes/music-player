@@ -27,7 +27,7 @@ class PlaybackEngineSteerTest {
                 crossfadeSettings = { CrossfadeSettings(enabled = true) },
                 inLibrary = { id: SongId -> id.value.toInt().toChar() in left },
             )
-        harness.engine.play(PlayRequest(refs("ABC"), 0, false, PlaySource.MIX, picked = true, mixId = 4))
+        harness.engine.play(PlayRequest(refs("ABC"), 0, false, PlaySource.MIX, picked = true, seed = RefillSeed.Mix(4)))
         harness.state.playing = true
         harness.state.listener?.onIsPlayingChanged(true)
         return harness

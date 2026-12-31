@@ -3,6 +3,7 @@ package dev.tomasflopes.musicplayer.ui.lanes
 import dev.tomasflopes.musicplayer.core.analysis.ActiveProfilerVersion
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
+import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
 import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
@@ -130,8 +131,8 @@ class LanesViewModelTest {
                     .day.epochDay,
             )
             assertEquals(
-                card.day.packed(),
-                playback.requests.single().laneSeed,
+                RefillSeed.Lane(card.day),
+                playback.requests.single().seed,
             )
         }
 }

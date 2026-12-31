@@ -17,7 +17,14 @@ class PlaybackEngineRefillTest {
     private fun seeded(names: String): EngineHarness =
         EngineHarness(names).also {
             it.engine.play(
-                PlayRequest(refs(names), 0, shuffle = false, PlaySource.SEARCH, picked = true, soloSeed = 9L),
+                PlayRequest(
+                    refs(names),
+                    0,
+                    shuffle = false,
+                    PlaySource.SEARCH,
+                    picked = true,
+                    seed = RefillSeed.Song(9),
+                ),
             )
         }
 
@@ -107,31 +114,33 @@ class PlaybackEngineRefillTest {
     fun `playing with a solo seed marks every entry of the queue`() {
         val harness = EngineHarness("A")
 
-        harness.engine.play(PlayRequest(refs("A"), 0, shuffle = false, PlaySource.SEARCH, picked = true, soloSeed = 9L))
+        harness.engine.play(
+            PlayRequest(refs("A"), 0, shuffle = false, PlaySource.SEARCH, picked = true, seed = RefillSeed.Song(9)),
+        )
 
         assertEquals(seed, harness.queue.refillSignal()?.seed)
         assertEquals(
-            listOf<Long?>(9L),
+            listOf<RefillSeed?>(RefillSeed.Song(9)),
             harness.queue
                 .snapshot()
                 .entries
-                .map { it.soloSeed },
+                .map { it.seed },
         )
     }
 
     @Test
     fun `removing a lane entry and undoing it keeps its seed`() {
-        val lane = LaneDay(3, 20_000).packed()
+        val lane = RefillSeed.Lane(LaneDay(3, 20_000))
         val harness = EngineHarness("A")
-        harness.engine.play(PlayRequest(refs("AB"), 0, false, PlaySource.LANE, picked = true, laneSeed = lane))
+        harness.engine.play(PlayRequest(refs("AB"), 0, false, PlaySource.LANE, picked = true, seed = lane))
         val entry = requireNotNull(harness.queue.entryAt(1))
         val removed =
-            RemovedQueueEntry(1, entry.ref, entry.source, false, null, false, 0, true, laneSeed = entry.laneSeed)
+            RemovedQueueEntry(1, entry.ref, entry.source, false, null, false, 0, true, seed = entry.seed)
         harness.engine.removeFromQueue(1, entry.ref.songId)
 
         harness.engine.restoreToQueue(removed)
 
-        assertEquals(lane, harness.queue.entryAt(1)?.laneSeed)
+        assertEquals(lane, harness.queue.entryAt(1)?.seed)
     }
 
     @Test

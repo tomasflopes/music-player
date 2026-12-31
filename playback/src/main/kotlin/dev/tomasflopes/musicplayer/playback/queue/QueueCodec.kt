@@ -4,6 +4,8 @@ import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.SongRef
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
+import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
+import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import java.nio.ByteBuffer
 import java.util.zip.CRC32
 
@@ -73,11 +75,11 @@ object QueueCodec {
         }
         val solos = LinkedHashMap<Long, Int>()
         snapshot.entries.forEach { entry ->
-            entry.soloSeed?.let { solos.getOrPut(it) { solos.size } }
+            entry.soloId?.let { solos.getOrPut(it) { solos.size } }
         }
         val lanes = LinkedHashMap<Long, Int>()
         snapshot.entries.forEach { entry ->
-            entry.laneSeed?.let { lanes.getOrPut(it) { lanes.size } }
+            entry.packedLane?.let { lanes.getOrPut(it) { lanes.size } }
         }
         return EncodeTables(
             refs,
@@ -139,10 +141,14 @@ object QueueCodec {
                 .put(flag(entry.manual))
                 .putShort(entry.playlistNumber(tables.playlists))
                 .putShort(entry.mixId?.let { tables.mixes.getValue(it).toShort() } ?: NO_MIX)
-                .putShort(entry.soloSeed?.let { tables.solos.getValue(it).toShort() } ?: NO_SOLO)
-                .putShort(entry.laneSeed?.let { tables.lanes.getValue(it).toShort() } ?: NO_LANE)
+                .putShort(entry.soloId?.let { tables.solos.getValue(it).toShort() } ?: NO_SOLO)
+                .putShort(entry.packedLane?.let { tables.lanes.getValue(it).toShort() } ?: NO_LANE)
         }
     }
+
+    private val QueueEntry.soloId: Long? get() = (seed as? RefillSeed.Song)?.id
+
+    private val QueueEntry.packedLane: Long? get() = (seed as? RefillSeed.Lane)?.day?.packed()
 
     private fun QueueEntry.playlistNumber(ids: Map<Long, Int>): Short =
         playlistId?.let { ids.getValue(it).toShort() } ?: NO_PLAYLIST
@@ -177,9 +183,10 @@ object QueueCodec {
         val refs = readRefs(buffer)
         val sources = readSources(buffer)
         val playlists = List(count(buffer, PLAYLIST_BYTES)) { buffer.long }
-        val mixes = List(count(buffer, MIX_BYTES)) { buffer.long }
-        val solos = List(count(buffer, SOLO_BYTES)) { buffer.long }
-        val lanes = if (hasLanes) List(count(buffer, LANE_BYTES)) { buffer.long } else emptyList()
+        val mixes = List(count(buffer, MIX_BYTES)) { RefillSeed.Mix(buffer.long) }
+        val solos = List(count(buffer, SOLO_BYTES)) { RefillSeed.Song(buffer.long) }
+        val laneCount = if (hasLanes) count(buffer, LANE_BYTES) else 0
+        val lanes = List(laneCount) { LaneDay.unpack(buffer.long)?.let(RefillSeed::Lane) }
         val entries = readEntries(buffer, refs, sources, Seeds(playlists, mixes, solos, lanes), hasLanes)
         val original = List(count(buffer, ORIGINAL_BYTES)) { refs[buffer.int] }
         val index = buffer.int
@@ -215,22 +222,18 @@ object QueueCodec {
             val mix = buffer.short
             val solo = buffer.short
             val lane = if (hasLanes) buffer.short else NO_LANE
-            QueueEntry(
-                ref,
-                source,
-                manual,
-                if (playlist == NO_PLAYLIST) null else seeds.playlists[playlist.toInt()],
-                if (mix == NO_MIX) null else seeds.mixes[mix.toInt()],
-                if (solo == NO_SOLO) null else seeds.solos[solo.toInt()],
-                if (lane == NO_LANE) null else seeds.lanes[lane.toInt()],
-            )
+            val playlistId = if (playlist == NO_PLAYLIST) null else seeds.playlists[playlist.toInt()]
+            val mixSeed = if (mix == NO_MIX) null else seeds.mixes[mix.toInt()]
+            val soloSeed = if (solo == NO_SOLO) null else seeds.solos[solo.toInt()]
+            val laneSeed = if (lane == NO_LANE) null else seeds.lanes[lane.toInt()]
+            QueueEntry(ref, source, manual, playlistId, mixSeed ?: soloSeed ?: laneSeed)
         }
 
     private class Seeds(
         val playlists: List<Long>,
-        val mixes: List<Long>,
-        val solos: List<Long>,
-        val lanes: List<Long>,
+        val mixes: List<RefillSeed.Mix>,
+        val solos: List<RefillSeed.Song>,
+        val lanes: List<RefillSeed.Lane?>,
     )
 
     private fun count(

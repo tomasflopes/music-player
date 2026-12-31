@@ -17,7 +17,7 @@ class PlayQueueRefillTest {
         names: String,
         seed: Long = 9L,
     ) = PlayQueue(ReverseShuffle, Random(1)).apply {
-        replace(refs(names), 0, PlaySource.SEARCH, false, soloSeed = seed)
+        replace(refs(names), 0, PlaySource.SEARCH, false, seed = RefillSeed.Song(seed))
     }
 
     @Test
@@ -39,14 +39,14 @@ class PlayQueueRefillTest {
         val appended = queue.snapshot().entries.drop(1)
         assertEquals(listOf(PlaySource.RADIO, PlaySource.RADIO), appended.map { it.source })
         assertEquals(listOf(false, false), appended.map { it.manual })
-        assertEquals(listOf<Long?>(9L, 9L), appended.map { it.soloSeed })
+        assertEquals(List(2) { RefillSeed.Song(9) }, appended.map { it.seed })
         assertEquals(listOf<Long?>(null, null), appended.map { it.mixId })
     }
 
     @Test
     fun `a mix batch carries the mix id`() {
         val queue = PlayQueue(ReverseShuffle, Random(1))
-        queue.replace(refs("A"), 0, PlaySource.MIX, false, mixId = 4L)
+        queue.replace(refs("A"), 0, PlaySource.MIX, false, seed = RefillSeed.Mix(4))
 
         queue.append(refs("XY"), PlaySource.MIX, RefillSeed.Mix(4))
 
@@ -79,13 +79,29 @@ class PlayQueueRefillTest {
     fun `a restored lane queue asks for a refill by its lane and day`() {
         val day = LaneDay(2, 20_000)
         val queue = PlayQueue(ReverseShuffle, Random(1))
-        queue.replace(refs("AB"), 0, PlaySource.LANE, false, laneSeed = day.packed())
+        queue.replace(refs("AB"), 0, PlaySource.LANE, false, seed = RefillSeed.Lane(day))
         queue.append(refs("C"), PlaySource.LANE, RefillSeed.Lane(day))
 
         val restored = PlayQueue(ReverseShuffle, Random(1)).apply { restore(queue.snapshot()) }
 
         assertEquals(RefillSeed.Lane(day), restored.refillSignal()?.seed)
-        assertEquals(List(3) { day.packed() }, restored.snapshot().entries.map { it.laneSeed })
+        assertEquals(List(3) { RefillSeed.Lane(day) }, restored.snapshot().entries.map { it.seed })
+    }
+
+    @Test
+    fun `a discover or shuffle batch leaves no seed on its entries`() {
+        listOf(RefillSeed.Discover, RefillSeed.Shuffle).forEach { seed ->
+            val queue = PlayQueue(ReverseShuffle, Random(1))
+            queue.replace(refs("A"), 0, PlaySource.ALBUM, true)
+            queue.append(refs("BC"), PlaySource.RADIO, seed)
+
+            assertEquals(List(3) { null }, queue.snapshot().entries.map { it.seed }, "$seed")
+            assertEquals(RefillSeed.Shuffle, queue.refillSignal()?.seed, "$seed")
+
+            queue.setShuffled(false)
+
+            assertNull(queue.refillSignal(), "$seed")
+        }
     }
 
     @Test
@@ -155,7 +171,7 @@ class PlayQueueRefillTest {
     fun `the signal carries the last four artists, oldest first`() {
         val songs = (1L..6L).map { SongRef(SongId(it), ArtistId(it * 10)) }
         val queue = PlayQueue(ReverseShuffle, Random(1))
-        queue.replace(songs, 0, PlaySource.SEARCH, false, soloSeed = 1L)
+        queue.replace(songs, 0, PlaySource.SEARCH, false, seed = RefillSeed.Song(1))
 
         assertEquals(listOf(30L, 40L, 50L, 60L).map(::ArtistId), queue.refillSignal()?.lastArtists)
     }
@@ -172,10 +188,10 @@ class PlayQueueRefillTest {
         val queue = solo("ABC")
         queue.playNext(refs("Z"))
 
-        queue.replace(refs("XY"), 0, PlaySource.SEARCH, false, soloSeed = 2L)
+        queue.replace(refs("XY"), 0, PlaySource.SEARCH, false, seed = RefillSeed.Song(2))
 
         assertEquals("XZY", queue.names())
-        assertEquals(listOf<Long?>(2L, null, 2L), queue.snapshot().entries.map { it.soloSeed })
+        assertEquals(listOf(RefillSeed.Song(2), null, RefillSeed.Song(2)), queue.snapshot().entries.map { it.seed })
     }
 
     private fun plain(
