@@ -46,14 +46,15 @@ class MotionTest {
         show({ PlayingBars(PlayingMark.PAUSED) }) { assertEquals(1, distinctFrames("Paused")) }
 
     @Test
-    fun theBarsStandStillWithAnimationsOff() {
-        animatorScale(0)
-        try {
-            show({ PlayingBars(PlayingMark.PLAYING) }) { assertEquals(1, distinctFrames("Playing")) }
-        } finally {
-            animatorScale(1)
+    fun theBarsStandStillWithAnimationsOff() =
+        show({ PlayingBars(PlayingMark.PLAYING) }) {
+            animatorScale(0)
+            try {
+                assertEquals(1, distinctFrames("Playing"))
+            } finally {
+                animatorScale(1)
+            }
         }
-    }
 
     @Test
     fun afterFastSkipsOnlyTheLastSongShows() {
