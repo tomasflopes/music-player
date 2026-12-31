@@ -29,7 +29,7 @@ fun SongRow(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
-    leading: @Composable (PlayingMark?) -> Unit = { MarkedCover(it, ArtSize.row) { AlbumArt(song, ArtSize.row) } },
+    leading: @Composable (PlayingMark?) -> Unit = { SongCover(song, it) },
     subtitle: String? = song.subtitle(),
     onLongClick: (() -> Unit)? = null,
     selected: Boolean = false,
@@ -81,6 +81,12 @@ fun SongRow(
         trailing?.invoke()
     }
 }
+
+@Composable
+internal fun SongCover(
+    song: Song,
+    mark: PlayingMark?,
+) = MarkedCover(mark, ArtSize.row) { AlbumArt(song, ArtSize.row) }
 
 @Composable
 internal fun TextStyle.marked(mark: PlayingMark?): TextStyle =

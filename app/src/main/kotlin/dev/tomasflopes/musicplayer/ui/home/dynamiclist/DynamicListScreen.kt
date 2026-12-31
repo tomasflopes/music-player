@@ -33,20 +33,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.ui.components.ActionRow
 import dev.tomasflopes.musicplayer.ui.components.ActionSheet
-import dev.tomasflopes.musicplayer.ui.components.AlbumArt
 import dev.tomasflopes.musicplayer.ui.components.BackTitleRow
 import dev.tomasflopes.musicplayer.ui.components.CompactRow
 import dev.tomasflopes.musicplayer.ui.components.EmptyState
-import dev.tomasflopes.musicplayer.ui.components.MarkedCover
 import dev.tomasflopes.musicplayer.ui.components.PlayingBars
 import dev.tomasflopes.musicplayer.ui.components.PlayingMark
+import dev.tomasflopes.musicplayer.ui.components.SelectableSongRow
 import dev.tomasflopes.musicplayer.ui.components.SheetTitle
-import dev.tomasflopes.musicplayer.ui.components.SongMenuButton
-import dev.tomasflopes.musicplayer.ui.components.SongRow
+import dev.tomasflopes.musicplayer.ui.components.SongCover
 import dev.tomasflopes.musicplayer.ui.playlists.SaveAsPlaylistButton
 import dev.tomasflopes.musicplayer.ui.selection.SelectionBar
 import dev.tomasflopes.musicplayer.ui.selection.SelectionState
-import dev.tomasflopes.musicplayer.ui.theme.ArtSize
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import dev.tomasflopes.musicplayer.ui.theme.tabular
 
@@ -123,23 +120,16 @@ private fun ReadyContent(
     } else {
         LazyColumn(Modifier.fillMaxSize()) {
             itemsIndexed(ready.songs, key = { _, song -> song.id.value }) { index, song ->
-                SongRow(
-                    song = song,
+                SelectableSongRow(
+                    song,
+                    selection,
+                    viewModel::onPlayNext,
+                    viewModel::onAddToQueue,
                     leading = { mark ->
                         if (ready.showsPlaces) Place(index + 1, mark)
-                        MarkedCover(mark.takeUnless { ready.showsPlaces }, ArtSize.row) { AlbumArt(song, ArtSize.row) }
+                        SongCover(song, mark.takeUnless { ready.showsPlaces })
                     },
-                    onClick = { selection.onTap(song.id) { viewModel.onSongClick(index) } },
-                    onLongClick = { selection.onLongPress(song.id) },
-                    selected = selection.isSelected(song.id),
-                    trailing = {
-                        SongMenuButton(
-                            song = song,
-                            onPlayNext = { viewModel.onPlayNext(song) },
-                            onAddToQueue = { viewModel.onAddToQueue(song) },
-                        )
-                    },
-                )
+                ) { viewModel.onSongClick(index) }
             }
         }
     }

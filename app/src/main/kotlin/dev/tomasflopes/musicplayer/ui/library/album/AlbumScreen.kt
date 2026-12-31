@@ -44,9 +44,8 @@ import dev.tomasflopes.musicplayer.ui.components.PlayingBars
 import dev.tomasflopes.musicplayer.ui.components.PlayingMark
 import dev.tomasflopes.musicplayer.ui.components.RoundButton
 import dev.tomasflopes.musicplayer.ui.components.SectionHeader
+import dev.tomasflopes.musicplayer.ui.components.SelectableSongRow
 import dev.tomasflopes.musicplayer.ui.components.SheetTitle
-import dev.tomasflopes.musicplayer.ui.components.SongMenuButton
-import dev.tomasflopes.musicplayer.ui.components.SongRow
 import dev.tomasflopes.musicplayer.ui.components.songCountLabel
 import dev.tomasflopes.musicplayer.ui.nowplaying.formatPlaybackTime
 import dev.tomasflopes.musicplayer.ui.playlists.AddTarget
@@ -176,26 +175,22 @@ private fun TrackRow(
     selection: SelectionState<SongId>,
     onClick: () -> Unit,
 ) {
-    SongRow(
-        song = song,
-        onClick = { selection.onTap(song.id, onClick) },
-        onLongClick = { selection.onLongPress(song.id) },
-        selected = selection.isSelected(song.id),
-        trailing = {
+    SelectableSongRow(
+        song,
+        selection,
+        viewModel::onPlayNext,
+        viewModel::onAddToQueue,
+        leading = { TrackNumber(song.trackNumber, it) },
+        subtitle = trackArtist(song, album),
+        verticalPadding = Spacing.xxxs,
+        beforeMenu = {
             Text(
                 text = formatPlaybackTime(song.durationMs),
                 style = MaterialTheme.typography.bodySmall.tabular(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            SongMenuButton(
-                song = song,
-                onPlayNext = { viewModel.onPlayNext(song) },
-                onAddToQueue = { viewModel.onAddToQueue(song) },
-            )
         },
-        leading = { TrackNumber(song.trackNumber, it) },
-        subtitle = trackArtist(song, album),
-        verticalPadding = Spacing.xxxs,
+        onPlay = onClick,
     )
 }
 

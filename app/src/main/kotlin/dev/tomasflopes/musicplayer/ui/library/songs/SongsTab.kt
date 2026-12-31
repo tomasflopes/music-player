@@ -10,8 +10,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.ui.components.EmptyState
-import dev.tomasflopes.musicplayer.ui.components.SongMenuButton
-import dev.tomasflopes.musicplayer.ui.components.SongRow
+import dev.tomasflopes.musicplayer.ui.components.SelectableSongRow
 import dev.tomasflopes.musicplayer.ui.library.IndexedLazyList
 import dev.tomasflopes.musicplayer.ui.selection.SelectionBar
 import dev.tomasflopes.musicplayer.ui.selection.SelectionState
@@ -31,19 +30,9 @@ fun SongsTab(viewModel: SongsViewModel = hiltViewModel()) {
                 )
             else ->
                 IndexedLazyList(list, key = { it.id.value }) { index, song ->
-                    SongRow(
-                        song = song,
-                        onClick = { selection.onTap(song.id) { viewModel.onSongClick(index) } },
-                        onLongClick = { selection.onLongPress(song.id) },
-                        selected = selection.isSelected(song.id),
-                        trailing = {
-                            SongMenuButton(
-                                song = song,
-                                onPlayNext = { viewModel.onPlayNext(song) },
-                                onAddToQueue = { viewModel.onAddToQueue(song) },
-                            )
-                        },
-                    )
+                    SelectableSongRow(song, selection, viewModel::onPlayNext, viewModel::onAddToQueue) {
+                        viewModel.onSongClick(index)
+                    }
                 }
         }
     }

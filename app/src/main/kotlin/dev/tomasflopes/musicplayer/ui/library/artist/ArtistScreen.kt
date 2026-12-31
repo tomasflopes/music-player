@@ -45,9 +45,8 @@ import dev.tomasflopes.musicplayer.ui.components.DetailPage
 import dev.tomasflopes.musicplayer.ui.components.EmptyState
 import dev.tomasflopes.musicplayer.ui.components.RoundButton
 import dev.tomasflopes.musicplayer.ui.components.SectionHeader
+import dev.tomasflopes.musicplayer.ui.components.SelectableSongRow
 import dev.tomasflopes.musicplayer.ui.components.SheetTitle
-import dev.tomasflopes.musicplayer.ui.components.SongMenuButton
-import dev.tomasflopes.musicplayer.ui.components.SongRow
 import dev.tomasflopes.musicplayer.ui.library.albums.AlbumListItem
 import dev.tomasflopes.musicplayer.ui.library.artist.photo.ChangePhotoSheet
 import dev.tomasflopes.musicplayer.ui.playlists.AddTarget
@@ -199,17 +198,5 @@ private fun SongEntryRow(
     selection: SelectionState<SongId>,
     onClick: () -> Unit,
 ) {
-    SongRow(
-        song = song,
-        onClick = { selection.onTap(song.id, onClick) },
-        onLongClick = { selection.onLongPress(song.id) },
-        selected = selection.isSelected(song.id),
-        trailing = {
-            SongMenuButton(
-                song = song,
-                onPlayNext = { viewModel.onPlayNext(song) },
-                onAddToQueue = { viewModel.onAddToQueue(song) },
-            )
-        },
-    )
+    SelectableSongRow(song, selection, viewModel::onPlayNext, viewModel::onAddToQueue, onPlay = onClick)
 }

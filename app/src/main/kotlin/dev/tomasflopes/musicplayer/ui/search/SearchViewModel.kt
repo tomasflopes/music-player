@@ -116,7 +116,7 @@ class SearchViewModel
         }
 
         fun onSongClick(index: Int) {
-            val shown = shownSongs()
+            val shown = state.value.shownSongs()
             val song = shown.getOrNull(index) ?: return
             viewModelScope.launch {
                 playback.play(songRequest(song, shown, index))
@@ -181,13 +181,6 @@ class SearchViewModel
         private suspend fun log(item: SearchItem) {
             history.append(SearchEvent(queryText.value.trim(), item.type, item.id, clock.millis()))
         }
-
-        private fun shownSongs(): List<Song> =
-            when (val shown = state.value) {
-                is SearchUiState.Results -> shown.sections.songs.map { it.song }
-                is SearchUiState.SeeAll -> shown.items.filterIsInstance<SongItem>().map { it.song }
-                else -> emptyList()
-            }
 
         private suspend fun render(
             text: String,
