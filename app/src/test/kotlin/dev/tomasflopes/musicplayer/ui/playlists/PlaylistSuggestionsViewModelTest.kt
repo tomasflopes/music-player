@@ -9,7 +9,6 @@ import dev.tomasflopes.musicplayer.core.model.playlists.InMemoryDismissals
 import dev.tomasflopes.musicplayer.core.model.playlists.InMemoryPlaylists
 import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistId
 import dev.tomasflopes.musicplayer.core.model.ports.SongArtistSource
-import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.ref
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import dev.tomasflopes.musicplayer.core.taste.suggest.AlbumLinkFilter
@@ -23,13 +22,10 @@ import dev.tomasflopes.musicplayer.core.taste.suggest.TasteScoreFilter
 import dev.tomasflopes.musicplayer.fakes.EmptyScoreBoard
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
+import dev.tomasflopes.musicplayer.fakes.FakeSoundVectorSource
 import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
 import dev.tomasflopes.musicplayer.fakes.testSong
 import dev.tomasflopes.musicplayer.playback.PlayRequest
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneOffset
-import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -38,6 +34,10 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlin.coroutines.EmptyCoroutineContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @ExtendWith(MainDispatcherExtension::class)
@@ -66,10 +66,7 @@ class PlaylistSuggestionsViewModelTest {
                     SuggestionRanker(
                         setOf(ArtistLinkFilter(), AlbumLinkFilter(), TasteScoreFilter(), DismissedNeighbourFilter()),
                     ),
-                vectors =
-                    object : SoundVectorSource {
-                        override suspend fun space() = SoundSpace(LongArray(0), 1, FloatArray(0))
-                    },
+                vectors = FakeSoundVectorSource(SoundSpace(LongArray(0), 1, FloatArray(0))),
                 soundRanker = SoundSuggestionRanker(),
                 computeOn = EmptyCoroutineContext,
             ),

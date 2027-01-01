@@ -11,9 +11,9 @@ import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistId
 import dev.tomasflopes.musicplayer.core.model.ref
 import dev.tomasflopes.musicplayer.core.taste.suggest.PlaylistSuggestions
 import dev.tomasflopes.musicplayer.core.taste.suggest.SuggestionPlace
-import dev.tomasflopes.musicplayer.playback.PlayRequest
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.ui.WhileSubscribed
+import dev.tomasflopes.musicplayer.ui.playFrom
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -57,8 +57,7 @@ class PlaylistSuggestionsViewModel
 
         fun onPlay(song: Song) {
             val from = songs.value.dropWhile { it.id != song.id }
-            if (from.isEmpty()) return
-            playback.play(PlayRequest(from.map { it.ref }, 0, shuffle = false, PlaySource.SONGS, picked = true))
+            playback.playFrom(from, 0, shuffle = false, PlaySource.SONGS, picked = true)
         }
 
         fun onPlayNext(song: Song) = playback.playNext(listOf(song.ref))
