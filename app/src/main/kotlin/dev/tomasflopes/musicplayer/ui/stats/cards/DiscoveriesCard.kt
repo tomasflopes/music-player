@@ -84,11 +84,11 @@ private fun NewSongs(
         modifier
             .clip(TileCorner)
             .background(Palette.bone)
-            .padding(Spacing.s)
+            .padding(start = Spacing.s, top = Spacing.s, bottom = Spacing.s)
             .clearAndSetSemantics { contentDescription = description },
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column {
+        Column(Modifier.padding(end = Spacing.s)) {
             FitText(numberText(count.toLong()), 56.dp, 32.dp, color = Palette.onBone)
             Text(
                 if (count == 1) "new song" else "new songs",
@@ -103,7 +103,7 @@ private fun NewSongs(
 @Composable
 private fun MostBy(artists: List<RankedArtist>) {
     Column(Modifier.padding(top = Spacing.s)) {
-        OverlappingRow(PictureOverlap, Modifier.padding(bottom = Spacing.xs)) {
+        OverlappingRow(PictureOverlap, Modifier.padding(end = Spacing.xxs, bottom = Spacing.xs)) {
             artists.forEach {
                 Box(Modifier.size(PictureSize).background(Palette.bone, CircleShape).padding(PictureBorder)) {
                     ArtistAvatar(it.artistId, it.name, PictureSize - PictureBorder * 2)
@@ -117,6 +117,7 @@ private fun MostBy(artists: List<RankedArtist>) {
             color = Palette.onBone,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(end = Spacing.s),
         )
     }
 }
