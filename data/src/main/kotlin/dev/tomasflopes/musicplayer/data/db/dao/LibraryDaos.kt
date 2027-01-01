@@ -83,8 +83,11 @@ data class AlbumRow(
 
 private const val ALBUM_ROWS =
     "SELECT album.id, album.title, album.album_artist, COUNT(song.id) AS song_count, " +
-        "(SELECT s.id FROM song s WHERE s.album_id = album.id AND s.in_library = 1 AND s.has_cover = 1 " +
-        "ORDER BY COALESCE(s.disc_number, 1), s.track_number LIMIT 1) AS cover_song_id FROM album " +
+        "COALESCE((SELECT s.id FROM song s WHERE s.album_id = album.id AND s.in_library = 1 AND s.has_cover = 1 " +
+        "ORDER BY COALESCE(s.disc_number, 1), s.track_number LIMIT 1), " +
+        "(SELECT s.id FROM album_cover c JOIN song s ON s.album_id = c.album_id AND s.in_library = 1 " +
+        "WHERE c.album_id = album.id AND c.kind IN $KEPT_KINDS " +
+        "ORDER BY COALESCE(s.disc_number, 1), s.track_number LIMIT 1)) AS cover_song_id FROM album " +
         "JOIN song ON song.album_id = album.id AND song.in_library = 1"
 
 @Dao

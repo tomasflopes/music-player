@@ -13,17 +13,23 @@ data class SongRow(
     @ColumnInfo(name = "album_title") val albumTitle: String?,
     @ColumnInfo(name = "donor_volume") val donorVolume: String?,
     @ColumnInfo(name = "donor_media_id") val donorMediaId: Long?,
+    @ColumnInfo(name = "kept_kind") val keptKind: String?,
+    @ColumnInfo(name = "kept_file") val keptFile: String?,
 )
 
+internal const val KEPT_KINDS = "('FETCHED', 'CHOSEN')"
+
 internal const val SONG_COLUMNS =
-    "song.*, artist.name AS artist_name, album.title AS album_title, donor.donor_volume, donor.donor_media_id"
+    "song.*, artist.name AS artist_name, album.title AS album_title, donor.donor_volume, donor.donor_media_id, " +
+        "album_cover.kind AS kept_kind, album_cover.file_name AS kept_file"
 
 internal const val SONG_JOINS =
     "JOIN artist ON artist.id = song.artist_id LEFT JOIN album ON album.id = song.album_id " +
         "LEFT JOIN (SELECT album_id, volume_name AS donor_volume, media_store_id AS donor_media_id, " +
         "MIN(COALESCE(disc_number, 1) * 100000 + COALESCE(track_number, -1)) FROM song " +
         "WHERE in_library = 1 AND has_cover = 1 AND album_id IS NOT NULL GROUP BY album_id) AS donor " +
-        "ON donor.album_id = song.album_id"
+        "ON donor.album_id = song.album_id " +
+        "LEFT JOIN album_cover ON album_cover.album_id = song.album_id AND album_cover.kind IN $KEPT_KINDS"
 
 data class SongRefRow(
     val id: Long,

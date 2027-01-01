@@ -12,6 +12,20 @@ class MediaItemMapperTest {
     private val mapper = MediaItemMapper()
 
     @Test
+    fun `a kept cover that changes changes the artwork address`() {
+        fun artwork(picture: String) =
+            mapper
+                .fieldsOf(
+                    QueueEntry(song(1).ref, PlaySource.SONGS, false),
+                    song(1, hasCover = true).copy(keptCover = "album_covers/$picture"),
+                ).artworkUri
+
+        assertEquals("musicplayer://cover/1?picture=a", artwork("a"))
+        assertEquals("musicplayer://cover/1?picture=b", artwork("b"))
+        assertEquals(SongId(1), CoverUri.songIdOf(checkNotNull(artwork("a"))))
+    }
+
+    @Test
     fun `tag text goes into the item unchanged, symbols and accents included`() {
         val song = song(7, title = "m.A.A.d city", artist = "A\$AP Rocky", album = "LOUD.")
 

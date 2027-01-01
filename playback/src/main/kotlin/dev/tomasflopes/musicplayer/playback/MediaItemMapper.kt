@@ -27,7 +27,7 @@ open class MediaItemMapper {
         title = song.title,
         artist = song.artistName,
         albumTitle = song.albumTitle,
-        artworkUri = if (song.hasCover) CoverUri.of(song.id) else null,
+        artworkUri = artworkUriOf(song),
     )
 
     open fun toMediaItem(
@@ -50,6 +50,24 @@ open class MediaItemMapper {
             .setMediaMetadata(metadata)
             .build()
     }
+
+    open fun withCoverOf(
+        item: MediaItem,
+        song: Song,
+    ): MediaItem {
+        val artwork = artworkUriOf(song)?.let(Uri::parse)
+        return item
+            .buildUpon()
+            .setMediaMetadata(
+                item.mediaMetadata
+                    .buildUpon()
+                    .setArtworkUri(artwork)
+                    .build(),
+            ).build()
+    }
+
+    private fun artworkUriOf(song: Song): String? =
+        if (song.hasCover) CoverUri.of(song.id, song.keptCover?.substringAfterLast('/')) else null
 
     fun songIdOf(mediaId: String): SongId? = mediaId.toLongOrNull()?.let(::SongId)
 }

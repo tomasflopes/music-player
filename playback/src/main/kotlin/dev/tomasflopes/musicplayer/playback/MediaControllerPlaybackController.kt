@@ -89,6 +89,12 @@ internal class MediaControllerPlaybackController(
             positionNudges.tryEmit(Unit)
         }, main::post)
         scope.launch { refresh.conflate().collect { publish() } }
+        scope.launch {
+            songs.observeSongs().collect {
+                publishedIds = null
+                refresh.tryEmit(Unit)
+            }
+        }
     }
 
     override fun play(request: PlayRequest) = send(PlaybackCommands.play, PlaybackCommands.bundleOf(request))

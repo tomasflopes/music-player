@@ -8,7 +8,6 @@ import dev.tomasflopes.musicplayer.data.db.entity.PlayEventEntity
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -65,9 +64,9 @@ class AlbumCoverStoreTest {
             val id = AlbumId(db.album("Alpha", "A"))
             store.put(id, cover(AlbumCoverKind.HIDDEN))
 
-            assertFalse(store.putUnlessChosen(id, cover(AlbumCoverKind.FETCHED)))
+            assertEquals(1, store.putUnlessChosen(mapOf(id to cover(AlbumCoverKind.FETCHED))).size)
             store.put(id, cover(AlbumCoverKind.NONE_FOUND))
-            assertTrue(store.putUnlessChosen(id, cover(AlbumCoverKind.FETCHED)))
+            assertTrue(store.putUnlessChosen(mapOf(id to cover(AlbumCoverKind.FETCHED))).isEmpty())
         }
 
     @Test

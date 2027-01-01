@@ -33,16 +33,15 @@ interface AlbumCoverStore {
         cover: AlbumCover,
     )
 
-    suspend fun putUnlessChosen(
-        id: AlbumId,
-        cover: AlbumCover,
-    ): Boolean
+    suspend fun putUnlessChosen(covers: Map<AlbumId, AlbumCover>): List<AlbumCover>
 
     suspend fun remove(id: AlbumId)
 
     suspend fun all(): List<AlbumCover>
 
     suspend fun forgetDeparted()
+
+    fun observeChanges(): Flow<Unit>
 }
 
 interface AlbumCoverFiles {

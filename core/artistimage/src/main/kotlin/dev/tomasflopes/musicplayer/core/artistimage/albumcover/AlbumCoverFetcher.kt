@@ -3,9 +3,13 @@ package dev.tomasflopes.musicplayer.core.artistimage.albumcover
 import dev.tomasflopes.musicplayer.core.artistimage.OnlinePolicy
 import dev.tomasflopes.musicplayer.core.artistimage.TimeSource
 import dev.tomasflopes.musicplayer.core.model.AlbumId
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
@@ -15,6 +19,7 @@ private const val ORPHAN_AGE_MS = 60_000L
 private const val PARALLEL = 2
 private const val FAILURES_BEFORE_GIVING_UP = 3
 private const val SEARCH_LIMIT = 5
+private const val SAVE_EVERY_MS = 5_000L
 
 fun AlbumCover?.needsSearch(
     nowMs: Long,
@@ -41,6 +46,10 @@ class AlbumCoverFetcher(
     private val pacer: RequestPacer,
     private val time: TimeSource,
 ) {
+    private val lock = Mutex()
+    private val unsaved = mutableMapOf<AlbumId, AlbumCover>()
+    private var savedAtMs = 0L
+
     suspend fun run(): FetchResult {
         store.forgetDeparted()
         removeOrphans()
@@ -50,6 +59,20 @@ class AlbumCoverFetcher(
         pending.close()
         val stop = AtomicReference<FetchResult?>()
         val failures = AtomicInteger()
+        savedAtMs = time.nowMs()
+        try {
+            fetchAll(pending, stop, failures)
+        } finally {
+            withContext(NonCancellable) { lock.withLock { saveNow() } }
+        }
+        return stop.get() ?: FetchResult.DONE
+    }
+
+    private suspend fun fetchAll(
+        pending: Channel<CoverlessAlbum>,
+        stop: AtomicReference<FetchResult?>,
+        failures: AtomicInteger,
+    ) {
         coroutineScope {
             repeat(PARALLEL) {
                 launch {
@@ -69,7 +92,23 @@ class AlbumCoverFetcher(
                 }
             }
         }
-        return stop.get() ?: FetchResult.DONE
+    }
+
+    private suspend fun keepSoon(
+        id: AlbumId,
+        cover: AlbumCover,
+    ) = lock.withLock {
+        unsaved[id] = cover
+        if (time.nowMs() - savedAtMs >= SAVE_EVERY_MS) saveNow()
+    }
+
+    private suspend fun saveNow() {
+        savedAtMs = time.nowMs()
+        if (unsaved.isEmpty()) return
+        store.putUnlessChosen(unsaved.toMap()).forEach { rejected ->
+            rejected.fileName?.let { files.delete(rejected.kind, it) }
+        }
+        unsaved.clear()
     }
 
     private suspend fun fetch(album: CoverlessAlbum): Attempt {
@@ -88,7 +127,7 @@ class AlbumCoverFetcher(
     ): Attempt =
         when {
             hit == null -> {
-                store.putUnlessChosen(album.id, AlbumCover(AlbumCoverKind.NONE_FOUND, null, time.nowMs()))
+                keepSoon(album.id, AlbumCover(AlbumCoverKind.NONE_FOUND, null, time.nowMs()))
                 Attempt.STORED
             }
             !mayRequest() -> Attempt.NOT_ALLOWED
@@ -100,8 +139,7 @@ class AlbumCoverFetcher(
         bytes: ByteArray,
     ): Attempt {
         val fileName = files.save(bytes, AlbumCoverKind.FETCHED) ?: return Attempt.SKIPPED
-        val cover = AlbumCover(AlbumCoverKind.FETCHED, fileName, time.nowMs())
-        if (!store.putUnlessChosen(id, cover)) files.delete(AlbumCoverKind.FETCHED, fileName)
+        keepSoon(id, AlbumCover(AlbumCoverKind.FETCHED, fileName, time.nowMs()))
         return Attempt.STORED
     }
 

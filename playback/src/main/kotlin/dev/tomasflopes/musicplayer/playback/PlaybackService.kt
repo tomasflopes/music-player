@@ -132,6 +132,7 @@ class PlaybackService : MediaSessionService() {
         restoring = engine.restore()
         // After the restore was launched, so the first check already sees the restored queue.
         scope.launch { libraryChanges.observe().conflate().collect { engine.libraryChanged() } }
+        scope.launch { songs.observeSongs().collect { engine.songsReloaded() } }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session

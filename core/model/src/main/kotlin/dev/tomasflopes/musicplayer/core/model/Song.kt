@@ -19,6 +19,7 @@ data class Song(
     val contentUri: String,
     val hasCover: Boolean,
     val borrowedCoverUri: String? = null,
+    val keptCover: String? = null,
     val tagArtistName: String = artistName,
 )
 

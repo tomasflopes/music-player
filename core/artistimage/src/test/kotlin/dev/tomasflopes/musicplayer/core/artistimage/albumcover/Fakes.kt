@@ -1,6 +1,8 @@
 package dev.tomasflopes.musicplayer.core.artistimage.albumcover
 
 import dev.tomasflopes.musicplayer.core.model.AlbumId
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 class FakeCoverStore(
     var albums: List<CoverlessAlbum> = emptyList(),
@@ -18,13 +20,13 @@ class FakeCoverStore(
         covers[id] = cover
     }
 
-    override suspend fun putUnlessChosen(
-        id: AlbumId,
-        cover: AlbumCover,
-    ): Boolean {
-        val chosen = covers[id]?.kind in listOf(AlbumCoverKind.CHOSEN, AlbumCoverKind.HIDDEN)
-        if (!chosen) put(id, cover)
-        return !chosen
+    override suspend fun putUnlessChosen(covers: Map<AlbumId, AlbumCover>): List<AlbumCover> {
+        val (rejected, accepted) =
+            covers.entries.partition {
+                this.covers[it.key]?.kind in listOf(AlbumCoverKind.CHOSEN, AlbumCoverKind.HIDDEN)
+            }
+        accepted.forEach { put(it.key, it.value) }
+        return rejected.map { it.value }
     }
 
     override suspend fun remove(id: AlbumId) {
@@ -34,6 +36,8 @@ class FakeCoverStore(
     override suspend fun all() = covers.values.toList()
 
     override suspend fun forgetDeparted() = Unit
+
+    override fun observeChanges(): Flow<Unit> = emptyFlow()
 }
 
 class FakeCoverFiles : AlbumCoverFiles {

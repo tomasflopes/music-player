@@ -7,6 +7,9 @@ import dev.tomasflopes.musicplayer.core.artistimage.albumcover.CoverlessAlbum
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.data.db.dao.AlbumCoverDao
 import dev.tomasflopes.musicplayer.data.db.entity.AlbumCoverEntity
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 private val CHOICES = listOf(AlbumCoverKind.CHOSEN.name, AlbumCoverKind.HIDDEN.name)
 private val REFETCHABLE = listOf(AlbumCoverKind.FETCHED.name, AlbumCoverKind.NONE_FOUND.name)
@@ -49,14 +52,16 @@ class RoomAlbumCoverStore(
         cover: AlbumCover,
     ) = dao.put(cover.entity(id))
 
-    override suspend fun putUnlessChosen(
-        id: AlbumId,
-        cover: AlbumCover,
-    ): Boolean = dao.putUnlessChosen(cover.entity(id), CHOICES)
+    override suspend fun putUnlessChosen(covers: Map<AlbumId, AlbumCover>): List<AlbumCover> =
+        dao
+            .putUnlessChosen(covers.map { (id, cover) -> cover.entity(id) }, CHOICES)
+            .mapNotNull { cover(it.kind, it.fileName, it.checkedAt) }
 
     override suspend fun remove(id: AlbumId) = dao.remove(id.value)
 
     override suspend fun all(): List<AlbumCover> = dao.all().mapNotNull { cover(it.kind, it.fileName, it.checkedAt) }
 
     override suspend fun forgetDeparted() = dao.removeDeparted(REFETCHABLE)
+
+    override fun observeChanges(): Flow<Unit> = dao.observeStamp().distinctUntilChanged().map { }
 }

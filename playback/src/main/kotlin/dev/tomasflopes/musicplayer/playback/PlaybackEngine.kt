@@ -288,6 +288,8 @@ internal class PlaybackEngine(
 
     fun libraryChanged() = serial { dropGoneSongs() }
 
+    fun songsReloaded() = serial { showNewCovers() }
+
     fun playNext(refs: List<SongRef>) = serial { edit { queue.playNext(refs) } }
 
     fun addToQueue(refs: List<SongRef>) = serial { edit { queue.addToQueue(refs) } }
@@ -536,6 +538,24 @@ internal class PlaybackEngine(
             saving.changed()
         }
     }
+
+    private suspend fun showNewCovers() {
+        if (cache.isEmpty()) return
+        val changed =
+            songs
+                .songsByIds(cache.keys.toList())
+                .filter { fresh -> cache[fresh.id]?.let { it.coverShown() != fresh.coverShown() } == true }
+                .associateBy { it.id }
+        if (changed.isEmpty()) return
+        cache.putAll(changed)
+        for (index in 0 until player.mediaItemCount) {
+            val item = player.getMediaItemAt(index)
+            val song = mapper.songIdOf(item.mediaId)?.let(changed::get) ?: continue
+            player.replaceMediaItem(index, mapper.withCoverOf(item, song))
+        }
+    }
+
+    private fun Song.coverShown() = hasCover to keptCover
 
     private suspend fun dropGoneSongs() {
         val inLibrary = (if (queue.size == 0) null else libraryIds()) ?: return

@@ -29,11 +29,14 @@ import dev.tomasflopes.musicplayer.core.artistimage.LocalImageFiles
 import dev.tomasflopes.musicplayer.core.artistimage.OnlinePolicy
 import dev.tomasflopes.musicplayer.core.artistimage.TimeSource
 import dev.tomasflopes.musicplayer.core.artistimage.UserChoiceSource
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverStore
 import dev.tomasflopes.musicplayer.ui.art.ArtistImageHost
 import dev.tomasflopes.musicplayer.ui.art.GalleryImageStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import okio.Path.Companion.toOkioPath
@@ -41,6 +44,7 @@ import java.time.Clock
 import javax.inject.Singleton
 
 private const val PHOTO_CACHE_BYTES = 50L * 1024 * 1024
+private const val COVERS_SETTLE_MS = 3_000L
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -74,15 +78,24 @@ object ArtistImageModule {
     @Singleton
     fun chain(sources: Set<@JvmSuppressWildcards ArtistImageSource>) = ArtistImageChain(sources)
 
+    @OptIn(FlowPreview::class)
     @Provides
     @Singleton
     fun resolver(
         chain: ArtistImageChain,
         settings: ArtistPhotoSettings,
+        covers: AlbumCoverStore,
     ): ArtistImageResolver {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         return ArtistImageResolver(chain, scope).also { resolver ->
             scope.launch { settings.mode.drop(1).collect { resolver.invalidateAll() } }
+            scope.launch {
+                covers
+                    .observeChanges()
+                    .drop(1)
+                    .debounce(COVERS_SETTLE_MS)
+                    .collect { resolver.invalidateAll() }
+            }
         }
     }
 

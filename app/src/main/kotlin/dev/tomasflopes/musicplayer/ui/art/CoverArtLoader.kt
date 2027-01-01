@@ -26,7 +26,9 @@ internal data class CoverKey(
     val owner: CoverOwner,
     val id: Long,
     val sizePx: Int,
+    val picture: String? = null,
 )
 
 internal fun Song.coverKey(sizePx: Int): CoverKey =
-    albumId?.let { CoverKey(CoverOwner.ALBUM, it.value, sizePx) } ?: CoverKey(CoverOwner.SONG, id.value, sizePx)
+    albumId?.let { CoverKey(CoverOwner.ALBUM, it.value, sizePx, keptCover) }
+        ?: CoverKey(CoverOwner.SONG, id.value, sizePx)

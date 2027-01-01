@@ -50,7 +50,7 @@ object AppModule {
     @Singleton
     fun coverArtLoader(
         @ApplicationContext context: Context,
-    ): CoverArtLoader = MediaStoreCoverArtLoader(context.contentResolver)
+    ): CoverArtLoader = MediaStoreCoverArtLoader(context.contentResolver, context.filesDir)
 
     @Provides
     @Singleton

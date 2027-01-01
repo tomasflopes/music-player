@@ -6,6 +6,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
 import dev.tomasflopes.musicplayer.data.db.entity.AlbumCoverEntity
+import kotlinx.coroutines.flow.Flow
 
 data class CoverlessAlbumRow(
     val id: Long,
@@ -48,17 +49,20 @@ abstract class AlbumCoverDao {
     @Query("SELECT * FROM album_cover")
     abstract suspend fun all(): List<AlbumCoverEntity>
 
+    @Query("SELECT COUNT(*) + IFNULL(SUM(checked_at), 0) FROM album_cover")
+    abstract fun observeStamp(): Flow<Long>
+
     @Upsert
     abstract suspend fun put(cover: AlbumCoverEntity)
 
     @Transaction
     open suspend fun putUnlessChosen(
-        cover: AlbumCoverEntity,
+        covers: List<AlbumCoverEntity>,
         chosenKinds: List<String>,
-    ): Boolean {
-        val chosen = get(cover.albumId)?.kind in chosenKinds
-        if (!chosen) put(cover)
-        return !chosen
+    ): List<AlbumCoverEntity> {
+        val (rejected, accepted) = covers.partition { get(it.albumId)?.kind in chosenKinds }
+        accepted.forEach { put(it) }
+        return rejected
     }
 
     @Query("DELETE FROM album_cover WHERE album_id = :albumId")

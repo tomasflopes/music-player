@@ -68,6 +68,8 @@ class AlbumCoverFileStore(
             .map { it.name }
     }
 
-    private fun folder(kind: AlbumCoverKind): File =
-        File(root, if (kind == AlbumCoverKind.CHOSEN) CHOSEN_FOLDER else FETCHED_FOLDER)
+    private fun folder(kind: AlbumCoverKind): File = File(root, coverFolder(kind))
 }
+
+internal fun coverFolder(kind: AlbumCoverKind): String =
+    if (kind == AlbumCoverKind.CHOSEN) CHOSEN_FOLDER else FETCHED_FOLDER
