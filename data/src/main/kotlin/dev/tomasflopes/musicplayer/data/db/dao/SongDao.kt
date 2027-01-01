@@ -11,17 +11,26 @@ data class SongRow(
     @Embedded val song: SongEntity,
     @ColumnInfo(name = "artist_name") val artistName: String,
     @ColumnInfo(name = "album_title") val albumTitle: String?,
+    @ColumnInfo(name = "donor_volume") val donorVolume: String?,
+    @ColumnInfo(name = "donor_media_id") val donorMediaId: Long?,
 )
+
+internal const val SONG_COLUMNS =
+    "song.*, artist.name AS artist_name, album.title AS album_title, donor.donor_volume, donor.donor_media_id"
+
+internal const val SONG_JOINS =
+    "JOIN artist ON artist.id = song.artist_id LEFT JOIN album ON album.id = song.album_id " +
+        "LEFT JOIN (SELECT album_id, volume_name AS donor_volume, media_store_id AS donor_media_id, " +
+        "MIN(COALESCE(disc_number, 1) * 100000 + COALESCE(track_number, -1)) FROM song " +
+        "WHERE in_library = 1 AND has_cover = 1 AND album_id IS NOT NULL GROUP BY album_id) AS donor " +
+        "ON donor.album_id = song.album_id"
 
 data class SongRefRow(
     val id: Long,
     @ColumnInfo(name = "artist_id") val artistId: Long,
 )
 
-private const val SELECT_ROWS =
-    "SELECT song.*, artist.name AS artist_name, album.title AS album_title FROM song " +
-        "JOIN artist ON artist.id = song.artist_id LEFT JOIN album ON album.id = song.album_id " +
-        "WHERE song.in_library = 1"
+private const val SELECT_ROWS = "SELECT $SONG_COLUMNS FROM song $SONG_JOINS WHERE song.in_library = 1"
 
 @Dao
 interface SongDao {

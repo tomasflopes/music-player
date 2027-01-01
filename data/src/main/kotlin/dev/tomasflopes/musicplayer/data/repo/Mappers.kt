@@ -12,9 +12,14 @@ import dev.tomasflopes.musicplayer.data.db.dao.AlbumRow
 import dev.tomasflopes.musicplayer.data.db.dao.ArtistRow
 import dev.tomasflopes.musicplayer.data.db.dao.SongRefRow
 import dev.tomasflopes.musicplayer.data.db.dao.SongRow
+import dev.tomasflopes.musicplayer.data.db.entity.mediaStoreContentUri
 
-internal fun SongRow.toSong() =
-    Song(
+internal fun SongRow.toSong(): Song {
+    val borrowed =
+        donorVolume
+            ?.takeUnless { song.hasCover }
+            ?.let { mediaStoreContentUri(it, checkNotNull(donorMediaId)) }
+    return Song(
         id = SongId(song.id),
         title = song.title,
         artistId = ArtistId(song.artistId),
@@ -31,9 +36,11 @@ internal fun SongRow.toSong() =
         folderPath = song.folderPath,
         dateAddedEpochSec = song.dateAdded,
         contentUri = song.contentUri(),
-        hasCover = song.hasCover,
+        hasCover = song.hasCover || borrowed != null,
+        borrowedCoverUri = borrowed,
         tagArtistName = artistName,
     )
+}
 
 internal fun SongRefRow.toSongRef() = SongRef(SongId(id), ArtistId(artistId))
 

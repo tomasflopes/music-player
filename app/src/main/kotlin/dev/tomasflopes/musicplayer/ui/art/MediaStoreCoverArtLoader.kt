@@ -38,7 +38,10 @@ class MediaStoreCoverArtLoader(
         key: CoverKey,
         song: Song,
         sizePx: Int,
-    ): Bitmap? = withContext(io) { readThumbnail(song.contentUri, sizePx) }?.also { cache.put(key, it) }
+    ): Bitmap? {
+        val uri = song.borrowedCoverUri ?: song.contentUri
+        return withContext(io) { readThumbnail(uri, sizePx) }?.also { cache.put(key, it) }
+    }
 
     private fun readThumbnail(
         contentUri: String,

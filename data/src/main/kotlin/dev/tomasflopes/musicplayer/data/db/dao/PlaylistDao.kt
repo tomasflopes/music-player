@@ -57,9 +57,9 @@ interface PlaylistDao {
     fun observe(id: Long): Flow<PlaylistRow?>
 
     @Query(
-        "SELECT song.*, artist.name AS artist_name, album.title AS album_title FROM playlist_song " +
+        "SELECT $SONG_COLUMNS FROM playlist_song " +
             "JOIN song ON song.id = playlist_song.song_id AND song.in_library = 1 " +
-            "JOIN artist ON artist.id = song.artist_id LEFT JOIN album ON album.id = song.album_id " +
+            "$SONG_JOINS " +
             "WHERE playlist_song.playlist_id = :id ORDER BY playlist_song.position",
     )
     fun observeSongs(id: Long): Flow<List<SongRow>>

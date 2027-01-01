@@ -18,6 +18,7 @@ data class Song(
     val dateAddedEpochSec: Long,
     val contentUri: String,
     val hasCover: Boolean,
+    val borrowedCoverUri: String? = null,
     val tagArtistName: String = artistName,
 )
 
