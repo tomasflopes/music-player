@@ -16,23 +16,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import dev.tomasflopes.musicplayer.core.artistimage.ArtistPhotoMode
+import dev.tomasflopes.musicplayer.core.artistimage.OnlineMode
 import dev.tomasflopes.musicplayer.ui.components.ActionHeight
 import dev.tomasflopes.musicplayer.ui.components.AppSheet
 import dev.tomasflopes.musicplayer.ui.components.SheetHeading
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-internal fun artistPhotoLabel(mode: ArtistPhotoMode): String =
+internal fun artistPhotoLabel(mode: OnlineMode): String =
     when (mode) {
-        ArtistPhotoMode.OFF -> "Off"
-        ArtistPhotoMode.WIFI_ONLY -> "Wi-Fi only"
-        ArtistPhotoMode.ALWAYS -> "Always"
+        OnlineMode.OFF -> "Off"
+        OnlineMode.WIFI_ONLY -> "Wi-Fi only"
+        OnlineMode.ALWAYS -> "Always"
     }
 
 @Composable
 fun ArtistPhotoModeSheet(
-    selected: ArtistPhotoMode,
-    onSelect: (ArtistPhotoMode) -> Unit,
+    selected: OnlineMode,
+    onSelect: (OnlineMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
     AppSheet(onDismiss) {
@@ -41,7 +41,7 @@ fun ArtistPhotoModeSheet(
             "Looks up each artist's photo by name on Deezer. Nothing else is sent.",
         )
         Column(Modifier.selectableGroup()) {
-            ArtistPhotoMode.entries.forEach { mode ->
+            OnlineMode.entries.forEach { mode ->
                 Row(
                     modifier =
                         Modifier

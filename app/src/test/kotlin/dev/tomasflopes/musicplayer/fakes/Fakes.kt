@@ -1,8 +1,8 @@
 package dev.tomasflopes.musicplayer.fakes
 
 import androidx.compose.runtime.Composable
-import dev.tomasflopes.musicplayer.core.artistimage.ArtistPhotoMode
 import dev.tomasflopes.musicplayer.core.artistimage.ArtistPhotoSettings
+import dev.tomasflopes.musicplayer.core.artistimage.OnlineMode
 import dev.tomasflopes.musicplayer.core.model.Album
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.Artist
@@ -307,10 +307,10 @@ class FakeSettingsRepository : SettingsRepository {
 }
 
 class FakeArtistPhotoSettings : ArtistPhotoSettings {
-    val current = MutableStateFlow(ArtistPhotoMode.DEFAULT)
-    override val mode: Flow<ArtistPhotoMode> = current
+    val current = MutableStateFlow(OnlineMode.DEFAULT)
+    override val mode: Flow<OnlineMode> = current
 
-    override suspend fun setMode(mode: ArtistPhotoMode) {
+    override suspend fun setMode(mode: OnlineMode) {
         current.value = mode
     }
 }

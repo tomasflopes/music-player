@@ -1,0 +1,99 @@
+package dev.tomasflopes.musicplayer.data.di
+
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.net.ConnectivityManager
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.work.WorkManager
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import dev.tomasflopes.musicplayer.core.artistimage.ArtistNameMatcher
+import dev.tomasflopes.musicplayer.core.artistimage.ModeOnlinePolicy
+import dev.tomasflopes.musicplayer.core.artistimage.TimeSource
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverFetcher
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverFiles
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverScheduler
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverSettings
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverStore
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumMatch
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.DeezerAlbumClient
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.ImageDownloader
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.RequestPacer
+import dev.tomasflopes.musicplayer.data.albumcover.AlbumCoverFileStore
+import dev.tomasflopes.musicplayer.data.albumcover.DataStoreAlbumCoverSettings
+import dev.tomasflopes.musicplayer.data.albumcover.RoomAlbumCoverStore
+import dev.tomasflopes.musicplayer.data.albumcover.SchedulingAlbumCoverSettings
+import dev.tomasflopes.musicplayer.data.albumcover.WorkManagerAlbumCoverScheduler
+import dev.tomasflopes.musicplayer.data.artistimage.HttpUrlDeezerClient
+import dev.tomasflopes.musicplayer.data.artistimage.networkKind
+import dev.tomasflopes.musicplayer.data.db.MusicDatabase
+import javax.inject.Singleton
+
+private fun decodesAsImage(bytes: ByteArray): Boolean {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    return bounds.outWidth > 0 && bounds.outHeight > 0
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+object AlbumCoverDataModule {
+    @Provides
+    fun albumClient(client: HttpUrlDeezerClient): DeezerAlbumClient = client
+
+    @Provides
+    fun imageDownloader(client: HttpUrlDeezerClient): ImageDownloader = client
+
+    @Provides
+    @Singleton
+    fun store(db: MusicDatabase): AlbumCoverStore = RoomAlbumCoverStore(db.albumCoverDao())
+
+    @Provides
+    @Singleton
+    fun fileStore(
+        @ApplicationContext context: Context,
+    ): AlbumCoverFileStore = AlbumCoverFileStore(context.filesDir, ::decodesAsImage)
+
+    @Provides
+    fun files(store: AlbumCoverFileStore): AlbumCoverFiles = store
+
+    @Provides
+    @Singleton
+    fun scheduler(
+        workManager: WorkManager,
+        store: DataStore<Preferences>,
+    ): AlbumCoverScheduler = WorkManagerAlbumCoverScheduler(workManager, DataStoreAlbumCoverSettings(store).mode)
+
+    @Provides
+    @Singleton
+    fun settings(
+        store: DataStore<Preferences>,
+        scheduler: AlbumCoverScheduler,
+    ): AlbumCoverSettings = SchedulingAlbumCoverSettings(DataStoreAlbumCoverSettings(store), scheduler)
+
+    @Provides
+    @Singleton
+    fun pacer(time: TimeSource): RequestPacer = RequestPacer(time)
+
+    @Provides
+    @Singleton
+    fun fetcher(
+        @ApplicationContext context: Context,
+        settings: AlbumCoverSettings,
+        store: AlbumCoverStore,
+        files: AlbumCoverFiles,
+        client: DeezerAlbumClient,
+        images: ImageDownloader,
+        matcher: ArtistNameMatcher,
+        pacer: RequestPacer,
+        time: TimeSource,
+    ): AlbumCoverFetcher {
+        val connectivity = checkNotNull(context.getSystemService(ConnectivityManager::class.java))
+        val policy = ModeOnlinePolicy(settings.mode) { connectivity.networkKind() }
+        return AlbumCoverFetcher(store, files, client, images, AlbumMatch(matcher), policy, pacer, time)
+    }
+}

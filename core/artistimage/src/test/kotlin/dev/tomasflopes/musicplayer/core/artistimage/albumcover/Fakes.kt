@@ -1,0 +1,70 @@
+package dev.tomasflopes.musicplayer.core.artistimage.albumcover
+
+import dev.tomasflopes.musicplayer.core.model.AlbumId
+
+class FakeCoverStore(
+    var albums: List<CoverlessAlbum> = emptyList(),
+) : AlbumCoverStore {
+    val covers = mutableMapOf<AlbumId, AlbumCover>()
+
+    override suspend fun coverlessAlbums() = albums.map { it.copy(cover = covers[it.id] ?: it.cover) }
+
+    override suspend fun get(id: AlbumId) = covers[id]
+
+    override suspend fun put(
+        id: AlbumId,
+        cover: AlbumCover,
+    ) {
+        covers[id] = cover
+    }
+
+    override suspend fun putUnlessChosen(
+        id: AlbumId,
+        cover: AlbumCover,
+    ): Boolean {
+        val chosen = covers[id]?.kind in listOf(AlbumCoverKind.CHOSEN, AlbumCoverKind.HIDDEN)
+        if (!chosen) put(id, cover)
+        return !chosen
+    }
+
+    override suspend fun remove(id: AlbumId) {
+        covers.remove(id)
+    }
+
+    override suspend fun all() = covers.values.toList()
+
+    override suspend fun forgetDeparted() = Unit
+}
+
+class FakeCoverFiles : AlbumCoverFiles {
+    val files = mutableMapOf<Pair<AlbumCoverKind, String>, ByteArray>()
+    var broken = false
+    private var next = 0
+
+    override suspend fun save(
+        bytes: ByteArray,
+        kind: AlbumCoverKind,
+    ): String? {
+        if (broken) return null
+        val name = "file${next++}"
+        files[kind to name] = bytes
+        return name
+    }
+
+    override fun exists(
+        kind: AlbumCoverKind,
+        fileName: String,
+    ) = (kind to fileName) in files
+
+    override fun delete(
+        kind: AlbumCoverKind,
+        fileName: String,
+    ) {
+        files.remove(kind to fileName)
+    }
+
+    override fun olderThan(
+        kind: AlbumCoverKind,
+        ageMs: Long,
+    ) = files.keys.filter { it.first == kind }.map { it.second }
+}

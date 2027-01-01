@@ -51,7 +51,10 @@ object ArtistImageDataModule {
 
     @Provides
     @Singleton
-    fun deezerClient(): DeezerClient = HttpUrlDeezerClient()
+    fun httpDeezerClient(): HttpUrlDeezerClient = HttpUrlDeezerClient()
+
+    @Provides
+    fun deezerClient(client: HttpUrlDeezerClient): DeezerClient = client
 
     @Provides
     @Singleton
@@ -75,6 +78,6 @@ object ArtistImageDataModule {
         settings: ArtistPhotoSettings,
     ): OnlinePolicy {
         val connectivity = checkNotNull(context.getSystemService(ConnectivityManager::class.java))
-        return ModeOnlinePolicy(settings) { connectivity.networkKind() }
+        return ModeOnlinePolicy(settings.mode) { connectivity.networkKind() }
     }
 }

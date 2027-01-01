@@ -75,7 +75,7 @@ fun interface LocalImageFiles {
 }
 
 // Stored by name in the settings: never rename.
-enum class ArtistPhotoMode {
+enum class OnlineMode {
     OFF,
     WIFI_ONLY,
     ALWAYS,
@@ -87,16 +87,16 @@ enum class ArtistPhotoMode {
 }
 
 interface ArtistPhotoSettings {
-    val mode: Flow<ArtistPhotoMode>
+    val mode: Flow<OnlineMode>
 
-    suspend fun setMode(mode: ArtistPhotoMode)
+    suspend fun setMode(mode: OnlineMode)
 }
 
 enum class NetworkKind { NONE, METERED, UNMETERED }
 
-fun ArtistPhotoMode.allowsRequest(network: NetworkKind): Boolean =
+fun OnlineMode.allowsRequest(network: NetworkKind): Boolean =
     when (this) {
-        ArtistPhotoMode.OFF -> false
-        ArtistPhotoMode.WIFI_ONLY -> network == NetworkKind.UNMETERED
-        ArtistPhotoMode.ALWAYS -> network != NetworkKind.NONE
+        OnlineMode.OFF -> false
+        OnlineMode.WIFI_ONLY -> network == NetworkKind.UNMETERED
+        OnlineMode.ALWAYS -> network != NetworkKind.NONE
     }

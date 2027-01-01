@@ -1,6 +1,6 @@
 package dev.tomasflopes.musicplayer.ui.settings
 
-import dev.tomasflopes.musicplayer.core.artistimage.ArtistPhotoMode
+import dev.tomasflopes.musicplayer.core.artistimage.OnlineMode
 import dev.tomasflopes.musicplayer.core.model.config.LibraryConfig
 import dev.tomasflopes.musicplayer.core.model.lists.DynamicListProvider
 import dev.tomasflopes.musicplayer.core.model.ports.MusicRoot
@@ -164,12 +164,12 @@ class SettingsViewModelTest {
     fun `artist photos default to Wi-Fi only and follow the saved choice`() =
         runTest {
             val viewModel = subscribed(viewModel())
-            assertEquals(ArtistPhotoMode.WIFI_ONLY, viewModel.state.value.artistPhotos)
+            assertEquals(OnlineMode.WIFI_ONLY, viewModel.state.value.artistPhotos)
 
-            viewModel.onArtistPhotoMode(ArtistPhotoMode.OFF)
+            viewModel.onArtistPhotoMode(OnlineMode.OFF)
 
-            assertEquals(ArtistPhotoMode.OFF, artistPhotos.current.value)
-            assertEquals(ArtistPhotoMode.OFF, viewModel.state.value.artistPhotos)
+            assertEquals(OnlineMode.OFF, artistPhotos.current.value)
+            assertEquals(OnlineMode.OFF, viewModel.state.value.artistPhotos)
         }
 
     @Test

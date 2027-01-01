@@ -1,6 +1,9 @@
 package dev.tomasflopes.musicplayer.data.artistimage
 
 import dev.tomasflopes.musicplayer.core.artistimage.DeezerClient
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.DeezerAlbumClient
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.ImageDownloader
+import dev.tomasflopes.musicplayer.data.albumcover.MAX_COVER_BYTES
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
@@ -15,36 +18,66 @@ class HttpUrlDeezerClient(
     private val baseUrl: String = DEFAULT_BASE_URL,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     maxParallel: Int = DEFAULT_PARALLEL,
-) : DeezerClient {
+) : DeezerClient,
+    DeezerAlbumClient,
+    ImageDownloader {
     private val gate = Semaphore(maxParallel)
 
     override suspend fun searchArtists(
         query: String,
         limit: Int,
-    ): String? = gate.withPermit { withContext(dispatcher) { request(query, limit) } }
+    ): String? = search("artist", query, limit)
 
-    @Suppress("SwallowedException") // a network failure answers null
-    private fun request(
+    override suspend fun searchAlbums(
+        query: String,
+        limit: Int,
+    ): String? = search("album", query, limit)
+
+    override suspend fun download(url: String): ByteArray? =
+        get(url, "image/*") { if (responseCode == HttpURLConnection.HTTP_OK) readCapped(MAX_COVER_BYTES) else null }
+
+    private suspend fun search(
+        kind: String,
         query: String,
         limit: Int,
     ): String? {
         val encoded = URLEncoder.encode(query, "UTF-8")
-        val connection = URL("$baseUrl/search/artist?q=$encoded&limit=$limit").openConnection() as HttpURLConnection
-        return try {
-            connection.connectTimeout = TIMEOUT_MS
-            connection.readTimeout = TIMEOUT_MS
-            connection.setRequestProperty("Accept", "application/json")
-            if (connection.responseCode == HttpURLConnection.HTTP_OK) connection.readBody() else null
-        } catch (e: IOException) {
-            null
-        } finally {
-            connection.disconnect()
+        return get("$baseUrl/search/$kind?q=$encoded&limit=$limit", "application/json") {
+            when (responseCode) {
+                HttpURLConnection.HTTP_OK -> readCapped(MAX_BODY_BYTES)?.toString(Charsets.UTF_8)
+                HTTP_TOO_MANY_REQUESTS -> QUOTA_ANSWER
+                else -> null
+            }
         }
     }
 
-    private fun HttpURLConnection.readBody(): String? {
-        val bytes = inputStream.use { it.readNBytes(MAX_BODY_BYTES + 1) }
-        return if (bytes.size > MAX_BODY_BYTES) null else bytes.toString(Charsets.UTF_8)
+    @Suppress("SwallowedException") // a network failure answers null
+    private suspend fun <T> get(
+        url: String,
+        accept: String,
+        read: HttpURLConnection.() -> T?,
+    ): T? =
+        gate.withPermit {
+            withContext(dispatcher) {
+                try {
+                    val connection = URL(url).openConnection() as HttpURLConnection
+                    try {
+                        connection.connectTimeout = TIMEOUT_MS
+                        connection.readTimeout = TIMEOUT_MS
+                        connection.setRequestProperty("Accept", accept)
+                        connection.read()
+                    } finally {
+                        connection.disconnect()
+                    }
+                } catch (e: IOException) {
+                    null
+                }
+            }
+        }
+
+    private fun HttpURLConnection.readCapped(max: Int): ByteArray? {
+        val bytes = inputStream.use { it.readNBytes(max + 1) }
+        return bytes.takeIf { it.size <= max }
     }
 
     companion object {
@@ -52,5 +85,7 @@ class HttpUrlDeezerClient(
         private const val DEFAULT_PARALLEL = 2
         private const val TIMEOUT_MS = 8_000
         private const val MAX_BODY_BYTES = 256 * 1024
+        private const val HTTP_TOO_MANY_REQUESTS = 429
+        private const val QUOTA_ANSWER = """{"error":{"code":4}}"""
     }
 }

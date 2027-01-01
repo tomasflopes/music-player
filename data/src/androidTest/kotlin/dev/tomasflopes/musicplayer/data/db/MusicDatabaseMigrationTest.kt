@@ -266,6 +266,28 @@ class MusicDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migration9To10KeepsTheLogAndAddsTheAlbumCovers() {
+        helper.createDatabase(db, 9).use { v9 ->
+            v9.execSQL("INSERT INTO album (id, title, album_artist, sort_title) VALUES (3, 'T', 'A', 't')")
+            v9.execSQL(
+                "INSERT INTO play_event (song_id, started_at, listened_ms, song_duration_ms, ended_by, source, " +
+                    "started_by, shuffle) VALUES (1, 1, 1, 1, 'completed', 'songs', 'picked', 0)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(db, 10, true, Migrations.MIGRATION_9_10).use { v10 ->
+            v10.execSQL("PRAGMA foreign_keys = ON")
+            v10.execSQL("INSERT INTO album_cover (album_id, kind, file_name, checked_at) VALUES (3, 'HIDDEN', NULL, 1)")
+            v10.execSQL("DELETE FROM album WHERE id = 3")
+            v10.query("SELECT (SELECT COUNT(*) FROM album_cover), (SELECT COUNT(*) FROM play_event)").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(0, it.getInt(0))
+                assertEquals(1, it.getInt(1))
+            }
+        }
+    }
+
     private fun foreignKeys(
         database: androidx.sqlite.db.SupportSQLiteDatabase,
         table: String,

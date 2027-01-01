@@ -91,12 +91,12 @@ class FakeFiles : LocalImageFiles {
 }
 
 class FakeSettings(
-    initial: ArtistPhotoMode = ArtistPhotoMode.WIFI_ONLY,
+    initial: OnlineMode = OnlineMode.WIFI_ONLY,
 ) : ArtistPhotoSettings {
     private val state = MutableStateFlow(initial)
     override val mode = state
 
-    override suspend fun setMode(mode: ArtistPhotoMode) {
+    override suspend fun setMode(mode: OnlineMode) {
         state.value = mode
     }
 }

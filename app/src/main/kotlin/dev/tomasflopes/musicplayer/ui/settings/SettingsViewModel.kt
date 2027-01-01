@@ -3,8 +3,8 @@ package dev.tomasflopes.musicplayer.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dev.tomasflopes.musicplayer.core.artistimage.ArtistPhotoMode
 import dev.tomasflopes.musicplayer.core.artistimage.ArtistPhotoSettings
+import dev.tomasflopes.musicplayer.core.artistimage.OnlineMode
 import dev.tomasflopes.musicplayer.core.model.config.LibraryConfig
 import dev.tomasflopes.musicplayer.core.model.ports.LibraryScanController
 import dev.tomasflopes.musicplayer.core.model.ports.ScanProgress
@@ -52,7 +52,7 @@ class SettingsViewModel
                 SettingsUiState(
                     musicFolder = null,
                     recentlyAdded = daysEditor.window(config.recentlyAddedDefaultDays, null),
-                    artistPhotos = ArtistPhotoMode.DEFAULT,
+                    artistPhotos = OnlineMode.DEFAULT,
                 ),
             )
 
@@ -64,7 +64,7 @@ class SettingsViewModel
 
         fun onPickerDismissed() = daysEditor.clearError()
 
-        fun onArtistPhotoMode(mode: ArtistPhotoMode) {
+        fun onArtistPhotoMode(mode: OnlineMode) {
             viewModelScope.launch { artistPhotos.setMode(mode) }
         }
     }

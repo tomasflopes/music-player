@@ -183,3 +183,5 @@ One line per decision. Open only the ADRs relevant to the task. Accepted ADRs ar
 | [0178](0178-a-queue-entry-carries-one-refill-seed.md) | A queue entry carries one refill seed; a new kind changes `RefillSeed`, `PlaybackCommands` and `QueueCodec` | proposed |
 | [0179](0179-lists-and-play-sources-describe-themselves.md) | Lists and play sources describe themselves: no list id checks, no `else` over `PlaySource`; a new setting gets its own interface | proposed |
 | [0180](0180-suggestions-come-from-sound-first.md) | Playlist suggestions come from sound first, then artist and album links; one per artist; amends 0051 | proposed |
+| [0181](0181-album-covers-are-the-second-thing-looked-up-online.md) | Album covers are looked up on Deezer by artist and album title, matching both, gated by their own setting; widens 0028 | proposed |
+| [0182](0182-fetched-covers-are-the-apps-own-files-with-a-table-beside-them.md) | Fetched covers are app files with a table beside them, never in the MP3s; a file's cover wins; database version 10 | proposed |

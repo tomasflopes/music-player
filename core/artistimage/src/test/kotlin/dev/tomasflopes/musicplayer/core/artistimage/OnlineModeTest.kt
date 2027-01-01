@@ -7,33 +7,33 @@ import org.junit.jupiter.api.Test
 class OnlineModeTest {
     @Test
     fun `off never allows a request`() {
-        NetworkKind.entries.forEach { assertEquals(false, ArtistPhotoMode.OFF.allowsRequest(it)) }
+        NetworkKind.entries.forEach { assertEquals(false, OnlineMode.OFF.allowsRequest(it)) }
     }
 
     @Test
     fun `wifi only allows an unmetered connection only`() {
-        val allowed = NetworkKind.entries.filter { ArtistPhotoMode.WIFI_ONLY.allowsRequest(it) }
+        val allowed = NetworkKind.entries.filter { OnlineMode.WIFI_ONLY.allowsRequest(it) }
         assertEquals(listOf(NetworkKind.UNMETERED), allowed)
     }
 
     @Test
     fun `always allows any connection but none`() {
-        val allowed = NetworkKind.entries.filter { ArtistPhotoMode.ALWAYS.allowsRequest(it) }
+        val allowed = NetworkKind.entries.filter { OnlineMode.ALWAYS.allowsRequest(it) }
         assertEquals(listOf(NetworkKind.METERED, NetworkKind.UNMETERED), allowed)
     }
 
     @Test
     fun `the policy follows the setting and the connection`() =
         runTest {
-            val settings = FakeSettings(ArtistPhotoMode.WIFI_ONLY)
+            val settings = FakeSettings(OnlineMode.WIFI_ONLY)
             var network = NetworkKind.METERED
-            val policy = ModeOnlinePolicy(settings) { network }
+            val policy = ModeOnlinePolicy(settings.mode) { network }
             assertEquals(false, policy.allowed())
             network = NetworkKind.UNMETERED
             assertEquals(true, policy.allowed())
-            settings.setMode(ArtistPhotoMode.OFF)
+            settings.setMode(OnlineMode.OFF)
             assertEquals(false, policy.allowed())
-            settings.setMode(ArtistPhotoMode.ALWAYS)
+            settings.setMode(OnlineMode.ALWAYS)
             network = NetworkKind.METERED
             assertEquals(true, policy.allowed())
         }
@@ -41,7 +41,7 @@ class OnlineModeTest {
     @Test
     fun `off does not even read the connection`() =
         runTest {
-            val policy = ModeOnlinePolicy(FakeSettings(ArtistPhotoMode.OFF)) { error("must not be read") }
+            val policy = ModeOnlinePolicy(FakeSettings(OnlineMode.OFF).mode) { error("must not be read") }
             assertEquals(false, policy.allowed())
         }
 

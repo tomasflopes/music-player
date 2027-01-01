@@ -12,9 +12,9 @@ Solo project, written so a future feature is "add code in one place".
 - Every tunable number (skip weights, half-life, exploration ratio, batch sizes) lives in one config object, never inline.
 - The listening log (`play_event`, `search_event`) is append-only. Scores, Top 100 and Wrapped are derived and rebuildable from it.
 - Room: every schema change has a migration and a migration test. Never `fallbackToDestructiveMigration`.
-- The network is used for two things only, artist photos and library sync (ADRs 0028, 0130). `INTERNET` and
+- The network is used for artist photos, album covers and library sync only (ADRs 0028, 0181, 0130). `INTERNET` and
   `ACCESS_NETWORK_STATE` are the only network permissions; OkHttp and Coil's network fetcher are allowed in `:app`
-  only. Every photo request goes through the `OnlinePolicy` ("Artist photos from the internet"); sync runs only on
+  only. Every photo or cover request goes through an `OnlinePolicy` (one setting for each); sync runs only on
   "Sync now". Nothing else may use the network.
 - Versions live only in `gradle/libs.versions.toml`.
 - No comments. Say it with names and tests; put reasons in an ADR. The only exception is one line that stops a change

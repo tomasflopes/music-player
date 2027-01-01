@@ -8,6 +8,7 @@ import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dev.tomasflopes.musicplayer.core.analysis.AnalysisScheduler
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverScheduler
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import kotlinx.coroutines.flow.first
 
@@ -21,12 +22,14 @@ class LibraryScanWorker
         private val settings: SettingsRepository,
         private val progress: ScanProgressBus,
         private val analysis: AnalysisScheduler,
+        private val covers: AlbumCoverScheduler,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             val root = settings.musicRoot.first() ?: return Result.success()
             return try {
                 scanner.scan(root, progress::publish)
                 analysis.request()
+                covers.request()
                 Result.success()
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception, // any crash marks the scan failed

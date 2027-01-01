@@ -63,4 +63,24 @@ class HttpUrlDeezerClientTest {
             body = "x".repeat(300 * 1024)
             assertNull(client().searchArtists("Ed", 5))
         }
+
+    @Test
+    fun `asks the album search and tells a refusal by quota`() =
+        runBlocking {
+            assertEquals(body, client().searchAlbums("Queen 17", 5))
+            assertEquals(listOf("/search/album?q=Queen+17&limit=5"), requests)
+
+            status = 429
+            assertEquals("""{"error":{"code":4}}""", client().searchAlbums("Queen", 5))
+        }
+
+    @Test
+    fun `downloads a picture under the size limit only`() =
+        runBlocking {
+            val url = "http://127.0.0.1:${server.address.port}/cover.jpg"
+            assertEquals(body, client().download(url)?.toString(Charsets.UTF_8))
+
+            body = "x".repeat(2 * 1024 * 1024 + 1)
+            assertNull(client().download(url))
+        }
 }

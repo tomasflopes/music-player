@@ -141,6 +141,18 @@ object Migrations {
             }
         }
 
+    val MIGRATION_9_10 =
+        object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `album_cover` (`album_id` INTEGER NOT NULL, `kind` TEXT NOT NULL, " +
+                        "`file_name` TEXT, `checked_at` INTEGER NOT NULL, PRIMARY KEY(`album_id`), " +
+                        "FOREIGN KEY(`album_id`) REFERENCES `album`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE )",
+                )
+            }
+        }
+
     val ALL: Array<Migration> =
         arrayOf(
             MIGRATION_1_2,
@@ -151,5 +163,6 @@ object Migrations {
             MIGRATION_6_7,
             MIGRATION_7_8,
             MIGRATION_8_9,
+            MIGRATION_9_10,
         )
 }

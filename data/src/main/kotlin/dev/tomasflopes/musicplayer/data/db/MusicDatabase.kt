@@ -3,6 +3,7 @@ package dev.tomasflopes.musicplayer.data.db
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import dev.tomasflopes.musicplayer.data.db.dao.AlbumCoverDao
 import dev.tomasflopes.musicplayer.data.db.dao.AlbumDao
 import dev.tomasflopes.musicplayer.data.db.dao.ArtistDao
 import dev.tomasflopes.musicplayer.data.db.dao.ArtistImageDao
@@ -21,6 +22,7 @@ import dev.tomasflopes.musicplayer.data.db.dao.SongFeatureDao
 import dev.tomasflopes.musicplayer.data.db.dao.SongScanDao
 import dev.tomasflopes.musicplayer.data.db.dao.SoundProfileDao
 import dev.tomasflopes.musicplayer.data.db.dao.SyncedFileDao
+import dev.tomasflopes.musicplayer.data.db.entity.AlbumCoverEntity
 import dev.tomasflopes.musicplayer.data.db.entity.AlbumEntity
 import dev.tomasflopes.musicplayer.data.db.entity.AnalysisFailureEntity
 import dev.tomasflopes.musicplayer.data.db.entity.ArtistEntity
@@ -42,7 +44,7 @@ import dev.tomasflopes.musicplayer.data.db.entity.SoundProfileEntity
 import dev.tomasflopes.musicplayer.data.db.entity.SyncedFileEntity
 
 @Database(
-    version = 9,
+    version = 10,
     exportSchema = true,
     entities = [
         SongEntity::class,
@@ -64,6 +66,7 @@ import dev.tomasflopes.musicplayer.data.db.entity.SyncedFileEntity
         MixSeedEntity::class,
         SyncedFileEntity::class,
         PhoneOnlyReviewEntity::class,
+        AlbumCoverEntity::class,
     ],
 )
 @TypeConverters(Converters::class)
@@ -75,6 +78,8 @@ abstract class MusicDatabase : RoomDatabase() {
     abstract fun artistDao(): ArtistDao
 
     abstract fun albumDao(): AlbumDao
+
+    abstract fun albumCoverDao(): AlbumCoverDao
 
     abstract fun folderDao(): FolderDao
 
