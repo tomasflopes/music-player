@@ -53,4 +53,10 @@ class RoomAlbumTrackStore(
 
     override fun observeProgress(): Flow<AlbumTrackProgress> =
         dao.observeProgress().map { AlbumTrackProgress(it.total, it.found) }.distinctUntilChanged()
+
+    override fun observeLookup(album: AlbumId): Flow<TrackLookup?> =
+        dao
+            .observeLookup(album.value)
+            .map { row -> row?.let { TrackLookup(it.found, it.checkedAt, it.signature) } }
+            .distinctUntilChanged()
 }

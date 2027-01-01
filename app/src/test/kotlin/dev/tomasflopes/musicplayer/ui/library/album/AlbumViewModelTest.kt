@@ -1,10 +1,16 @@
 package dev.tomasflopes.musicplayer.ui.library.album
 
+import dev.tomasflopes.musicplayer.core.artistimage.OnlineMode
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.AlbumSong
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.TrackLookup
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.trackSignature
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.AlbumOrder
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.ref
+import dev.tomasflopes.musicplayer.fakes.FakeAlbumCovers
 import dev.tomasflopes.musicplayer.fakes.FakeAlbumReader
+import dev.tomasflopes.musicplayer.fakes.FakeAlbumTracks
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
 import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
@@ -48,6 +54,8 @@ class AlbumViewModelTest {
             unmatched,
         )
 
+    private val unnumbered = listOf(testSong(61, albumId = 14), testSong(62, albumId = 14))
+
     private val playback = FakePlaybackController()
     private val songs =
         FakeSongReader(
@@ -57,6 +65,7 @@ class AlbumViewModelTest {
                     AlbumId(11) to noDiscTags,
                     AlbumId(12) to mixedDisc1,
                     AlbumId(13) to fetched,
+                    AlbumId(14) to unnumbered,
                 ),
         )
     private val albums =
@@ -66,11 +75,15 @@ class AlbumViewModelTest {
                 testAlbum(11, "No Disc Tags", "Sample"),
                 testAlbum(12, "Disc 1 Only", "Sample"),
                 testAlbum(13, "Fetched", "Sample"),
+                testAlbum(14, "Unnumbered", "Sample"),
             ),
         )
 
+    private val tracks = FakeAlbumTracks()
+    private val covers = FakeAlbumCovers()
+
     private fun TestScope.open(id: Long = 10): AlbumViewModel {
-        val viewModel = AlbumViewModel(playback, songs, albums)
+        val viewModel = AlbumViewModel(playback, songs, albums, tracks, covers)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
         viewModel.open(AlbumId(id))
         return viewModel
@@ -203,6 +216,21 @@ class AlbumViewModelTest {
             val entries = open(id = 12).ready().entries
 
             assertTrue(entries.none { it is AlbumEntry.DiscHeader })
+        }
+
+    @Test
+    fun `the order notice follows the lookup and the setting while the page is open`() =
+        runTest {
+            val viewModel = open(id = 14)
+            assertEquals(AlbumOrderNotice.NotChecked, viewModel.ready().order)
+
+            val signature = trackSignature(unnumbered.map { AlbumSong(it.id, it.title, it.durationMs) })
+            tracks.lookups.value = mapOf(AlbumId(14) to TrackLookup(false, 0, signature))
+            assertEquals(AlbumOrderNotice.NotFound, viewModel.ready().order)
+
+            tracks.lookups.value = emptyMap()
+            covers.mode.value = OnlineMode.OFF
+            assertEquals(AlbumOrderNotice.ByFileName, viewModel.ready().order)
         }
 
     @Test

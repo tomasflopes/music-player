@@ -52,4 +52,6 @@ interface AlbumTrackStore {
     suspend fun forgetDeparted()
 
     fun observeProgress(): Flow<AlbumTrackProgress>
+
+    fun observeLookup(album: AlbumId): Flow<TrackLookup?>
 }

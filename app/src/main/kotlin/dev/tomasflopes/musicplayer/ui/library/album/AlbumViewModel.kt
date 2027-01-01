@@ -3,6 +3,9 @@ package dev.tomasflopes.musicplayer.ui.library.album
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.tomasflopes.musicplayer.core.artistimage.OnlineMode
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverSettings
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.AlbumTrackStore
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.disc
@@ -31,6 +34,8 @@ class AlbumViewModel
         private val playback: PlaybackController,
         private val songReader: SongReader,
         private val albumReader: AlbumReader,
+        private val trackStore: AlbumTrackStore,
+        private val onlineSettings: AlbumCoverSettings,
     ) : ViewModel() {
         private val albumId = MutableStateFlow<AlbumId?>(null)
 
@@ -63,12 +68,18 @@ class AlbumViewModel
         }
 
         private fun render(id: AlbumId): Flow<AlbumUiState> =
-            combine(albumReader.observeAlbum(id), songReader.observeAlbumSongs(id)) { album, songs ->
+            combine(
+                albumReader.observeAlbum(id),
+                songReader.observeAlbumSongs(id),
+                trackStore.observeLookup(id),
+                onlineSettings.mode,
+            ) { album, songs, lookup, mode ->
                 if (album == null) {
                     AlbumUiState.NotFound
                 } else {
                     val cover = songs.firstOrNull { it.id == album.coverSongId }
-                    AlbumUiState.Ready(album, cover, songs, entriesOf(songs))
+                    val order = albumOrderNotice(songs, lookup, online = mode != OnlineMode.OFF)
+                    AlbumUiState.Ready(album, cover, songs, entriesOf(songs), order)
                 }
             }
 

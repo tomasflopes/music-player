@@ -30,6 +30,7 @@ sealed interface AlbumUiState {
         val cover: Song?,
         val songs: List<Song>,
         val entries: List<AlbumEntry>,
+        val order: AlbumOrderNotice?,
     ) : AlbumUiState {
         val canChangeCover: Boolean get() = songs.isNotEmpty() && songs.none { it.hasCover && it.keptCover == null }
     }

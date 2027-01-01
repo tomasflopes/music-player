@@ -1,16 +1,23 @@
 package dev.tomasflopes.musicplayer.ui.library.album
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.LibraryAdd
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +65,7 @@ import dev.tomasflopes.musicplayer.ui.theme.tabular
 private val NameMax = 32.dp
 private val NameMin = 22.dp
 private val NumberWidth = 24.dp
+private val NoticeIcon = 16.dp
 
 @Composable
 fun AlbumScreen(
@@ -133,6 +142,42 @@ private fun Subtitle(ready: AlbumUiState.Ready) {
             text = " · ${songCountLabel(ready.songs.size)}, ${albumDurationText(ready.songs)}",
             style = MaterialTheme.typography.bodyMedium,
         )
+    }
+    ready.order?.let { OrderNotice(it) }
+}
+
+@Composable
+private fun OrderNotice(notice: AlbumOrderNotice) {
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    val text: String
+    val icon: ImageVector?
+    var tint = quiet
+    when (notice) {
+        AlbumOrderNotice.InOrder -> {
+            text = "In album order"
+            icon = Icons.Default.Check
+            tint = MaterialTheme.colorScheme.primary
+        }
+        is AlbumOrderNotice.Partial -> {
+            text = "${notice.numbered} of ${notice.total} songs in album order"
+            icon = Icons.Default.Check
+        }
+        AlbumOrderNotice.NotFound -> {
+            text = "Album order not found, sorted by file name"
+            icon = Icons.Outlined.Info
+        }
+        AlbumOrderNotice.NotChecked -> {
+            text = "Album order not checked yet"
+            icon = Icons.Default.Schedule
+        }
+        AlbumOrderNotice.ByFileName -> {
+            text = "Sorted by file name"
+            icon = null
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+        if (icon != null) Icon(icon, contentDescription = null, Modifier.size(NoticeIcon), tint)
+        Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

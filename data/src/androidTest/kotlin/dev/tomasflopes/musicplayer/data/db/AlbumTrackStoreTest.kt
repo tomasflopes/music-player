@@ -71,6 +71,18 @@ class AlbumTrackStoreTest {
         }
 
     @Test
+    fun theLookupOfOneAlbumIsObserved() =
+        runBlocking {
+            val two = fixture("a.mp3", "b.mp3")
+
+            assertEquals(null, store.observeLookup(AlbumId(two.album)).first())
+
+            keep(two.album)
+
+            assertEquals(TrackLookup(true, 5, "signature"), store.observeLookup(AlbumId(two.album)).first())
+        }
+
+    @Test
     fun fetchedNumbersCountUntilOneSongBringsItsOwn() =
         runBlocking {
             val two = fixture("a.mp3", "b.mp3", "c.mp3")

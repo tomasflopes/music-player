@@ -33,6 +33,8 @@ private class FakeTrackStore(
     override suspend fun forgetDeparted() = Unit
 
     override fun observeProgress() = emptyFlow<AlbumTrackProgress>()
+
+    override fun observeLookup(album: AlbumId) = emptyFlow<TrackLookup?>()
 }
 
 private class Track(

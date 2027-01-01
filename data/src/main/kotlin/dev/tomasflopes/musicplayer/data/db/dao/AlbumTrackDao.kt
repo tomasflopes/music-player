@@ -52,6 +52,9 @@ abstract class AlbumTrackDao {
     )
     abstract fun observeProgress(): Flow<AlbumTrackProgressRow>
 
+    @Query("SELECT * FROM album_track_lookup WHERE album_id = :albumId")
+    abstract fun observeLookup(albumId: Long): Flow<AlbumTrackLookupEntity?>
+
     @Query("SELECT id FROM song WHERE album_id = :albumId AND in_library = 1")
     protected abstract suspend fun songsOf(albumId: Long): List<Long>
 
