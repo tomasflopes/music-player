@@ -160,6 +160,15 @@ class PlaylistSoundSuggestionsTest {
         }
 
     @Test
+    fun `a copy of a playlist song does not come in through the links`() =
+        runTest {
+            val copy = suggestSong(201, artist = 1, album = 1).copy(title = "Song 1", tagArtistName = "Artist 1")
+            val library = listOf(member, copy, suggestSong(202, artist = 1, album = 1))
+
+            assertEquals(listOf(202L), page(library, FixedSound()))
+        }
+
+    @Test
     fun `without profiles the links fill every place`() =
         runTest {
             val library = listOf(member) + soundSongs() + linkSongs()

@@ -12,6 +12,7 @@ import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import dev.tomasflopes.musicplayer.core.taste.config.SuggestionConfig
+import dev.tomasflopes.musicplayer.core.taste.lists.duplicateKey
 import dev.tomasflopes.musicplayer.core.taste.score.ScoreBoard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -110,9 +111,10 @@ class PlaylistSuggestions(
             )
         val refused = refusedArtists(context)
         val candidates = inputs.library.filter { it.id !in taken && it.artistId !in refused }
+        val memberKeys = inputs.members.mapTo(HashSet()) { it.duplicateKey() }
         return places(
             bySound = sound?.rank(inputs.members, candidates, scores.artists).orEmpty(),
-            byLink = ranker.rank(candidates, context, candidates.size),
+            byLink = ranker.rank(candidates, context, candidates.size).filter { it.duplicateKey() !in memberKeys },
         )
     }
 
