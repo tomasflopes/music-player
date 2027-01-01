@@ -19,6 +19,8 @@ class MixEngine(
     private val query: MixQuery = AnchorQuery(config),
     private val ordering: BatchOrdering = BatchOrdering.smart(SmartShuffleConfig(config.artistGap)),
 ) {
+    val batchSize: Int get() = config.batchSize
+
     @Suppress("LongParameterList") // each input of the pick is its own parameter
     fun pick(
         seeds: List<MixSeed>,
@@ -27,7 +29,9 @@ class MixEngine(
         recentlyPlayed: Set<SongId>,
         random: Random,
         learning: MixLearning,
-    ): List<Song> = build(seeds, library, space, recentlyPlayed, random, learning, opening = true)
+        anchorLibrary: List<Song> = library,
+    ): List<Song> =
+        build(seeds, library, space, recentlyPlayed, random, learning, opening = true, anchorLibrary = anchorLibrary)
 
     @Suppress("LongParameterList") // each input of the pick is its own parameter
     fun refill(
@@ -40,8 +44,21 @@ class MixEngine(
         precedingArtists: List<ArtistId>,
         learning: MixLearning,
         level: Double? = null,
+        anchorLibrary: List<Song> = library,
     ): List<Song> =
-        build(seeds, library, space, recentlyPlayed, random, learning, false, exclude, precedingArtists, level)
+        build(
+            seeds,
+            library,
+            space,
+            recentlyPlayed,
+            random,
+            learning,
+            false,
+            exclude,
+            precedingArtists,
+            level,
+            anchorLibrary,
+        )
 
     @Suppress("LongParameterList") // each input of the pick is its own parameter
     private fun build(
@@ -55,8 +72,9 @@ class MixEngine(
         exclude: Collection<Song> = emptyList(),
         precedingArtists: List<ArtistId> = emptyList(),
         level: Double? = null,
+        anchorLibrary: List<Song> = library,
     ): List<Song> {
-        val (ranking, targets) = rankingFor(seeds, library, space, learning.liked) ?: return emptyList()
+        val (ranking, targets) = rankingFor(seeds, anchorLibrary, space, learning.liked) ?: return emptyList()
         val candidates = candidatesOf(library, space) { it.id !in learning.banned }
         val first = if (opening) MixOpening.of(seeds, candidates, space, config.openingPerArtist) else emptyList()
         val keyOf = { candidate: Candidate ->
