@@ -77,8 +77,7 @@ class AlbumCoverFetcher(
                     for (album in pending) {
                         if (stop.get() != null) break
                         when (fetch(album)) {
-                            Attempt.NOT_ALLOWED -> stop.set(FetchResult.DONE)
-                            Attempt.QUOTA -> stop.set(FetchResult.RETRY_LATER)
+                            Attempt.NOT_ALLOWED, Attempt.QUOTA -> stop.set(FetchResult.RETRY_LATER)
                             Attempt.FAILED ->
                                 if (failures.incrementAndGet() >= FAILURES_BEFORE_GIVING_UP) {
                                     stop.set(FetchResult.RETRY_LATER)

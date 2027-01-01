@@ -148,13 +148,13 @@ class AlbumCoverFetcherTest {
         }
 
     @Test
-    fun `turning the setting off during a run stops the requests`() =
+    fun `losing the permission to ask during a run stops the requests and asks for another run`() =
         runTest {
             many(5)
             answer = NOTHING
             onSearch = { allowed = false }
 
-            assertEquals(FetchResult.DONE, fetcher.run())
+            assertEquals(FetchResult.RETRY_LATER, fetcher.run())
 
             assertEquals(1, queries.size)
         }
