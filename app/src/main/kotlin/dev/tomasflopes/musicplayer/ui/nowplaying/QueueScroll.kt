@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
+import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 
 internal class QueueLayout(
@@ -12,6 +13,11 @@ internal class QueueLayout(
     val headerIndex: Int get() = if (playedCount > 0) 1 + playedCount else 0
 
     val upNextHeaderIndex: Int get() = headerIndex + 1
+}
+
+internal fun copiesAfter(songs: List<Song>): List<Int> {
+    val seen = mutableMapOf<SongId, Int>()
+    return songs.asReversed().map { seen.merge(it.id, 1, Int::plus)!! - 1 }.asReversed()
 }
 
 internal class HeaderScroll {

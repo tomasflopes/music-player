@@ -206,16 +206,19 @@ private data class UpRow(
     val index: Int,
     val manual: Boolean,
     val row: Int,
+    val copiesAfter: Int,
 ) {
     fun canPassOver(other: UpRow): Boolean = manual == other.manual && other.index >= 0
 
-    val key: String get() = "up-${if (index >= 0) "$index" else "wrapped$row"}-${song.id.value}"
+    val key: String get() = "up-${if (index >= 0) "$index" else "wrapped$row"}-${song.id.value}-$copiesAfter"
 }
 
-private fun upRowsOf(state: PlaybackState) =
-    state.upcoming.mapIndexed { i, song ->
-        UpRow(song, state.upcomingIndices.getOrElse(i) { -1 }, state.isManualUpcoming(i), i)
+private fun upRowsOf(state: PlaybackState): List<UpRow> {
+    val copies = copiesAfter(state.upcoming)
+    return state.upcoming.mapIndexed { i, song ->
+        UpRow(song, state.upcomingIndices.getOrElse(i) { -1 }, state.isManualUpcoming(i), i, copies[i])
     }
+}
 
 private class UpNextDrag(
     val rows: List<UpRow>,
@@ -256,19 +259,20 @@ private fun rememberUpNextDrag(
     )
 }
 
-// Key by place and song: a song can be queued twice, and a removal moves the rows after it.
+// A removed row's key must not pass to the next copy of the same song, which moves into its place.
 private fun LazyListScope.playedRows(
     state: PlaybackState,
     actions: NowPlayingActions,
 ) {
     if (state.played.isEmpty()) return
     item(key = "played-header") { SectionHeader("Played") }
+    val copies = copiesAfter(state.played)
     itemsIndexed(
         state.played,
-        key = { i, played -> "played-${state.playedIndices[i]}-${played.id.value}" },
+        key = { i, played -> "played-${state.playedIndices[i]}-${played.id.value}-${copies[i]}" },
     ) { i, played ->
         val index = state.playedIndices[i]
-        SwipeToRemove(onRemove = { actions.onRemove(index, played) }, resetKey = index) {
+        SwipeToRemove(onRemove = { actions.onRemove(index, played) }) {
             SongRow(
                 showsPlaying = false,
                 song = played,
@@ -291,10 +295,7 @@ private fun LazyListScope.upNextRows(
     items(drag.rows, key = { it.key }) { row ->
         if (row.index >= 0) {
             ReorderableItem(drag.reorder, key = row.key) {
-                SwipeToRemove(
-                    onRemove = { actions.onRemove(row.index, row.song) },
-                    resetKey = row.index,
-                ) {
+                SwipeToRemove(onRemove = { actions.onRemove(row.index, row.song) }) {
                     SongRow(
                         showsPlaying = false,
                         song = row.song,

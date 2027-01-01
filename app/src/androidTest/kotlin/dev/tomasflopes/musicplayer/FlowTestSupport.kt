@@ -73,14 +73,19 @@ internal class Screen {
 
     fun bounds(label: String): Rect = Rect().also(waitFor(label)::getBoundsInScreen)
 
-    fun swipeAway(label: String) {
+    fun swipeAway(
+        label: String,
+        toEnd: Boolean = false,
+    ) {
         val row = bounds(label).centerY()
         val width =
             InstrumentationRegistry
                 .getInstrumentation()
                 .targetContext.resources.displayMetrics.widthPixels
-        val from = (width * SWIPE_FROM).toInt()
-        val to = (width * SWIPE_TO).toInt()
+        val right = (width * SWIPE_FROM).toInt()
+        val left = (width * SWIPE_TO).toInt()
+        val from = if (toEnd) width - right else right
+        val to = if (toEnd) width - left else left
         val downAt = SystemClock.uptimeMillis()
         touch(downAt, MotionEvent.ACTION_DOWN, from, row)
         (1..SWIPE_STEPS).forEach {

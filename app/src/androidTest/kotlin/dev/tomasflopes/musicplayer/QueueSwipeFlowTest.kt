@@ -58,6 +58,25 @@ class QueueSwipeFlowTest {
         }
     }
 
+    @Test
+    fun theSameSongQueuedTwiceInARowLosesOnlyOne() {
+        val songs = rig.sampleSongs.distinctBy { it.title }.take(QUEUE_SIZE)
+        val (playing, twice, after) = songs
+        val queue = listOf(playing, twice, twice, after) + songs.drop(3)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            openUpNext(queue)
+            val slot = corner(twice.title)
+
+            screen.swipeAway(twice.title)
+            expectUpcoming(queue.drop(2))
+            expectRowAt(twice.title, slot)
+
+            screen.swipeAway(twice.title)
+            expectUpcoming(queue.drop(3))
+            expectRowAt(after.title, slot)
+        }
+    }
+
     private fun openUpNext(songs: List<Song>) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.runOnMainSync {

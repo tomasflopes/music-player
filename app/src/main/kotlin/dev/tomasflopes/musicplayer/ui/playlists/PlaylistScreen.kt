@@ -181,7 +181,7 @@ private fun SongList(
         items(shown.size, key = { shown[it].id.value }) { index ->
             val song = shown[index]
             ReorderableItem(reorder, key = song.id.value) {
-                SwipeToRemove(onRemove = { viewModel.remove(song.id) }, resetKey = song.id) {
+                SwipeToRemove(onRemove = { viewModel.remove(song.id) }) {
                     SongRow(
                         song,
                         onClick = { viewModel.onSongClick(songs.indexOfFirst { it.id == song.id }) },
