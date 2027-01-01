@@ -7,6 +7,10 @@ import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverSchedul
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverSettings
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverStore
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.CoverlessAlbum
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.AlbumTrackProgress
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.AlbumTrackStore
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.AlbumTracks
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.UnnumberedAlbum
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,4 +52,16 @@ class FakeAlbumCovers :
     override suspend fun all() = emptyList<AlbumCover>()
 
     override suspend fun forgetDeparted() = Unit
+}
+
+class FakeAlbumTracks : AlbumTrackStore {
+    val progress = MutableStateFlow(AlbumTrackProgress(0, 0))
+
+    override suspend fun unnumberedAlbums() = emptyList<UnnumberedAlbum>()
+
+    override suspend fun keep(albums: List<AlbumTracks>) = Unit
+
+    override suspend fun forgetDeparted() = Unit
+
+    override fun observeProgress(): Flow<AlbumTrackProgress> = progress
 }

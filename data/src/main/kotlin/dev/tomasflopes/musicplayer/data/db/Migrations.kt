@@ -153,6 +153,26 @@ object Migrations {
             }
         }
 
+    val MIGRATION_10_11 =
+        object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `album_track` (`song_id` INTEGER NOT NULL, " +
+                        "`album_id` INTEGER NOT NULL, `track_number` INTEGER NOT NULL, " +
+                        "`disc_number` INTEGER NOT NULL, PRIMARY KEY(`song_id`), " +
+                        "FOREIGN KEY(`song_id`) REFERENCES `song`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                        "FOREIGN KEY(`album_id`) REFERENCES `album`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_album_track_album_id` ON `album_track` (`album_id`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `album_track_lookup` (`album_id` INTEGER NOT NULL, " +
+                        "`found` INTEGER NOT NULL, `checked_at` INTEGER NOT NULL, `signature` TEXT NOT NULL, " +
+                        "PRIMARY KEY(`album_id`), FOREIGN KEY(`album_id`) REFERENCES `album`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE )",
+                )
+            }
+        }
+
     val ALL: Array<Migration> =
         arrayOf(
             MIGRATION_1_2,
@@ -164,5 +184,6 @@ object Migrations {
             MIGRATION_7_8,
             MIGRATION_8_9,
             MIGRATION_9_10,
+            MIGRATION_10_11,
         )
 }

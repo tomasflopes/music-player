@@ -16,6 +16,15 @@ data class DeezerAlbumHit(
     val coverUrl: String,
     val previewUrl: String,
     val renamed: Boolean = false,
+    val id: Long = 0,
+)
+
+data class DeezerTrack(
+    val title: String,
+    val shortTitle: String,
+    val durationSec: Int,
+    val number: Int,
+    val disc: Int,
 )
 
 data class DeezerArtist(
@@ -26,6 +35,7 @@ data class DeezerArtist(
 sealed interface DeezerAnswer<out T> {
     data class Hits<T>(
         val hits: List<T>,
+        val more: Boolean = false,
     ) : DeezerAnswer<T>
 
     sealed interface NoHits : DeezerAnswer<Nothing>
@@ -50,6 +60,23 @@ object DeezerAlbumParser {
         renamed: Boolean,
     ): DeezerAnswer<DeezerAlbumHit> = parseData(body) { it.toHit(artist, renamed) }
 
+    fun parseTracks(body: String): DeezerAnswer<DeezerTrack> =
+        parseData(body) { item ->
+            val title = item.text("title")
+            val number = item.number("track_position")
+            if (title == null || number == null) {
+                null
+            } else {
+                DeezerTrack(
+                    title,
+                    item.text("title_short") ?: title,
+                    item.number("duration") ?: 0,
+                    number,
+                    item.number("disk_number") ?: 1,
+                )
+            }
+        }
+
     fun parseArtists(body: String): DeezerAnswer<DeezerArtist> =
         parseData(body) { item ->
             val id = item["id"]?.jsonPrimitive?.longOrNull
@@ -69,13 +96,16 @@ object DeezerAlbumParser {
             when {
                 error?.get("code")?.jsonPrimitive?.intOrNull == QUOTA_CODE -> DeezerAnswer.QuotaExceeded
                 "error" in root || data == null -> DeezerAnswer.Failed
-                else -> DeezerAnswer.Hits(data.jsonArray.mapNotNull { (it as? JsonObject)?.let(read) })
+                else ->
+                    DeezerAnswer.Hits(data.jsonArray.mapNotNull { (it as? JsonObject)?.let(read) }, "next" in root)
             }
         } catch (e: IllegalArgumentException) {
             DeezerAnswer.Failed
         }
 
     private fun JsonObject.text(key: String) = this[key]?.jsonPrimitive?.contentOrNull
+
+    private fun JsonObject.number(key: String) = this[key]?.jsonPrimitive?.intOrNull
 
     private fun JsonObject.toHit(
         artist: String,
@@ -86,7 +116,8 @@ object DeezerAlbumParser {
         return if (title == null || cover == null) {
             null
         } else {
-            DeezerAlbumHit(title, artist, cover, text("cover_medium") ?: cover, renamed)
+            val id = this["id"]?.jsonPrimitive?.longOrNull ?: 0
+            DeezerAlbumHit(title, artist, cover, text("cover_medium") ?: cover, renamed, id)
         }
     }
 }

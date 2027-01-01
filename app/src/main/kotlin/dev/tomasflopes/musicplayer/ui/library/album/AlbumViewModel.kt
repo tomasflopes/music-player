@@ -73,11 +73,16 @@ class AlbumViewModel
             }
 
         private fun entriesOf(songs: List<Song>): List<AlbumEntry> {
-            val headers = songs.map { it.disc }.distinct().size > 1
+            val headers =
+                songs
+                    .filterNot { it.afterNumbered }
+                    .map { it.disc }
+                    .distinct()
+                    .size > 1
             return buildList {
                 var lastDisc: Int? = null
                 songs.forEachIndexed { index, song ->
-                    if (headers && song.disc != lastDisc) {
+                    if (headers && !song.afterNumbered && song.disc != lastDisc) {
                         lastDisc = song.disc
                         add(AlbumEntry.DiscHeader(song.disc))
                     }

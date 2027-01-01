@@ -16,12 +16,17 @@ class AlbumCoverWorker
         @Assisted context: Context,
         @Assisted params: WorkerParameters,
         private val fetcher: AlbumCoverFetcher,
+        private val turn: AlbumLookupTurn,
+        private val tracks: AlbumTrackRequest,
     ) : CoroutineWorker(context, params) {
-        override suspend fun doWork(): Result =
-            when (fetcher.run()) {
+        override suspend fun doWork(): Result {
+            val result = turn.take { fetcher.run() }
+            tracks.request()
+            return when (result) {
                 FetchResult.DONE -> Result.success()
                 FetchResult.RETRY_LATER -> Result.retry()
             }
+        }
 
         companion object {
             const val UNIQUE_NAME = "album-covers"

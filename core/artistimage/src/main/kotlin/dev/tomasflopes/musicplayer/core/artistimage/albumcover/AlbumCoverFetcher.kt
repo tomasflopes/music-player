@@ -17,7 +17,6 @@ const val NONE_FOUND_TRUSTED_MS = 30 * DAY_MS
 private const val ORPHAN_AGE_MS = 60_000L
 private const val PARALLEL = 2
 private const val FAILURES_BEFORE_GIVING_UP = 3
-private const val SEARCH_LIMIT = 5
 private const val SAVE_EVERY_MS = 5_000L
 
 fun AlbumCover?.needsSearch(
@@ -59,7 +58,7 @@ class AlbumCoverFetcher(
         val failures = AtomicInteger()
         savedAtMs = time.nowMs()
         try {
-            fetchAll(pending, ArtistAlbums(client, requests, match), stop, failures)
+            fetchAll(pending, AlbumFinder(client, requests, match), stop, failures)
         } finally {
             withContext(NonCancellable) { lock.withLock { saveNow() } }
         }
@@ -68,7 +67,7 @@ class AlbumCoverFetcher(
 
     private suspend fun fetchAll(
         pending: Channel<CoverlessAlbum>,
-        artists: ArtistAlbums,
+        finder: AlbumFinder,
         stop: AtomicReference<FetchResult?>,
         failures: AtomicInteger,
     ) {
@@ -77,7 +76,7 @@ class AlbumCoverFetcher(
                 launch {
                     for (album in pending) {
                         if (stop.get() != null) break
-                        when (fetch(album, artists)) {
+                        when (fetch(album, finder)) {
                             Attempt.NOT_ALLOWED, Attempt.QUOTA -> stop.set(FetchResult.RETRY_LATER)
                             Attempt.FAILED ->
                                 if (failures.incrementAndGet() >= FAILURES_BEFORE_GIVING_UP) {
@@ -111,24 +110,14 @@ class AlbumCoverFetcher(
 
     private suspend fun fetch(
         album: CoverlessAlbum,
-        artists: ArtistAlbums,
-    ): Attempt {
-        val query = "${album.artists.firstOrNull().orEmpty()} ${album.title}".trim()
-        val search = requests.ask(DeezerAlbumParser::parse) { client.searchAlbums(query, SEARCH_LIMIT) }
-        val missed = search is DeezerAnswer.Hits && best(search.hits, album) == null
-        val artist = album.artists.firstOrNull()
-        return when (val answer = if (missed && artist != null) artists.of(artist) else search) {
-            is DeezerAnswer.Hits -> keep(album, best(answer.hits, album))
+        finder: AlbumFinder,
+    ): Attempt =
+        when (val answer = finder.find(album.artists, album.title)) {
+            is DeezerAnswer.Hits -> keep(album, answer.hits.firstOrNull())
             DeezerAnswer.Failed -> Attempt.FAILED
             DeezerAnswer.QuotaExceeded -> Attempt.QUOTA
             DeezerAnswer.NotAllowed -> Attempt.NOT_ALLOWED
         }
-    }
-
-    private fun best(
-        hits: List<DeezerAlbumHit>,
-        album: CoverlessAlbum,
-    ) = match.best(hits, album.artists, album.title)
 
     private suspend fun keep(
         album: CoverlessAlbum,

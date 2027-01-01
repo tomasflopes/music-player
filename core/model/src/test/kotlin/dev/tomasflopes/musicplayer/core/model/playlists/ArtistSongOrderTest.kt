@@ -29,6 +29,15 @@ class ArtistSongOrderTest {
     }
 
     @Test
+    fun `playing in order keeps a song without a fetched number at the end of its album`() {
+        val first = onAlbum("z", 1, "Alpha", track = 1, id = 1)
+        val second = onAlbum("y", 1, "Alpha", track = 2, id = 2)
+        val unmatched = onAlbum("a", 1, "Alpha", id = 3).copy(afterNumbered = true)
+
+        assertEquals(listOf(first, second, unmatched), ArtistSongOrder.sort(listOf(unmatched, second, first)))
+    }
+
+    @Test
     fun `an artist with no songs gives an empty list`() =
         assertEquals(emptyList<Song>(), ArtistSongOrder.sort(emptyList()))
 }

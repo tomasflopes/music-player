@@ -26,10 +26,15 @@ import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumMatch
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.DeezerAlbumClient
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.ImageDownloader
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.RequestPacer
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.AlbumTrackFetcher
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.AlbumTrackStore
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.TrackMatch
 import dev.tomasflopes.musicplayer.core.search.TextNormalizer
 import dev.tomasflopes.musicplayer.data.albumcover.AlbumCoverFileStore
+import dev.tomasflopes.musicplayer.data.albumcover.AlbumTrackRequest
 import dev.tomasflopes.musicplayer.data.albumcover.DataStoreAlbumCoverSettings
 import dev.tomasflopes.musicplayer.data.albumcover.RoomAlbumCoverStore
+import dev.tomasflopes.musicplayer.data.albumcover.RoomAlbumTrackStore
 import dev.tomasflopes.musicplayer.data.albumcover.SchedulingAlbumCoverSettings
 import dev.tomasflopes.musicplayer.data.albumcover.WorkManagerAlbumCoverScheduler
 import dev.tomasflopes.musicplayer.data.artistimage.HttpUrlDeezerClient
@@ -67,10 +72,37 @@ object AlbumCoverDataModule {
 
     @Provides
     @Singleton
-    fun scheduler(
+    fun workScheduler(
         workManager: WorkManager,
         store: DataStore<Preferences>,
-    ): AlbumCoverScheduler = WorkManagerAlbumCoverScheduler(workManager, DataStoreAlbumCoverSettings(store).mode)
+    ) = WorkManagerAlbumCoverScheduler(workManager, DataStoreAlbumCoverSettings(store).mode)
+
+    @Provides
+    fun scheduler(work: WorkManagerAlbumCoverScheduler): AlbumCoverScheduler = work
+
+    @Provides
+    fun trackRequest(work: WorkManagerAlbumCoverScheduler): AlbumTrackRequest = work.tracks
+
+    @Provides
+    @Singleton
+    fun trackStore(db: MusicDatabase): AlbumTrackStore = RoomAlbumTrackStore(db.albumTrackDao(), db.albumCoverDao())
+
+    @Provides
+    @Singleton
+    fun trackFetcher(
+        store: AlbumTrackStore,
+        client: DeezerAlbumClient,
+        matcher: ArtistNameMatcher,
+        requests: AlbumCoverRequests,
+        time: TimeSource,
+    ) = AlbumTrackFetcher(
+        store,
+        client,
+        AlbumMatch(matcher, TextNormalizer::variants),
+        TrackMatch(matcher, TextNormalizer::variants),
+        requests,
+        time,
+    )
 
     @Provides
     @Singleton

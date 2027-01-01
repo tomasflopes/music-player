@@ -73,7 +73,7 @@ fun SettingsScreen(
     if (coversOpen) {
         OnlineModeSheet(
             title = ALBUM_COVERS_TITLE,
-            explanation = "Looks up missing covers by artist and album title on Deezer. Nothing else is sent.",
+            explanation = ALBUM_LOOKUP_EXPLANATION,
             selected = state.albumCovers,
             onSelect = viewModel::onAlbumCoverMode,
             onDismiss = { coversOpen = false },

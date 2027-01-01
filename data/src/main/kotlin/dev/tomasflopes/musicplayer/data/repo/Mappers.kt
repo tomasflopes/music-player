@@ -33,8 +33,8 @@ internal fun SongRow.toSong(): Song {
         albumId = song.albumId?.let(::AlbumId),
         albumTitle = albumTitle,
         albumArtist = song.albumArtist,
-        trackNumber = song.trackNumber,
-        discNumber = song.discNumber,
+        trackNumber = countedTrack,
+        discNumber = countedDisc,
         durationMs = song.durationMs,
         volumeName = song.volumeName,
         path = song.path,
@@ -46,6 +46,7 @@ internal fun SongRow.toSong(): Song {
         borrowedCoverUri = borrowed,
         keptCover = kept,
         tagArtistName = artistName,
+        afterNumbered = afterNumbered,
     )
 }
 

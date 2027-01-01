@@ -82,6 +82,17 @@ class FakeDeezer : DeezerAlbumClient {
     val albumQueries = mutableListOf<String>()
     val artistQueries = mutableListOf<String>()
     val lists = mutableListOf<Long>()
+    var tracks: (Long, Int) -> String? = { _, _ -> NOTHING }
+    val trackRequests = mutableListOf<Pair<Long, Int>>()
+
+    override suspend fun albumTracks(
+        albumId: Long,
+        limit: Int,
+        index: Int,
+    ): String? {
+        trackRequests += albumId to index
+        return tracks(albumId, index)
+    }
 
     override suspend fun searchAlbums(
         query: String,
