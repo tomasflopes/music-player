@@ -12,7 +12,7 @@ Solo project, written so a future feature is "add code in one place".
 - Every tunable number (skip weights, half-life, exploration ratio, batch sizes) lives in one config object, never inline.
 - The listening log (`play_event`, `search_event`) is append-only. Scores, Top 100 and Wrapped are derived and rebuildable from it.
 - Room: every schema change has a migration and a migration test. Never `fallbackToDestructiveMigration`.
-- The network is used for artist photos, album covers and library sync only (ADRs 0028, 0181, 0130). `INTERNET` and
+- The network is used for artist photos, album covers, track numbers and library sync only (ADRs 0028, 0181, 0186, 0130). `INTERNET` and
   `ACCESS_NETWORK_STATE` are the only network permissions; OkHttp and Coil's network fetcher are allowed in `:app`
   only. Every photo or cover request goes through an `OnlinePolicy` (one setting for each); sync runs only on
   "Sync now". Nothing else may use the network.

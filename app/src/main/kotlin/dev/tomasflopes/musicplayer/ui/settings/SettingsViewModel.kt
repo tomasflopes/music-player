@@ -8,6 +8,7 @@ import dev.tomasflopes.musicplayer.core.artistimage.OnlineMode
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverScheduler
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverSettings
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverStore
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.AlbumTrackStore
 import dev.tomasflopes.musicplayer.core.model.config.LibraryConfig
 import dev.tomasflopes.musicplayer.core.model.ports.LibraryScanController
 import dev.tomasflopes.musicplayer.core.model.ports.ScanProgress
@@ -32,6 +33,7 @@ class SettingsViewModel
         private val albumCovers: AlbumCoverSettings,
         coverStore: AlbumCoverStore,
         coverScheduler: AlbumCoverScheduler,
+        trackStore: AlbumTrackStore,
     ) : ViewModel() {
         init {
             val ids = settingsEntries.map { it.id }
@@ -45,8 +47,13 @@ class SettingsViewModel
         private val daysEditor = DaysWindowEditor(settings, config, viewModelScope)
 
         private val covers =
-            combine(albumCovers.mode, coverStore.observeProgress(), coverScheduler.running) { mode, progress, running ->
-                mode to albumCoverStatus(progress, running)
+            combine(
+                albumCovers.mode,
+                coverStore.observeProgress(),
+                trackStore.observeProgress(),
+                coverScheduler.running,
+            ) { mode, covers, tracks, running ->
+                mode to albumCoverStatus(covers, tracks, running)
             }
 
         private val basics =
