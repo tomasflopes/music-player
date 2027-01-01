@@ -132,25 +132,3 @@ class LaneSeedsTest {
         assertEquals(emptyList<Long>(), pick(3, 100))
     }
 }
-
-class LaneRotationTest {
-    private val rotation = LaneRotation()
-
-    @Test
-    fun `four a day, each lane twice a cycle, never away more than two days`() {
-        for (start in listOf(19_998L, -3_000L)) {
-            val days = (start until start + 60).map { day -> rotation.lanes(day).map { it.id } }
-
-            for (day in days) {
-                assertEquals(4, day.size)
-                assertEquals(day.sorted(), day)
-            }
-            for (cycle in days.chunked(3)) {
-                for (id in 1..6) assertEquals(2, cycle.count { id in it })
-            }
-            for (three in days.windowed(3)) {
-                for (id in 1..6) assertTrue(three.any { id in it })
-            }
-        }
-    }
-}

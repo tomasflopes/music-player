@@ -186,3 +186,4 @@ One line per decision. Open only the ADRs relevant to the task. Accepted ADRs ar
 | [0181](0181-album-covers-are-the-second-thing-looked-up-online.md) | Album covers are looked up on Deezer by artist and album title, matching both, gated by their own setting; widens 0028 | proposed |
 | [0182](0182-fetched-covers-are-the-apps-own-files-with-a-table-beside-them.md) | Fetched covers are app files with a table beside them, never in the MP3s; a file's cover wins; database version 10 | proposed |
 | [0183](0183-a-swipe-removes-once-read-from-the-swipe-state.md) | A swipe removes once, when its target leaves rest; swipe state is not saved; queue row keys count later copies | proposed |
+| [0184](0184-all-six-lanes-show-every-day.md) | All six lanes show every day, in an order shuffled by the `DailySeed` day; amends 0156 | proposed |

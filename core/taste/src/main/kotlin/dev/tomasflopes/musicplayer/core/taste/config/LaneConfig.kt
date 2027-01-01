@@ -19,7 +19,6 @@ data class LaneConfig(
     val distinctPool: Int = 300,
     val enjoyedPoolShare: Double = 0.5,
     val enjoyedListenedShare: Double = 0.5,
-    val cycleDays: Int = 3,
 ) {
     init {
         require(lanes.map { it.id } == (1..LaneDay.LANE_COUNT).toList()) { "lanes must have the ids 1.." }
@@ -28,7 +27,6 @@ data class LaneConfig(
         require(minSongs >= 0 && distinctPool >= 0) { "counts must not be negative" }
         require(seeds >= 1 && enjoyedSeeds in 0..seeds) { "enjoyedSeeds must be in 0..seeds" }
         require(enjoyedPoolShare in 0.0..1.0 && enjoyedListenedShare in 0.0..1.0) { "shares must be in 0..1" }
-        require(cycleDays >= 2 && lanes.size % cycleDays == 0) { "cycleDays must divide the lanes" }
     }
 
     companion object {

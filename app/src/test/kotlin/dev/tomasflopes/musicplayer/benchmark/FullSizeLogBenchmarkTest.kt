@@ -28,7 +28,6 @@ import dev.tomasflopes.musicplayer.core.taste.config.RewindConfig
 import dev.tomasflopes.musicplayer.core.taste.config.StatsConfig
 import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
 import dev.tomasflopes.musicplayer.core.taste.lanes.LaneMap
-import dev.tomasflopes.musicplayer.core.taste.lanes.LaneRotation
 import dev.tomasflopes.musicplayer.core.taste.lanes.LaneScoreBoard
 import dev.tomasflopes.musicplayer.core.taste.lists.DailySeed
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverPolicy
@@ -200,7 +199,7 @@ class FullSizeLogBenchmarkTest {
                 mixConfig,
                 playback,
                 quiet,
-            )(LaneDay(LaneRotation().lanes(laneDay).first().id, laneDay))
+            )(LaneDay(laneConfig.lanes.first().id, laneDay))
             return playback.requests
                 .singleOrNull()
                 ?.songs
@@ -216,11 +215,11 @@ class FullSizeLogBenchmarkTest {
                 },
                 Operation("lane cards, cold (map+seeds)") {
                     val lanes = coldLanes()
-                    val days = LaneRotation().lanes(laneDay).map { LaneDay(it.id, laneDay) }
+                    val days = laneConfig.lanes.map { LaneDay(it.id, laneDay) }
                     lanes.seeds(lanes.snapshot(), days).count { it.isNotEmpty() }
                 },
-                Operation("lane seeds, four lanes") {
-                    val days = LaneRotation().lanes(laneDay).map { LaneDay(it.id, laneDay) }
+                Operation("lane seeds, six lanes") {
+                    val days = laneConfig.lanes.map { LaneDay(it.id, laneDay) }
                     warmLanes.seeds(warmLanes.snapshot(), days).sumOf { it.size }
                 },
                 Operation("start lane batch") { laneBatch() },

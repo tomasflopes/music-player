@@ -8,8 +8,8 @@ import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
 import dev.tomasflopes.musicplayer.core.taste.config.LaneConfig
-import dev.tomasflopes.musicplayer.core.taste.lanes.LaneRotation
 import dev.tomasflopes.musicplayer.core.taste.lists.DailySeed
+import dev.tomasflopes.musicplayer.core.taste.lists.ListDay
 import dev.tomasflopes.musicplayer.lanes.Lanes
 import dev.tomasflopes.musicplayer.lanes.StartLane
 import dev.tomasflopes.musicplayer.ui.WhileSubscribed
@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Clock
 import javax.inject.Inject
+import kotlin.random.Random
 
 data class LaneItem(
     val day: LaneDay,
@@ -38,25 +39,25 @@ class LanesViewModel
         private val startLane: StartLane,
         songs: SongReader,
         version: ActiveProfilerVersion,
-        config: LaneConfig,
+        private val config: LaneConfig,
         clock: Clock,
     ) : ViewModel() {
-        private val rotation = LaneRotation(config)
         private val days = DailySeed("lanes", clock)
 
         val items: StateFlow<List<LaneItem>> =
             days
                 .during { day ->
                     combine(songs.observeSongs(), version.observe()) { library, active -> library to active }
-                        .mapLatest { cards(day.date.toEpochDay()) }
+                        .mapLatest { cards(day) }
                 }.stateIn(viewModelScope, WhileSubscribed, emptyList())
 
         fun start(day: LaneDay) {
             viewModelScope.launch { startLane(day) }
         }
 
-        private suspend fun cards(epochDay: Long): List<LaneItem> {
-            val shown = rotation.lanes(epochDay)
+        private suspend fun cards(day: ListDay): List<LaneItem> {
+            val epochDay = day.date.toEpochDay()
+            val shown = config.lanes.shuffled(Random(day.seed))
             val seeds = lanes.seeds(lanes.snapshot(), shown.map { LaneDay(it.id, epochDay) })
             return shown.zip(seeds).filter { it.second.isNotEmpty() }.map { (lane, songs) ->
                 LaneItem(

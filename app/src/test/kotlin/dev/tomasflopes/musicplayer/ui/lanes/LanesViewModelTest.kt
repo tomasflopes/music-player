@@ -7,8 +7,8 @@ import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
 import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
-import dev.tomasflopes.musicplayer.core.taste.lanes.LaneRotation
 import dev.tomasflopes.musicplayer.core.taste.lanes.LaneScoreBoard
+import dev.tomasflopes.musicplayer.core.taste.lists.listDay
 import dev.tomasflopes.musicplayer.core.taste.mix.MixEngine
 import dev.tomasflopes.musicplayer.fakes.FakePlayEventSource
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
@@ -28,12 +28,15 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlin.random.Random
 
 @ExtendWith(MainDispatcherExtension::class)
 class LanesViewModelTest {
@@ -93,11 +96,12 @@ class LanesViewModelTest {
     }
 
     @Test
-    fun `four cards in table order with name, two artists and a cover`() =
+    fun `all six cards in the day's order with name, two artists and a cover`() =
         runTest {
             val cards = viewModel().items.first { it.isNotEmpty() }
 
-            val shown = LaneRotation(laneConfig).lanes(today)
+            val shown = order(today)
+            assertEquals(6, cards.size)
             assertEquals(shown.map { it.name }, cards.map { it.name })
             assertEquals(shown.map { LaneDay(it.id, today) }, cards.map { it.day })
             val lanes = testLanes(songs = songs, space = space)
@@ -107,6 +111,18 @@ class LanesViewModelTest {
                 assertEquals(seeds[0], card.cover)
             }
         }
+
+    @Test
+    fun `the first card differs from day to day`() {
+        val firsts = (today until today + 30).map { order(it).first() }
+
+        assertTrue(firsts.toSet().size > 3)
+    }
+
+    private fun order(epochDay: Long) =
+        laneConfig.lanes.shuffled(
+            Random(listDay("lanes", LocalDate.ofEpochDay(epochDay), ZoneId.systemDefault()).seed),
+        )
 
     @Test
     fun `another profiler version shows nothing`() =
