@@ -3,6 +3,7 @@ package dev.tomasflopes.musicplayer.core.artistimage.albumcover
 import dev.tomasflopes.musicplayer.core.artistimage.ArtistNameMatcher
 
 private val BRACKETED = Regex("""\([^()]*\)|\[[^\[\]]*]|\{[^{}]*\}""")
+private val PART_MARK = Regex("[ivx]{1,5}|\\p{L}")
 private const val TYPO_MIN_LETTERS = 8
 
 private enum class TitleMatch { EXACT, UNBRACKETED, UNSPACED, ONE_TYPO }
@@ -48,7 +49,7 @@ class AlbumMatch(
             matcher.matches(title, hit.title) -> TitleMatch.EXACT
             hit.renamed -> null
             matcher.matches(unbracketed(title), unbracketed(hit.title)) -> TitleMatch.UNBRACKETED
-            else -> looseRank(unspacedForms(title), unspacedForms(hit.title))
+            else -> looseRank(looseForms(title), looseForms(hit.title))
         }
 
     private fun looseRank(
@@ -56,12 +57,21 @@ class AlbumMatch(
         theirs: Set<String>,
     ): TitleMatch? =
         when {
-            ours.any { it in theirs } -> TitleMatch.UNSPACED
-            ours.any { a -> theirs.any { b -> oneTypoApart(a, b) } } -> TitleMatch.ONE_TYPO
+            ours.any { a -> theirs.any { b -> joined(a) == joined(b) } } -> TitleMatch.UNSPACED
+            ours.any { a ->
+                theirs.any { b -> sameParts(a, b) && oneTypoApart(joined(a), joined(b)) }
+            } -> TitleMatch.ONE_TYPO
             else -> null
         }
 
-    private fun unspacedForms(title: String): Set<String> = forms(title.replace('$', 's')).map(::joined).toSet()
+    private fun looseForms(title: String): Set<String> = forms(title.replace('$', 's'))
+
+    private fun sameParts(
+        first: String,
+        second: String,
+    ): Boolean = partMarks(first) == partMarks(second)
+
+    private fun partMarks(form: String): List<String> = form.split(' ').filter(PART_MARK::matches)
 
     private fun joined(name: String): String = name.replace(" ", "")
 

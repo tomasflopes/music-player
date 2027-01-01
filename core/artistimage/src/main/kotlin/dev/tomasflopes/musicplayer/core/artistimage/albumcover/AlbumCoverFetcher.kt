@@ -116,18 +116,8 @@ class AlbumCoverFetcher(
         val query = "${album.artists.firstOrNull().orEmpty()} ${album.title}".trim()
         val search = requests.ask(DeezerAlbumParser::parse) { client.searchAlbums(query, SEARCH_LIMIT) }
         val missed = search is DeezerAnswer.Hits && best(search.hits, album) == null
-        return when (
-            val answer =
-                if (missed) {
-                    album.artists.firstOrNull()?.let {
-                        artists.of(
-                            it,
-                        )
-                    } ?: search
-                } else {
-                    search
-                }
-        ) {
+        val artist = album.artists.firstOrNull()
+        return when (val answer = if (missed && artist != null) artists.of(artist) else search) {
             is DeezerAnswer.Hits -> keep(album, best(answer.hits, album))
             DeezerAnswer.Failed -> Attempt.FAILED
             DeezerAnswer.QuotaExceeded -> Attempt.QUOTA
