@@ -87,7 +87,7 @@ private fun tintOf(
     }
 }
 
-private fun photoModel(
+internal fun photoModel(
     host: ArtistImageHost?,
     image: ArtistImage,
 ): Any? =

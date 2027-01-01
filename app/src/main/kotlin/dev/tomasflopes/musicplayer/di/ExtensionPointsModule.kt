@@ -13,6 +13,7 @@ import dev.tomasflopes.musicplayer.core.taste.lists.RewindProvider
 import dev.tomasflopes.musicplayer.core.taste.lists.TopHundredProvider
 import dev.tomasflopes.musicplayer.ui.home.HomeSection
 import dev.tomasflopes.musicplayer.ui.home.sections.AnalysisHintSection
+import dev.tomasflopes.musicplayer.ui.home.sections.ArtistMixesSection
 import dev.tomasflopes.musicplayer.ui.home.sections.DiscoverTileLook
 import dev.tomasflopes.musicplayer.ui.home.sections.DynamicListsSection
 import dev.tomasflopes.musicplayer.ui.home.sections.JustAddedSection
@@ -59,6 +60,10 @@ abstract class ExtensionPointsModule {
     @Binds
     @IntoSet
     abstract fun lanesSection(section: LanesSection): HomeSection
+
+    @Binds
+    @IntoSet
+    abstract fun artistMixesSection(section: ArtistMixesSection): HomeSection
 
     @Binds
     @IntoSet

@@ -74,7 +74,7 @@ internal fun rememberArtistImage(
 }
 
 @Composable
-private fun InitialsTile(
+internal fun InitialsTile(
     text: String,
     size: Dp,
 ) {

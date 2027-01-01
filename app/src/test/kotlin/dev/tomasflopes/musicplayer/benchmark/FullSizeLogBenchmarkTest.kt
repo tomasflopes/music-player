@@ -3,6 +3,7 @@ package dev.tomasflopes.musicplayer.benchmark
 import dev.tomasflopes.musicplayer.core.analysis.ActiveProfilerVersion
 import dev.tomasflopes.musicplayer.core.analysis.SoundVectorizer
 import dev.tomasflopes.musicplayer.core.analysis.fixtures.FullSizeLog
+import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.SongArtists
 import dev.tomasflopes.musicplayer.core.model.log.PlayEvent
 import dev.tomasflopes.musicplayer.core.model.mixes.Mix
@@ -19,6 +20,9 @@ import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
 import dev.tomasflopes.musicplayer.core.model.stats.TimeBucketPlays
+import dev.tomasflopes.musicplayer.core.taste.artistmix.ArtistMix
+import dev.tomasflopes.musicplayer.core.taste.artistmix.ArtistMixDays
+import dev.tomasflopes.musicplayer.core.taste.artistmix.ArtistMixScoreBoard
 import dev.tomasflopes.musicplayer.core.taste.config.DiscoverConfig
 import dev.tomasflopes.musicplayer.core.taste.config.HeardConfig
 import dev.tomasflopes.musicplayer.core.taste.config.LaneConfig
@@ -223,6 +227,8 @@ class FullSizeLogBenchmarkTest {
                     warmLanes.seeds(warmLanes.snapshot(), days).sumOf { it.size }
                 },
                 Operation("start lane batch") { laneBatch() },
+                Operation("artist mix cards") { artistMixArtists().size },
+                Operation("artist mix batch") { artistMixBatch() },
                 Operation("sound space build") { SoundVectorizer().vectorize(data.profiles).size },
                 Operation("song scores") { board.observeRanked().first().size },
                 Operation("artist scores") { board.observeArtistRanked().first().size },
@@ -238,6 +244,26 @@ class FullSizeLogBenchmarkTest {
                 Operation("most skipped (all rows)") { MostSkipped(taste, StatsConfig()).of(data.plays).size },
                 Operation("wrapped clock (no SQL)") { clockOfAll() },
             )
+
+        private suspend fun artistMixArtists(): List<ArtistId> =
+            ArtistMixDays().artists(
+                laneDay,
+                ZoneOffset.UTC,
+                data.songs,
+                space,
+                events.observeSince(0).first(),
+            )
+
+        private suspend fun artistMixBatch(): Int =
+            ArtistMix(MixEngine(mixConfig))
+                .batch(
+                    byId.getValue(mostPlayed.first()).artistId,
+                    library.library(),
+                    space,
+                    library.recentlyPlayed(mixConfig.recentDays),
+                    Random(1),
+                    ArtistMixScoreBoard(events, taste, mixConfig).of(clock.millis()),
+                ).size
 
         private suspend fun radio(): Int {
             val seed = byId.getValue(mostPlayed.first())
