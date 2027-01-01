@@ -58,3 +58,14 @@ fun sinceText(period: StatsPeriod): String =
         is StatsPeriod.Month -> "since ${monthName(before.value.month)}"
         is StatsPeriod.Year -> "since ${period.key}"
     }
+
+fun namesText(names: List<String>): String =
+    if (names.size < 2) names.joinToString() else names.dropLast(1).joinToString() + " and " + names.last()
+
+fun newSongsDescription(
+    count: Int,
+    artists: List<String>,
+): String {
+    val songs = countText(count, "new song") + "."
+    return if (artists.isEmpty()) songs else "$songs Most by ${namesText(artists).removeSuffix(".")}."
+}

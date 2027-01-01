@@ -56,7 +56,7 @@ class WrappedCardsTest {
             topArtists = listOf(RankedArtist(ArtistId(1), "Artist", 5)),
             topAlbums = listOf(RankedAlbum(testAlbum(1, "Album", "Artist"), song, 5)),
             mostSkipped = listOf(RankedSong(song, 3)),
-            newArtists = listOf("Artist"),
+            newArtists = listOf(RankedArtist(ArtistId(1), "Artist", 3)),
             comeback = ComebackData(RankedArtist(ArtistId(1), "Artist", 9), previousPlays = 2),
             closed = true,
         )

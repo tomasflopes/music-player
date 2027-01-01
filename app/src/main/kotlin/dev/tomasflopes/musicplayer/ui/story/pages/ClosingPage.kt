@@ -30,6 +30,7 @@ import dev.tomasflopes.musicplayer.ui.art.rememberCoverTint
 import dev.tomasflopes.musicplayer.ui.components.ArtistAvatar
 import dev.tomasflopes.musicplayer.ui.components.FitText
 import dev.tomasflopes.musicplayer.ui.stats.WrappedData
+import dev.tomasflopes.musicplayer.ui.stats.namesText
 import dev.tomasflopes.musicplayer.ui.stats.numberText
 import dev.tomasflopes.musicplayer.ui.stats.periodName
 import dev.tomasflopes.musicplayer.ui.stats.sinceText
@@ -158,7 +159,7 @@ private fun NewSongs(
             style = MaterialTheme.typography.titleMedium,
             color = Palette.onBone,
         )
-        mostByText(data.newArtists)?.let {
+        mostByText(data.newArtists.map { it.name })?.let {
             Text(it, style = MaterialTheme.typography.titleMedium, color = Palette.onBone)
         }
     }
@@ -166,9 +167,7 @@ private fun NewSongs(
 
 internal fun mostByText(artists: List<String>): String? {
     if (artists.isEmpty()) return null
-    val first = artists.dropLast(1)
-    val names = if (first.isEmpty()) artists.last() else first.joinToString() + " and " + artists.last()
-    return "Most of them by " + names.removeSuffix(".") + "."
+    return "Most of them by " + namesText(artists).removeSuffix(".") + "."
 }
 
 @Composable

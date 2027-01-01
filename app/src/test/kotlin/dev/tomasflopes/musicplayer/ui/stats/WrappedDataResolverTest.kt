@@ -107,7 +107,7 @@ class WrappedDataResolverTest {
                 )
 
             assertEquals(listOf("One" to 4), data.mostSkipped.map { it.song.title to it.count })
-            assertEquals(listOf("Eleven", "Ten"), data.newArtists)
+            assertEquals(listOf("Eleven", "Ten"), data.newArtists.map { it.name })
         }
 
     @Test

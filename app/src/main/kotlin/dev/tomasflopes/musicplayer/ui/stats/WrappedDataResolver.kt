@@ -53,7 +53,10 @@ class WrappedDataResolver
                     stats.mostSkipped.mapNotNull { skips ->
                         songsById[skips.songId]?.let { RankedSong(it, skips.skips) }
                     },
-                newArtists = newArtistIds.mapNotNull(artistsById::get),
+                newArtists =
+                    stats.newDiscoveries.artists.mapNotNull { new ->
+                        artistsById[new.artistId]?.let { RankedArtist(new.artistId, it, new.songs) }
+                    },
                 comeback =
                     stats.comeback?.let { comeback ->
                         artistsById[comeback.artistId]?.let {
