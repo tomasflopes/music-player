@@ -55,7 +55,8 @@ fun FolderPromptScreen(
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
-                    "Choose the folder that holds your MP3s. Folders inside it count too. Nothing leaves your phone.",
+                    "Choose the folder that holds your MP3s. Folders inside it count too. " +
+                        "Your music and listening history stay on your phone.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

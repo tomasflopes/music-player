@@ -21,7 +21,7 @@ What makes it different:
 - **Stats:** minutes, top artists and songs, discoveries and listening times by month and year, and a story of a
   finished period.
 - **Library sync:** copies new and changed songs from your server ([what it must offer](docs/library-server.md)).
-- **Network:** used for two things only, artist photos and library sync. Each can be switched off.
+- **Network:** used for three things only: artist photos, album covers and library sync. Each can be switched off.
 
 ## Requirements
 
