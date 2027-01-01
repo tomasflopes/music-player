@@ -40,11 +40,24 @@ class AlbumViewModelTest {
     private val mixedDisc1 =
         listOf(testSong(41, albumId = 12, trackNumber = 1, discNumber = 1), testSong(42, albumId = 12, trackNumber = 2))
 
+    private val unmatched = testSong(53, albumId = 13).copy(afterNumbered = true)
+    private val fetched =
+        listOf(
+            testSong(51, albumId = 13, trackNumber = 1, discNumber = 1),
+            testSong(52, albumId = 13, trackNumber = 1, discNumber = 2),
+            unmatched,
+        )
+
     private val playback = FakePlaybackController()
     private val songs =
         FakeSongReader(
             albumSongs =
-                mapOf(AlbumId(10) to twoDiscs, AlbumId(11) to noDiscTags, AlbumId(12) to mixedDisc1),
+                mapOf(
+                    AlbumId(10) to twoDiscs,
+                    AlbumId(11) to noDiscTags,
+                    AlbumId(12) to mixedDisc1,
+                    AlbumId(13) to fetched,
+                ),
         )
     private val albums =
         FakeAlbumReader(
@@ -52,6 +65,7 @@ class AlbumViewModelTest {
                 album,
                 testAlbum(11, "No Disc Tags", "Sample"),
                 testAlbum(12, "Disc 1 Only", "Sample"),
+                testAlbum(13, "Fetched", "Sample"),
             ),
         )
 
@@ -154,6 +168,24 @@ class AlbumViewModelTest {
                     AlbumEntry.Track(2, discTwoTrackOne),
                 ),
                 entries,
+            )
+        }
+
+    @Test
+    fun `a song without a fetched number is queued last and starts no disc of its own`() =
+        runTest {
+            val viewModel = open(id = 13)
+
+            viewModel.onPlay()
+
+            assertEquals(fetched.map { it.ref }, playback.requests.single().songs)
+            assertEquals(
+                listOf(1, 2),
+                viewModel
+                    .ready()
+                    .entries
+                    .filterIsInstance<AlbumEntry.DiscHeader>()
+                    .map { it.disc },
             )
         }
 

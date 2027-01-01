@@ -58,7 +58,7 @@ interface SongDao {
 
     @Query(
         "$SELECT_ROWS AND song.album_id = :albumId " +
-            "ORDER BY COALESCE(song.disc_number, 1), song.track_number IS NULL, song.track_number, song.file_name",
+            "ORDER BY after_numbered, COALESCE(counted_disc, 1), counted_track IS NULL, counted_track, song.file_name",
     )
     fun observeAlbumSongs(albumId: Long): Flow<List<SongRow>>
 

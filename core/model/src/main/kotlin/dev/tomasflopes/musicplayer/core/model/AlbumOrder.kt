@@ -6,7 +6,8 @@ val Song.disc: Int get() = discNumber ?: DEFAULT_DISC
 
 object AlbumOrder : Comparator<Song> {
     private val order =
-        compareBy<Song> { it.disc }
+        compareBy<Song> { it.afterNumbered }
+            .thenBy { it.disc }
             .thenBy { it.trackNumber == null }
             .thenBy { it.trackNumber }
             .thenBy(NaturalOrder) { it.fileName }

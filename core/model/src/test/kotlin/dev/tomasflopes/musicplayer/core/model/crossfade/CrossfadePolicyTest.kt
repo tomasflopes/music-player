@@ -80,6 +80,14 @@ class CrossfadePolicyTest {
     }
 
     @Test
+    fun `is a hard cut from the last numbered track to a song without a fetched number`() {
+        val unmatched = track("a", 1, id = 2).copy(trackNumber = null, afterNumbered = true)
+        val result = decide(transition = transition(track("z", 12), unmatched))
+
+        assertEquals(CrossfadeDecision.HardCut, result)
+    }
+
+    @Test
     fun `fades between tracks of the same album when shuffle is on`() {
         val result = decide(transition = transition(track("a", 1), track("b", 2), shuffled = true))
 

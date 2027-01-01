@@ -5,6 +5,7 @@ import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.AlbumTracks
 import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.SongNumber
 import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.TrackLookup
 import dev.tomasflopes.musicplayer.core.model.AlbumId
+import dev.tomasflopes.musicplayer.core.model.AlbumOrder
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.data.albumcover.RoomAlbumTrackStore
 import dev.tomasflopes.musicplayer.data.repo.RoomSongReader
@@ -48,12 +49,7 @@ class AlbumTrackStoreTest {
     )
 
     private suspend fun listed(album: Long) =
-        reader
-            .observeAlbumSongs(AlbumId(album))
-            .first()
-            .sortedBy {
-                it.fileName
-            }.map { Triple(it.fileName, it.discNumber, it.trackNumber) }
+        reader.observeAlbumSongs(AlbumId(album)).first().map { Triple(it.fileName, it.discNumber, it.trackNumber) }
 
     @Test
     fun onlyAlbumsWithTwoSongsAndNoNumberOfTheirOwnAreAsked() =
@@ -83,7 +79,7 @@ class AlbumTrackStoreTest {
             keep(two.album, a to (2 to 1), b to (1 to 2))
 
             assertEquals(
-                listOf(Triple("a.mp3", 2, 1), Triple("b.mp3", 1, 2), Triple("c.mp3", null, null)),
+                listOf(Triple("b.mp3", 1, 2), Triple("a.mp3", 2, 1), Triple("c.mp3", null, null)),
                 listed(two.album),
             )
 
@@ -91,13 +87,37 @@ class AlbumTrackStoreTest {
 
             assertEquals(
                 listOf(
+                    Triple("d.mp3", null, 4),
                     Triple("a.mp3", null, null),
                     Triple("b.mp3", null, null),
                     Triple("c.mp3", null, null),
-                    Triple("d.mp3", null, 4),
                 ),
                 listed(two.album),
             )
+        }
+
+    @Test
+    fun theQueryAndAlbumOrderAgree() =
+        runBlocking {
+            val two = fixture("a.mp3", "b.mp3", "c.mp3", "d.mp3", "e.mp3")
+            val (a, b, c) = two.songs
+            keep(two.album, c to (1 to 1), a to (2 to 1), b to (1 to 2))
+
+            val queried =
+                db
+                    .songDao()
+                    .observeAlbumSongs(two.album)
+                    .first()
+                    .map { it.song.fileName }
+            val ordered =
+                reader
+                    .observeSongs()
+                    .first()
+                    .sortedWith(AlbumOrder)
+                    .map { it.fileName }
+
+            assertEquals(listOf("c.mp3", "b.mp3", "a.mp3", "d.mp3", "e.mp3"), queried)
+            assertEquals(queried, ordered)
         }
 
     @Test

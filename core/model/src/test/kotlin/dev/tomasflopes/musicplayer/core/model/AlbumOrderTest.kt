@@ -59,6 +59,17 @@ class AlbumOrderTest {
     }
 
     @Test
+    fun `songs left out of fetched numbers come after every disc`() {
+        assertOrder(
+            listOf("d1 t1", "d2 t1", "a", "b"),
+            song("b", disc = 2).copy(afterNumbered = true),
+            song("d2 t1", disc = 2, track = 1),
+            song("a").copy(afterNumbered = true),
+            song("d1 t1", disc = 1, track = 1),
+        )
+    }
+
+    @Test
     fun `duplicate track numbers order by filename and are stable across shuffled input`() {
         val songs =
             listOf(
