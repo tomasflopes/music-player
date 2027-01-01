@@ -8,7 +8,7 @@ import dev.tomasflopes.musicplayer.core.artistimage.albumcover.sameParts
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.unbracketed
 import kotlin.math.abs
 
-private val GUESTS = Regex("""\b(feat|ft|featuring|with)\b.*""", RegexOption.IGNORE_CASE)
+private val GUESTS = Regex("""\b(feat|ft|featuring)\b.*""", RegexOption.IGNORE_CASE)
 private val VERSION_WORDS = Regex("remix(ed)?|live|acoustic|instrumental|skit")
 private val PART_NUMBER = Regex("""\b(?:part|pt)\b\.?\s*(\d+|[ivx]+)\b|[(\[]\s*(\d{1,2}|[ivx]+)\s*[)\]]""")
 private const val MS_PER_SEC = 1_000L

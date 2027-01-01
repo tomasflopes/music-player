@@ -254,4 +254,15 @@ class AlbumTrackFetcherTest {
 
             assertEquals(emptyMap<AlbumId, AlbumTracks>(), store.kept)
         }
+
+    @Test
+    fun `the word with is part of a title, not the start of a guest`() =
+        runTest {
+            val songs = arrayOf(song(1, "Stay With Nobody"), song(2, "Blue Harbour"), song(3, "Red Lantern"))
+
+            val found =
+                match(songs, Track("Stay With Everyone", 1), Track("Blue Harbour", 2), Track("Red Lantern", 3))
+
+            assertEquals(mapOf(2L to (1 to 2), 3L to (1 to 3)), found)
+        }
 }
