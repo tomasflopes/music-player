@@ -39,13 +39,28 @@ class QueueCodecBytesTest {
         return SavedQueue(QueueSnapshot(entries, list, 3, shuffled = true, repeatMode = RepeatMode.ALL), 42_123L)
     }
 
+    private fun savedWithArtistMixes(): SavedQueue {
+        val entries =
+            saved().snapshot.entries +
+                listOf(
+                    QueueEntry(list[0], PlaySource.ARTIST_MIX, manual = false, seed = RefillSeed.ArtistMix(2)),
+                    QueueEntry(list[1], PlaySource.ARTIST_MIX, manual = false, seed = RefillSeed.ArtistMix(7)),
+                )
+        return saved().copy(snapshot = saved().snapshot.copy(entries = entries))
+    }
+
     @Test
     fun `a queue encodes to the same bytes as before`() {
-        assertEquals(VERSION_5, hex(QueueCodec.encode(saved())))
+        assertEquals(VERSION_6, hex(QueueCodec.encode(savedWithArtistMixes())))
     }
 
     @Test
     fun `the fixed bytes decode to the same queue`() {
+        assertEquals(savedWithArtistMixes(), QueueCodec.decode(bytes(VERSION_6)))
+    }
+
+    @Test
+    fun `a version 5 file decodes to the same queue`() {
         assertEquals(saved(), QueueCodec.decode(bytes(VERSION_5)))
     }
 
@@ -80,6 +95,20 @@ class QueueCodecBytesTest {
 
     private companion object {
         const val HEX = 16
+        const val VERSION_6 =
+            "4d50515300000006000000070000000000000005000000000000000200000000000000020000000000000002" +
+                "0000000000000001000000000000000100000000000000030000000000000000000000000000000600000000" +
+                "0000000000000000000000040000000000000001000000000000006300000000000000070000000608706c61" +
+                "796c697374036d697805717565756505726164696f046c616e650a6172746973745f6d697800000002000000" +
+                "000000001e000000000000000500000002000000000000000c00000000000000030000000200000000000000" +
+                "5a00000000000000070000000200000000004e210400000000004e2002000000020000000000000002000000" +
+                "00000000070000000f00000000000000000000ffffffffffff000000010100ffff0000ffffffffffff000000" +
+                "0200000001ffffffffffffffff000000030201ffffffffffffffffffff000000040300ffffffff0000ffffff" +
+                "ff000000050300ffffffff0001ffffffff000000000300ffffffff0000ffffffff000000010400ffffffffff" +
+                "ff0000ffff000000020400ffffffffffff0001ffff000000030400ffffffffffff0000ffff000000040100ff" +
+                "ff0001ffffffffffff000000050100ffff0000ffffffffffff000000060201ffffffffffffffffffff000000" +
+                "020500ffffffffffffffff0000000000010500ffffffffffffffff0001000000060000000200000001000000" +
+                "03000000050000000000000004000000030101000000000000a48bc6958230"
         const val VERSION_5 =
             "4d50515300000005000000070000000000000005000000000000000200000000000000020000000000000002" +
                 "0000000000000001000000000000000100000000000000030000000000000000000000000000000600000000" +

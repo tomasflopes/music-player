@@ -4,6 +4,7 @@ import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.mixes.MixId
 import dev.tomasflopes.musicplayer.core.model.mixes.MixReader
+import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.queue.Steering
@@ -42,6 +43,7 @@ class SteerQueue(
     private val mix: MixConfig,
     private val mixes: MixReader,
     private val lanes: Lanes,
+    private val songs: SongReader,
     private val onFailure: (Exception) -> Unit,
 ) {
     suspend operator fun invoke(action: SteerAction) {
@@ -105,6 +107,8 @@ class SteerQueue(
                 is RefillSeed.Mix -> mixes.mix(MixId(seed.id)) != null
                 is RefillSeed.Song -> action != SteerAction.MORE_LIKE_THIS && space.indexOf(seed.id) >= 0
                 is RefillSeed.Lane -> lanes.seeds(seed.day).isNotEmpty()
+                is RefillSeed.ArtistMix ->
+                    songs.observeSongs().first().any { it.artistId.value == seed.artistId }
                 RefillSeed.Discover, RefillSeed.Shuffle -> action != SteerAction.MORE_LIKE_THIS
             }
         return if (usable) seed else RefillSeed.Song(current.value)
@@ -119,7 +123,7 @@ class SteerQueue(
         seed: RefillSeed,
         steering: Steering,
     ): List<Song> {
-        val likeMix = seed is RefillSeed.Mix || seed is RefillSeed.Lane
+        val likeMix = seed is RefillSeed.Mix || seed is RefillSeed.Lane || seed is RefillSeed.ArtistMix
         val tolerance = if (likeMix) mix.loudnessTolerance else radio.loudnessTolerance
         val band = LoudnessBand(space, listOf(steering.level), tolerance)
         return songs.filter { song ->

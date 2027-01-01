@@ -251,6 +251,7 @@ internal class MediaControllerPlaybackController(
                 mixId = queue.current?.mixId,
                 playlistId = queue.current?.playlistId,
                 laneId = (queue.current?.seed as? RefillSeed.Lane)?.day?.laneId,
+                artistMixId = (queue.current?.seed as? RefillSeed.ArtistMix)?.artistId,
             )
     }
 

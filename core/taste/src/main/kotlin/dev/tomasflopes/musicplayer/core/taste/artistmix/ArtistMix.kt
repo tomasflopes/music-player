@@ -42,8 +42,18 @@ class ArtistMix(
                 learning = learning.copy(liked = emptyList()),
                 anchorLibrary = artistSongs,
             )
-        return interleaveEvenly(similar.take(engine.batchSize - own.size), own)
+        return spread(own, similar.take(engine.batchSize - own.size))
     }
+
+    private fun spread(
+        own: List<Song>,
+        similar: List<Song>,
+    ): List<Song> =
+        if (own.size > similar.size) {
+            own.flatMapIndexed { index, song -> listOfNotNull(song, similar.getOrNull(index)) }
+        } else {
+            interleaveEvenly(similar.asReversed(), own).asReversed()
+        }
 
     @Suppress("LongParameterList") // each input of the pick is its own parameter
     private fun own(

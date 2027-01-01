@@ -12,6 +12,7 @@ internal fun playingFrom(
     when (source) {
         PlaySource.MIX -> names.mix ?: "Mix"
         PlaySource.LANE -> names.lane ?: "Today's mix"
+        PlaySource.ARTIST_MIX -> names.mixArtist?.let { "$it and similar" } ?: "Artist mix"
         PlaySource.PLAYLIST -> names.playlist ?: "Playlist"
         PlaySource.ARTIST, PlaySource.ARTIST_SHUFFLE -> song?.artistName ?: "Artist"
         PlaySource.ALBUM -> song?.albumTitle?.takeIf { it.isNotBlank() } ?: "Album"

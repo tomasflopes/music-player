@@ -39,6 +39,7 @@ class SourcesChosenByAppTest {
                 PlaySource.SONGS to 0.0,
                 PlaySource.ARTIST to 0.0,
                 PlaySource.LANE to 1.0,
+                PlaySource.ARTIST_MIX to 1.0,
                 PlaySource.STATS to 0.0,
             )
 
@@ -72,6 +73,7 @@ class SourcesChosenByAppTest {
                 PlaySource.SONGS to -2.0,
                 PlaySource.ARTIST to -2.0,
                 PlaySource.LANE to -1.0,
+                PlaySource.ARTIST_MIX to -1.0,
                 PlaySource.STATS to -2.0,
             )
 

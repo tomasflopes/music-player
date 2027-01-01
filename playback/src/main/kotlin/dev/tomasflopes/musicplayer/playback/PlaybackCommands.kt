@@ -51,6 +51,7 @@ internal object PlaybackCommands {
     private const val SEED_DISCOVER = "discover"
     private const val SEED_SHUFFLE = "shuffle"
     private const val SEED_LANE = "lane"
+    private const val SEED_ARTIST_MIX = "artist_mix"
     private const val EPOCH = "epoch"
     private const val LEVEL = "level"
     private const val ANCHOR = "anchor"
@@ -114,6 +115,7 @@ internal object PlaybackCommands {
                 is RefillSeed.Mix -> SEED_MIX to seed.id
                 is RefillSeed.Song -> SEED_SONG to seed.id
                 is RefillSeed.Lane -> SEED_LANE to seed.day.packed()
+                is RefillSeed.ArtistMix -> SEED_ARTIST_MIX to seed.artistId
                 RefillSeed.Discover -> SEED_DISCOVER to 0L
                 RefillSeed.Shuffle -> SEED_SHUFFLE to 0L
             }
@@ -128,6 +130,7 @@ internal object PlaybackCommands {
         return when (bundle.getString(SEED_KIND)) {
             SEED_MIX -> RefillSeed.Mix(id)
             SEED_LANE -> LaneDay.unpack(id)?.let(RefillSeed::Lane) ?: RefillSeed.Song(id)
+            SEED_ARTIST_MIX -> RefillSeed.ArtistMix(id)
             SEED_DISCOVER -> RefillSeed.Discover
             SEED_SHUFFLE -> RefillSeed.Shuffle
             else -> RefillSeed.Song(id)

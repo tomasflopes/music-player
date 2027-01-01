@@ -60,7 +60,7 @@ class QueueCodecTest {
 
     @Test
     fun `a queue saved before solo seeds were stored is ignored`() {
-        assertEquals(5, QueueCodec.VERSION)
+        assertEquals(6, QueueCodec.VERSION)
         assertNull(QueueCodec.decode(withVersion(QueueCodec.encode(saved()), 3)))
     }
 

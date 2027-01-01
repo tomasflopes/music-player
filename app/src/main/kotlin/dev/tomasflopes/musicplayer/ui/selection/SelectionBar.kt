@@ -32,6 +32,8 @@ import androidx.compose.ui.text.style.TextAlign
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.mixes.MixLimits
+import dev.tomasflopes.musicplayer.core.model.mixes.MixSeed
+import dev.tomasflopes.musicplayer.core.model.mixes.MixSeedKind
 import dev.tomasflopes.musicplayer.ui.mixes.LocalNewMix
 import dev.tomasflopes.musicplayer.ui.playlists.AddTarget
 import dev.tomasflopes.musicplayer.ui.playlists.AddToPlaylistSheet
@@ -107,7 +109,7 @@ private fun SelectionActions(
         TextButton(
             onClick = {
                 selection.clear()
-                openNewMix(ticked)
+                openNewMix(ticked.map { MixSeed(MixSeedKind.SONG, it.value) })
             },
             enabled = ticked.isNotEmpty() && !tooMany,
             modifier = Modifier.semantics { if (tooMany) stateDescription = reason },

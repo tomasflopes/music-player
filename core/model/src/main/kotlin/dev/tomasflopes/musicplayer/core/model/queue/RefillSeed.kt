@@ -13,6 +13,10 @@ sealed interface RefillSeed {
         val day: LaneDay,
     ) : RefillSeed
 
+    data class ArtistMix(
+        val artistId: Long,
+    ) : RefillSeed
+
     data object Discover : RefillSeed
 
     data object Shuffle : RefillSeed

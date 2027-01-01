@@ -293,4 +293,18 @@ class SteerQueueTest {
                 assertEquals(expected, fixture.asked.single().seed)
             }
         }
+
+    @Test
+    fun `an artist mix stays the seed while its artist is in the library`() =
+        runTest {
+            val here = RefillSeed.ArtistMix(testSong(1).artistId.value)
+            listOf(here to here, RefillSeed.ArtistMix(999) to RefillSeed.Song(1)).forEach { (seed, expected) ->
+                val fixture = SteerFixture()
+                fixture.playback.steerable = fixture.signal.copy(seed = seed)
+
+                fixture.steerQueue(SteerAction.CALMER)
+
+                assertEquals(expected, fixture.asked.single().seed)
+            }
+        }
 }

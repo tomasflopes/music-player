@@ -31,6 +31,7 @@ class PlaySourceQueueTest {
                 PlaySource.SONGS to "bac",
                 PlaySource.ARTIST to "abc",
                 PlaySource.LANE to "bac",
+                PlaySource.ARTIST_MIX to "bac",
                 PlaySource.STATS to "bac",
             )
 
@@ -65,6 +66,7 @@ class PlaySourceQueueTest {
                 PlaySource.SONGS to null,
                 PlaySource.ARTIST to null,
                 PlaySource.LANE to null,
+                PlaySource.ARTIST_MIX to null,
                 PlaySource.STATS to null,
             )
 

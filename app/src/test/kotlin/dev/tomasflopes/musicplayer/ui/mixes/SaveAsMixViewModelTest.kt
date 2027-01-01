@@ -4,6 +4,8 @@ import dev.tomasflopes.musicplayer.core.model.ArtistId
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
+import dev.tomasflopes.musicplayer.core.model.mixes.MixSeed
+import dev.tomasflopes.musicplayer.core.model.mixes.MixSeedKind
 import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.taste.mix.QueueMixSeeds
@@ -51,7 +53,7 @@ class SaveAsMixViewModelTest {
         playback.steerable = seed?.let { RefillSignal(it, 0, emptyList(), emptyList<ArtistId>(), 0) }
     }
 
-    private suspend fun seeds() = viewModel().seeds().map { it.value }
+    private suspend fun seeds() = viewModel().seeds().map { it.refId }
 
     @Test
     fun `a radio gives the song it started from, then the current one`() =
@@ -67,6 +69,14 @@ class SaveAsMixViewModelTest {
             playing(library[2], PlaySource.SEARCH, seed = RefillSeed.Song(2))
 
             assertEquals(listOf(2L, 3L), seeds())
+        }
+
+    @Test
+    fun `an artist mix gives its artist as the only seed`() =
+        runTest {
+            playing(library[2], PlaySource.ARTIST_MIX, seed = RefillSeed.ArtistMix(9))
+
+            assertEquals(listOf(MixSeed(MixSeedKind.ARTIST, 9)), viewModel().seeds())
         }
 
     @Test

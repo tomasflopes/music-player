@@ -7,6 +7,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dev.tomasflopes.musicplayer.core.model.mixes.MixReader
+import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
 import dev.tomasflopes.musicplayer.core.model.undo.UndoSlot
 import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
@@ -37,6 +38,7 @@ object SteerModule {
         mix: MixConfig,
         mixes: MixReader,
         lanes: Lanes,
+        songs: SongReader,
     ) = SteerQueue(
         playback,
         vectors,
@@ -49,5 +51,6 @@ object SteerModule {
         mix,
         mixes,
         lanes,
+        songs,
     ) { Log.w("SteerQueue", "steering failed", it) }
 }

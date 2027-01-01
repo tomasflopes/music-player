@@ -11,7 +11,8 @@ class PlayingFromTest {
 
     @Test
     fun `every source has its name`() {
-        val names = SourceNames(mix = "Late desk", lane = "Dark and smooth", playlist = "Slow Sunday")
+        val names =
+            SourceNames(mixArtist = "Nia Vale", mix = "Late desk", lane = "Dark and smooth", playlist = "Slow Sunday")
         val expected =
             mapOf(
                 PlaySource.SHUFFLE_ALL to "All songs",
@@ -31,6 +32,7 @@ class PlayingFromTest {
                 PlaySource.SONGS to "All songs",
                 PlaySource.ARTIST to "Ada Finch",
                 PlaySource.LANE to "Dark and smooth",
+                PlaySource.ARTIST_MIX to "Nia Vale and similar",
             )
 
         assertEquals(PlaySource.entries.toSet(), expected.keys)
@@ -43,6 +45,7 @@ class PlayingFromTest {
 
         assertEquals("Mix", playingFrom(PlaySource.MIX, song, SourceNames()))
         assertEquals("Today's mix", playingFrom(PlaySource.LANE, song, SourceNames(lane = unknownLane)))
+        assertEquals("Artist mix", playingFrom(PlaySource.ARTIST_MIX, song, SourceNames()))
         assertEquals("Playlist", playingFrom(PlaySource.PLAYLIST, song, SourceNames()))
         assertEquals("Your queue", playingFrom(null, song, SourceNames()))
     }

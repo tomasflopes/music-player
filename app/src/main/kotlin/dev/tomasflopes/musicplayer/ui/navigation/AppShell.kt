@@ -33,7 +33,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.ArtistId
-import dev.tomasflopes.musicplayer.core.model.SongId
+import dev.tomasflopes.musicplayer.core.model.mixes.MixSeed
 import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistId
 import dev.tomasflopes.musicplayer.ui.components.LocalMarksMove
 import dev.tomasflopes.musicplayer.ui.components.UndoSnackbarHost
@@ -123,7 +123,7 @@ private fun Tabs(onPickFolder: () -> Unit) {
     }
 
     var nowPlayingOpen by rememberSaveable { mutableStateOf(false) }
-    val openNewMix: (List<SongId>) -> Unit = { seeds ->
+    val openNewMix: (List<MixSeed>) -> Unit = { seeds ->
         nowPlayingOpen = false
         navController.navigate(NewMixRoute.create(seeds)) { popUpTo(NewMixRoute.PATTERN) { inclusive = true } }
     }

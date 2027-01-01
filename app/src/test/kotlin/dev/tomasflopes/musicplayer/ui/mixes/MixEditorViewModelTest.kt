@@ -145,9 +145,11 @@ class MixEditorViewModelTest {
     fun `the route carries the songs both ways`() {
         val ids = listOf(SongId(5), SongId(6))
 
-        assertEquals("mix/new?seeds=5,6", NewMixRoute.create(ids))
+        assertEquals("mix/new?seeds=5,6", NewMixRoute.create(ids.map { MixSeed(MixSeedKind.SONG, it.value) }))
         assertEquals("mix/new", NewMixRoute.create())
-        assertEquals(ids, NewMixRoute.parseSeeds("5,6"))
-        assertEquals(emptyList<SongId>(), NewMixRoute.parseSeeds(null))
+        assertEquals(ids.map { MixSeed(MixSeedKind.SONG, it.value) }, NewMixRoute.parseSeeds("5,6"))
+        val artist = listOf(MixSeed(MixSeedKind.ARTIST, 7))
+        assertEquals(artist, NewMixRoute.parseSeeds(NewMixRoute.create(artist).substringAfter('=')))
+        assertEquals(emptyList<MixSeed>(), NewMixRoute.parseSeeds(null))
     }
 }

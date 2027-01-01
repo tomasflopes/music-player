@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -110,9 +111,16 @@ class MixEditorViewModel
             if (restored == null && seeds.isNotEmpty()) viewModelScope.launch { fill(seeds) }
         }
 
-        private suspend fun fill(ids: List<SongId>) {
-            val found = songs.songsByIds(ids)
-            val seeds = found.map { MixSeed(MixSeedKind.SONG, it.id.value) }.take(MixLimits.MAX_SEEDS)
+        private suspend fun fill(wanted: List<MixSeed>) {
+            val (artistSeeds, songSeeds) = wanted.partition { it.kind == MixSeedKind.ARTIST }
+            val artistIds = artistSeeds.mapTo(HashSet()) { it.refId }
+            val found =
+                songs.songsByIds(songSeeds.map { SongId(it.refId) }) +
+                    library.first().filter { it.artistId.value in artistIds }
+            val songIds = songSeeds.mapTo(HashSet()) { it.refId }
+            val seeds =
+                (artistSeeds + found.filter { it.id.value in songIds }.map { MixSeed(MixSeedKind.SONG, it.id.value) })
+                    .take(MixLimits.MAX_SEEDS)
             draft.update { now ->
                 now.copy(
                     name = now.name.ifEmpty { MixNameSuggestion.of(found) },

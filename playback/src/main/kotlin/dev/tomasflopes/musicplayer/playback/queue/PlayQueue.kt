@@ -455,6 +455,7 @@ private fun PlaySource.refillsAsDiscover(): Boolean =
         PlaySource.SONGS,
         PlaySource.ARTIST,
         PlaySource.LANE,
+        PlaySource.ARTIST_MIX,
         PlaySource.STATS,
         -> false
     }

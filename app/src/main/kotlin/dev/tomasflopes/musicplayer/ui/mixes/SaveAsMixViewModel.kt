@@ -6,6 +6,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
+import dev.tomasflopes.musicplayer.core.model.mixes.MixSeed
+import dev.tomasflopes.musicplayer.core.model.mixes.MixSeedKind
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.taste.mix.QueueMixSeeds
@@ -32,10 +34,17 @@ class SaveAsMixViewModel
                 .map { it.current != null && !playingMix() }
                 .stateIn(viewModelScope, WhileSubscribed, false)
 
-        suspend fun seeds(): List<SongId> {
+        suspend fun seeds(): List<MixSeed> {
             val now = playback.state.value
             val current = now.current ?: return emptyList()
-            return laneSeeds().ifEmpty { queueSeeds(current, now.played) }
+            val mixArtist = (playback.steerSignal()?.seed as? RefillSeed.ArtistMix)?.artistId
+            return if (mixArtist != null) {
+                listOf(MixSeed(MixSeedKind.ARTIST, mixArtist))
+            } else {
+                laneSeeds()
+                    .ifEmpty { queueSeeds(current, now.played) }
+                    .map { MixSeed(MixSeedKind.SONG, it.value) }
+            }
         }
 
         private suspend fun laneSeeds(): List<SongId> {

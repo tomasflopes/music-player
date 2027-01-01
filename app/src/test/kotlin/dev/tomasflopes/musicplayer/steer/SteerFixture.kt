@@ -15,6 +15,7 @@ import dev.tomasflopes.musicplayer.core.taste.steer.SteerPolicy
 import dev.tomasflopes.musicplayer.fakes.FakeMixReader
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.FakeShortMessages
+import dev.tomasflopes.musicplayer.fakes.FakeSongReader
 import dev.tomasflopes.musicplayer.fakes.FakeSoundVectorSource
 import dev.tomasflopes.musicplayer.fakes.testSong
 import dev.tomasflopes.musicplayer.lanes.Lanes
@@ -88,6 +89,7 @@ internal class SteerFixture(
             MixConfig(),
             mixes,
             lanes,
+            FakeSongReader(songs = songs(1L..21L)),
             { failures += it },
         )
 

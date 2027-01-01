@@ -25,6 +25,7 @@ data class PlaybackState(
     val mixId: Long? = null,
     val playlistId: Long? = null,
     val laneId: Int? = null,
+    val artistMixId: Long? = null,
 ) {
     fun isManualUpcoming(index: Int): Boolean = index in 0 until manualUpcoming
 }

@@ -16,7 +16,7 @@ data class QueueEntry(
 
 internal fun RefillSeed.keptOnEntry(): RefillSeed? =
     when (this) {
-        is RefillSeed.Mix, is RefillSeed.Song, is RefillSeed.Lane -> this
+        is RefillSeed.Mix, is RefillSeed.Song, is RefillSeed.Lane, is RefillSeed.ArtistMix -> this
         RefillSeed.Discover, RefillSeed.Shuffle -> null
     }
 

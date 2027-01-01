@@ -19,6 +19,7 @@ enum class PlaySource(
     SONGS("songs"),
     ARTIST("artist"),
     LANE("lane"),
+    ARTIST_MIX("artist_mix"),
 
     STATS("stats"),
     ;
@@ -39,6 +40,7 @@ enum class PlaySource(
             PLAYLIST,
             QUEUE,
             LANE,
+            ARTIST_MIX,
             STATS,
             -> this
         }

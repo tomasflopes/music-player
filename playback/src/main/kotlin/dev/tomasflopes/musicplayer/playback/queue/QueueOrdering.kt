@@ -31,6 +31,7 @@ internal class QueueOrdering(
             PlaySource.QUEUE,
             PlaySource.SONGS,
             PlaySource.LANE,
+            PlaySource.ARTIST_MIX,
             PlaySource.STATS,
             -> strategy
         }

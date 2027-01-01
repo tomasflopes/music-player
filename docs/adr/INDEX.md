@@ -187,3 +187,4 @@ One line per decision. Open only the ADRs relevant to the task. Accepted ADRs ar
 | [0182](0182-fetched-covers-are-the-apps-own-files-with-a-table-beside-them.md) | Fetched covers are app files with a table beside them, never in the MP3s; a file's cover wins; database version 10 | proposed |
 | [0183](0183-a-swipe-removes-once-read-from-the-swipe-state.md) | A swipe removes once, when its target leaves rest; swipe state is not saved; queue row keys count later copies | proposed |
 | [0184](0184-all-six-lanes-show-every-day.md) | All six lanes show every day, in an order shuffled by the `DailySeed` day; amends 0156 | proposed |
+| [0185](0185-an-artist-mix-is-one-artist-and-songs-that-sound-close.md) | Artist mixes: one enjoyed artist plus songs that sound close, four a day; source `artist_mix`, queue file 6 | proposed |

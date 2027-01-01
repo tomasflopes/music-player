@@ -137,6 +137,13 @@ class ArtistMixBatchTest {
     }
 
     @Test
+    fun `with very few similar songs they still part the artist's`() {
+        val batch = batch(artist(1, 8) + artist(2, 2))
+
+        assertEquals(listOf(1L, 2L, 1L, 2L, 1L, 1L), batch.take(6).map { it.artistId.value })
+    }
+
+    @Test
     fun `few songs left let the engine fill the batch`() {
         val batch = batch(artist(1, 3) + others)
 

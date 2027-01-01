@@ -13,6 +13,8 @@ import dev.tomasflopes.musicplayer.core.model.ports.PlayedSinceSource
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
+import dev.tomasflopes.musicplayer.core.taste.artistmix.ArtistMix
+import dev.tomasflopes.musicplayer.core.taste.artistmix.ArtistMixScoreBoard
 import dev.tomasflopes.musicplayer.core.taste.config.DiscoverConfig
 import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
 import dev.tomasflopes.musicplayer.core.taste.config.RadioConfig
@@ -28,6 +30,7 @@ import dev.tomasflopes.musicplayer.core.taste.mix.MixScoreBoard
 import dev.tomasflopes.musicplayer.core.taste.score.ScoreBoard
 import dev.tomasflopes.musicplayer.lanes.Lanes
 import dev.tomasflopes.musicplayer.playback.PlaybackController
+import dev.tomasflopes.musicplayer.refill.ArtistMixRefillSource
 import dev.tomasflopes.musicplayer.refill.DiscoverRefillSource
 import dev.tomasflopes.musicplayer.refill.LaneRefillSource
 import dev.tomasflopes.musicplayer.refill.MixRefillSource
@@ -73,6 +76,18 @@ object RefillModule {
         engine: MixEngine,
         config: MixConfig,
     ): RefillSource = LaneRefillSource(lanes, library, scores, engine, config)
+
+    @Suppress("LongParameterList") // Hilt dependency list
+    @Provides
+    @IntoSet
+    fun artistMixRefillSource(
+        vectors: SoundVectorSource,
+        library: RefillLibrary,
+        scores: ArtistMixScoreBoard,
+        mix: ArtistMix,
+        engine: MixEngine,
+        config: MixConfig,
+    ): RefillSource = ArtistMixRefillSource(vectors, library, scores, mix, engine, config)
 
     @Provides @IntoSet
     fun soloRefillSource(

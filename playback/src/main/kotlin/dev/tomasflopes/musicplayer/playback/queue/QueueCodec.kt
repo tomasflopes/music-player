@@ -11,7 +11,8 @@ import java.util.zip.CRC32
 
 object QueueCodec {
     // Stored format: any layout change needs a new version and must still read the old ones.
-    const val VERSION = 5
+    const val VERSION = 6
+    private const val NO_ARTIST_MIXES_VERSION = 5
     private const val NO_LANES_VERSION = 4
 
     private const val MAGIC = 0x4D505153
@@ -19,16 +20,19 @@ object QueueCodec {
     private const val COUNT_BYTES = 4
     private const val HEADER_BYTES = 8
     private const val REF_BYTES = 16
-    private const val ENTRY_BYTES = 14
+    private const val ENTRY_BYTES = 16
+    private const val NO_ARTIST_MIXES_ENTRY_BYTES = 14
     private const val NO_LANES_ENTRY_BYTES = 12
     private const val NO_PLAYLIST: Short = -1
     private const val NO_MIX: Short = -1
     private const val NO_SOLO: Short = -1
     private const val NO_LANE: Short = -1
+    private const val NO_ARTIST_MIX: Short = -1
     private const val PLAYLIST_BYTES = 8
     private const val MIX_BYTES = 8
     private const val SOLO_BYTES = 8
     private const val LANE_BYTES = 8
+    private const val ARTIST_MIX_BYTES = 8
     private const val ORIGINAL_BYTES = 4
     private const val TAIL_BYTES = 4 + 1 + 1 + 8
 
@@ -43,6 +47,7 @@ object QueueCodec {
         writeIds(buffer, tables.mixes)
         writeIds(buffer, tables.solos)
         writeIds(buffer, tables.lanes)
+        writeIds(buffer, tables.artistMixes)
         writeEntries(buffer, snapshot, tables)
         writeTail(buffer, snapshot, saved.positionMs, tables.refs)
         buffer.putInt(checksum(buffer.array(), buffer.position()))
@@ -56,6 +61,7 @@ object QueueCodec {
         val mixes: LinkedHashMap<Long, Int>,
         val solos: LinkedHashMap<Long, Int>,
         val lanes: LinkedHashMap<Long, Int>,
+        val artistMixes: LinkedHashMap<Long, Int>,
         val names: List<ByteArray>,
     )
 
@@ -81,6 +87,10 @@ object QueueCodec {
         snapshot.entries.forEach { entry ->
             entry.packedLane?.let { lanes.getOrPut(it) { lanes.size } }
         }
+        val artistMixes = LinkedHashMap<Long, Int>()
+        snapshot.entries.forEach { entry ->
+            entry.mixArtistId?.let { artistMixes.getOrPut(it) { artistMixes.size } }
+        }
         return EncodeTables(
             refs,
             sources,
@@ -88,6 +98,7 @@ object QueueCodec {
             mixes,
             solos,
             lanes,
+            artistMixes,
             sources.keys.map { it.wire.toByteArray() },
         )
     }
@@ -100,6 +111,7 @@ object QueueCodec {
             tables.names.sumOf { 1 + it.size } + COUNT_BYTES + tables.playlists.size * PLAYLIST_BYTES +
             COUNT_BYTES + tables.mixes.size * MIX_BYTES + COUNT_BYTES + tables.solos.size * SOLO_BYTES +
             COUNT_BYTES + tables.lanes.size * LANE_BYTES +
+            COUNT_BYTES + tables.artistMixes.size * ARTIST_MIX_BYTES +
             COUNT_BYTES + snapshot.entries.size * ENTRY_BYTES +
             COUNT_BYTES + snapshot.originalOrder.size * ORIGINAL_BYTES +
             TAIL_BYTES + CHECKSUM_BYTES
@@ -143,12 +155,15 @@ object QueueCodec {
                 .putShort(entry.mixId?.let { tables.mixes.getValue(it).toShort() } ?: NO_MIX)
                 .putShort(entry.soloId?.let { tables.solos.getValue(it).toShort() } ?: NO_SOLO)
                 .putShort(entry.packedLane?.let { tables.lanes.getValue(it).toShort() } ?: NO_LANE)
+                .putShort(entry.mixArtistId?.let { tables.artistMixes.getValue(it).toShort() } ?: NO_ARTIST_MIX)
         }
     }
 
     private val QueueEntry.soloId: Long? get() = (seed as? RefillSeed.Song)?.id
 
     private val QueueEntry.packedLane: Long? get() = (seed as? RefillSeed.Lane)?.day?.packed()
+
+    private val QueueEntry.mixArtistId: Long? get() = (seed as? RefillSeed.ArtistMix)?.artistId
 
     private fun QueueEntry.playlistNumber(ids: Map<Long, Int>): Short =
         playlistId?.let { ids.getValue(it).toShort() } ?: NO_PLAYLIST
@@ -178,8 +193,9 @@ object QueueCodec {
         buffer.limit(body)
         require(buffer.int == MAGIC) { "magic" }
         val version = buffer.int
-        require(version == VERSION || version == NO_LANES_VERSION) { "version $version" }
-        val hasLanes = version == VERSION
+        require(version in NO_LANES_VERSION..VERSION) { "version $version" }
+        val hasLanes = version > NO_LANES_VERSION
+        val hasArtistMixes = version > NO_ARTIST_MIXES_VERSION
         val refs = readRefs(buffer)
         val sources = readSources(buffer)
         val playlists = List(count(buffer, PLAYLIST_BYTES)) { buffer.long }
@@ -187,7 +203,10 @@ object QueueCodec {
         val solos = List(count(buffer, SOLO_BYTES)) { RefillSeed.Song(buffer.long) }
         val laneCount = if (hasLanes) count(buffer, LANE_BYTES) else 0
         val lanes = List(laneCount) { LaneDay.unpack(buffer.long)?.let(RefillSeed::Lane) }
-        val entries = readEntries(buffer, refs, sources, Seeds(playlists, mixes, solos, lanes), hasLanes)
+        val artistMixCount = if (hasArtistMixes) count(buffer, ARTIST_MIX_BYTES) else 0
+        val artistMixes = List(artistMixCount) { RefillSeed.ArtistMix(buffer.long) }
+        val seeds = Seeds(playlists, mixes, solos, lanes, artistMixes)
+        val entries = readEntries(buffer, refs, sources, seeds, version)
         val original = List(count(buffer, ORIGINAL_BYTES)) { refs[buffer.int] }
         val index = buffer.int
         require(index in -1..entries.lastIndex) { "index" }
@@ -212,21 +231,32 @@ object QueueCodec {
         refs: List<SongRef>,
         sources: List<PlaySource>,
         seeds: Seeds,
-        hasLanes: Boolean,
+        version: Int,
     ): List<QueueEntry> =
-        List(count(buffer, if (hasLanes) ENTRY_BYTES else NO_LANES_ENTRY_BYTES)) {
+        List(
+            count(
+                buffer,
+                when (version) {
+                    NO_LANES_VERSION -> NO_LANES_ENTRY_BYTES
+                    NO_ARTIST_MIXES_VERSION -> NO_ARTIST_MIXES_ENTRY_BYTES
+                    else -> ENTRY_BYTES
+                },
+            ),
+        ) {
             val ref = refs[buffer.int]
             val source = sources[buffer.get().toInt()]
             val manual = readFlag(buffer.get())
             val playlist = buffer.short
             val mix = buffer.short
             val solo = buffer.short
-            val lane = if (hasLanes) buffer.short else NO_LANE
+            val lane = if (version > NO_LANES_VERSION) buffer.short else NO_LANE
+            val artistMix = if (version > NO_ARTIST_MIXES_VERSION) buffer.short else NO_ARTIST_MIX
             val playlistId = if (playlist == NO_PLAYLIST) null else seeds.playlists[playlist.toInt()]
             val mixSeed = if (mix == NO_MIX) null else seeds.mixes[mix.toInt()]
             val soloSeed = if (solo == NO_SOLO) null else seeds.solos[solo.toInt()]
             val laneSeed = if (lane == NO_LANE) null else seeds.lanes[lane.toInt()]
-            QueueEntry(ref, source, manual, playlistId, mixSeed ?: soloSeed ?: laneSeed)
+            val artistMixSeed = if (artistMix == NO_ARTIST_MIX) null else seeds.artistMixes[artistMix.toInt()]
+            QueueEntry(ref, source, manual, playlistId, mixSeed ?: soloSeed ?: laneSeed ?: artistMixSeed)
         }
 
     private class Seeds(
@@ -234,6 +264,7 @@ object QueueCodec {
         val mixes: List<RefillSeed.Mix>,
         val solos: List<RefillSeed.Song>,
         val lanes: List<RefillSeed.Lane?>,
+        val artistMixes: List<RefillSeed.ArtistMix>,
     )
 
     private fun count(

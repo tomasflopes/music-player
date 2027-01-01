@@ -17,7 +17,13 @@ class PlaybackCommandsRefillTest {
     private fun refs(vararg ids: Long) = ids.map { SongRef(SongId(it), ArtistId(1)) }
 
     private val entrySeeds =
-        listOf(RefillSeed.Mix(4), RefillSeed.Song(9), RefillSeed.Lane(LaneDay(5, 20_000)), null)
+        listOf(
+            RefillSeed.Mix(4),
+            RefillSeed.Song(9),
+            RefillSeed.Lane(LaneDay(5, 20_000)),
+            RefillSeed.ArtistMix(3),
+            null,
+        )
 
     @Test
     fun a_refill_batch_round_trips_through_a_bundle() {
@@ -25,7 +31,14 @@ class PlaybackCommandsRefillTest {
 
         val lane = RefillSeed.Lane(LaneDay(5, 20_000))
 
-        listOf(RefillSeed.Song(9), RefillSeed.Mix(4), lane, RefillSeed.Discover, RefillSeed.Shuffle).forEach { seed ->
+        listOf(
+            RefillSeed.Song(9),
+            RefillSeed.Mix(4),
+            lane,
+            RefillSeed.ArtistMix(3),
+            RefillSeed.Discover,
+            RefillSeed.Shuffle,
+        ).forEach { seed ->
             val bundle = PlaybackCommands.bundleOf(songs, seed, 7, PlaySource.MIX)
 
             assertEquals(songs, PlaybackCommands.refsOf(bundle))
