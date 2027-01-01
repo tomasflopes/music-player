@@ -75,6 +75,16 @@ class HttpUrlDeezerClientTest {
         }
 
     @Test
+    fun `asks an artist's albums and tells a refusal by quota`() =
+        runBlocking {
+            assertEquals(body, client().artistAlbums(7, 100))
+            assertEquals(listOf("/artist/7/albums?limit=100"), requests)
+
+            status = 429
+            assertEquals("""{"error":{"code":4}}""", client().artistAlbums(7, 100))
+        }
+
+    @Test
     fun `downloads a picture under the size limit only`() =
         runBlocking {
             val url = "http://127.0.0.1:${server.address.port}/cover.jpg"

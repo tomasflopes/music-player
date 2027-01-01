@@ -33,6 +33,11 @@ class HttpUrlDeezerClient(
         limit: Int,
     ): String? = search("album", query, limit)
 
+    override suspend fun artistAlbums(
+        artistId: Long,
+        limit: Int,
+    ): String? = json("$baseUrl/artist/$artistId/albums?limit=$limit")
+
     override suspend fun download(url: String): ByteArray? =
         get(url, "image/*") { if (responseCode == HttpURLConnection.HTTP_OK) readCapped(MAX_COVER_BYTES) else null }
 
@@ -42,14 +47,17 @@ class HttpUrlDeezerClient(
         limit: Int,
     ): String? {
         val encoded = URLEncoder.encode(query, "UTF-8")
-        return get("$baseUrl/search/$kind?q=$encoded&limit=$limit", "application/json") {
+        return json("$baseUrl/search/$kind?q=$encoded&limit=$limit")
+    }
+
+    private suspend fun json(url: String): String? =
+        get(url, "application/json") {
             when (responseCode) {
                 HttpURLConnection.HTTP_OK -> readCapped(MAX_BODY_BYTES)?.toString(Charsets.UTF_8)
                 HTTP_TOO_MANY_REQUESTS -> QUOTA_ANSWER
                 else -> null
             }
         }
-    }
 
     @Suppress("SwallowedException") // a network failure answers null
     private suspend fun <T> get(

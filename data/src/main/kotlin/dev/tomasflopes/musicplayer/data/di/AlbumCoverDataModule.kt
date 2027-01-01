@@ -26,6 +26,7 @@ import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumMatch
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.DeezerAlbumClient
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.ImageDownloader
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.RequestPacer
+import dev.tomasflopes.musicplayer.core.search.TextNormalizer
 import dev.tomasflopes.musicplayer.data.albumcover.AlbumCoverFileStore
 import dev.tomasflopes.musicplayer.data.albumcover.DataStoreAlbumCoverSettings
 import dev.tomasflopes.musicplayer.data.albumcover.RoomAlbumCoverStore
@@ -97,7 +98,8 @@ object AlbumCoverDataModule {
     fun candidates(
         client: DeezerAlbumClient,
         requests: AlbumCoverRequests,
-    ) = AlbumCoverCandidates(client, requests)
+        matcher: ArtistNameMatcher,
+    ) = AlbumCoverCandidates(client, requests, AlbumMatch(matcher, TextNormalizer::variants))
 
     @Provides
     fun editor(
@@ -119,5 +121,13 @@ object AlbumCoverDataModule {
         matcher: ArtistNameMatcher,
         requests: AlbumCoverRequests,
         time: TimeSource,
-    ) = AlbumCoverFetcher(store, files, client, images, AlbumMatch(matcher), requests, time)
+    ) = AlbumCoverFetcher(
+        store,
+        files,
+        client,
+        images,
+        AlbumMatch(matcher, TextNormalizer::variants),
+        requests,
+        time,
+    )
 }

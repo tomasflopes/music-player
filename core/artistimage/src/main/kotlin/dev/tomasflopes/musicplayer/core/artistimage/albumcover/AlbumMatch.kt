@@ -3,25 +3,93 @@ package dev.tomasflopes.musicplayer.core.artistimage.albumcover
 import dev.tomasflopes.musicplayer.core.artistimage.ArtistNameMatcher
 
 private val BRACKETED = Regex("""\([^()]*\)|\[[^\[\]]*]|\{[^{}]*\}""")
+private const val TYPO_MIN_LETTERS = 8
+
+private enum class TitleMatch { EXACT, UNBRACKETED, UNSPACED, ONE_TYPO }
 
 class AlbumMatch(
     private val matcher: ArtistNameMatcher,
+    private val forms: (String) -> Set<String>,
 ) {
     fun best(
         hits: List<DeezerAlbumHit>,
-        album: CoverlessAlbum,
-    ): DeezerAlbumHit? {
-        val byArtist = hits.filter { hit -> album.artists.any { sameArtist(it, hit.artist) } }
-        return byArtist.firstOrNull { matcher.matches(album.title, it.title) }
-            ?: byArtist.firstOrNull { matcher.matches(unbracketed(album.title), unbracketed(it.title)) }
-    }
+        artists: List<String>,
+        title: String,
+    ): DeezerAlbumHit? = ranked(hits, artists, title).firstOrNull()
 
-    private fun sameArtist(
+    fun ranked(
+        hits: List<DeezerAlbumHit>,
+        artists: List<String>,
+        title: String,
+    ): List<DeezerAlbumHit> =
+        hits
+            .mapNotNull { hit -> rank(hit, artists, title)?.let { hit to it } }
+            .sortedBy { it.second }
+            .map { it.first }
+
+    fun exact(
+        hit: DeezerAlbumHit,
+        artists: List<String>,
+        title: String,
+    ): Boolean = rank(hit, artists, title) == TitleMatch.EXACT
+
+    fun sameArtist(
         name: String,
         candidate: String,
     ): Boolean = matcher.matches(name, candidate) || matcher.matches(joined(name), joined(candidate))
 
+    private fun rank(
+        hit: DeezerAlbumHit,
+        artists: List<String>,
+        title: String,
+    ): TitleMatch? =
+        when {
+            !hit.renamed && artists.none { sameArtist(it, hit.artist) } -> null
+            matcher.matches(title, hit.title) -> TitleMatch.EXACT
+            hit.renamed -> null
+            matcher.matches(unbracketed(title), unbracketed(hit.title)) -> TitleMatch.UNBRACKETED
+            else -> looseRank(unspacedForms(title), unspacedForms(hit.title))
+        }
+
+    private fun looseRank(
+        ours: Set<String>,
+        theirs: Set<String>,
+    ): TitleMatch? =
+        when {
+            ours.any { it in theirs } -> TitleMatch.UNSPACED
+            ours.any { a -> theirs.any { b -> oneTypoApart(a, b) } } -> TitleMatch.ONE_TYPO
+            else -> null
+        }
+
+    private fun unspacedForms(title: String): Set<String> = forms(title.replace('$', 's')).map(::joined).toSet()
+
     private fun joined(name: String): String = name.replace(" ", "")
 
     private fun unbracketed(title: String): String = title.replace(BRACKETED, " ")
+}
+
+private fun oneTypoApart(
+    first: String,
+    second: String,
+): Boolean {
+    val (short, long) = listOf(first, second).sortedBy { it.length }
+    return short.count(Char::isLetter) >= TYPO_MIN_LETTERS &&
+        short.filter(Char::isDigit) == long.filter(Char::isDigit) &&
+        when (long.length - short.length) {
+            0 -> oneChangeOrSwap(short, long)
+            1 -> short.commonPrefixWith(long).length.let { short.substring(it) == long.substring(it + 1) }
+            else -> false
+        }
+}
+
+private fun oneChangeOrSwap(
+    first: String,
+    second: String,
+): Boolean {
+    val differ = first.indices.filter { first[it] != second[it] }
+    return differ.size == 1 ||
+        differ.size == 2 &&
+        differ[1] == differ[0] + 1 &&
+        first[differ[0]] == second[differ[1]] &&
+        first[differ[1]] == second[differ[0]]
 }

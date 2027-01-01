@@ -1,5 +1,6 @@
 package dev.tomasflopes.musicplayer.core.artistimage.albumcover
 
+import dev.tomasflopes.musicplayer.core.artistimage.DeezerClient
 import dev.tomasflopes.musicplayer.core.artistimage.OnlineMode
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import kotlinx.coroutines.flow.Flow
@@ -74,9 +75,14 @@ interface AlbumCoverFiles {
     ): List<String>
 }
 
-fun interface DeezerAlbumClient {
+interface DeezerAlbumClient : DeezerClient {
     suspend fun searchAlbums(
         query: String,
+        limit: Int,
+    ): String?
+
+    suspend fun artistAlbums(
+        artistId: Long,
         limit: Int,
     ): String?
 }

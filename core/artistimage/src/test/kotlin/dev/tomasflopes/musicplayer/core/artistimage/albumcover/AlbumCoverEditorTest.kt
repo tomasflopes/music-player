@@ -3,6 +3,7 @@ package dev.tomasflopes.musicplayer.core.artistimage.albumcover
 import dev.tomasflopes.musicplayer.core.artistimage.ArtistImageCandidate
 import dev.tomasflopes.musicplayer.core.artistimage.CandidateResult
 import dev.tomasflopes.musicplayer.core.model.AlbumId
+import dev.tomasflopes.musicplayer.core.search.TextNormalizer
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
@@ -45,6 +46,9 @@ class AlbumCoverEditorTest {
 
     private fun stored() = store.covers[ID]
 
+    private fun candidates(deezer: FakeDeezer) =
+        AlbumCoverCandidates(deezer, requests, AlbumMatch(normalizedMatcher, TextNormalizer::variants))
+
     @Test
     fun `an online picture and a gallery image are stored as chosen and replace the file before`() =
         runTest {
@@ -84,7 +88,7 @@ class AlbumCoverEditorTest {
     fun `off makes no request and changes nothing`() =
         runTest {
             allowed = false
-            val candidates = AlbumCoverCandidates({ _, _ -> error("must not search") }, requests)
+            val candidates = candidates(FakeDeezer().apply { albums = { error("must not search") } })
 
             editor.useOnline(ID, "url")
 
@@ -97,11 +101,34 @@ class AlbumCoverEditorTest {
     fun `the candidates name album and artist`() =
         runTest {
             val body = """{"data":[{"title":"Jazz","artist":{"name":"Queen"},"cover_xl":"xl"}]}"""
-            val candidates = AlbumCoverCandidates({ _, _ -> body }, requests)
+            val candidates = candidates(FakeDeezer().apply { albums = { body } })
 
             assertEquals(
                 CandidateResult.Found(listOf(ArtistImageCandidate("Jazz\nQueen", "xl"))),
                 candidates.find("Queen", "Jazz"),
             )
+        }
+
+    @Test
+    fun `candidates add the artist's matches after the search hits, exact first, five in all`() =
+        runTest {
+            val hits =
+                (1..5).joinToString(",", """{"data":[""", "]}") {
+                    """{"title":"Other $it","artist":{"name":"Queen"},"cover_xl":"$it"}"""
+                }
+            val deezer =
+                FakeDeezer().apply {
+                    albums = { hits }
+                    artists = { artistsJson(7L to "Queen") }
+                    listed = { listJson("Jazz (Live)", "Jazz") }
+                }
+
+            val found = candidates(deezer).find("Queen", "Jazz") as CandidateResult.Found
+
+            assertEquals(listOf("cover of Jazz", "1", "2", "3", "4"), found.candidates.map { it.pictureUrl })
+
+            deezer.albums = { NOTHING }
+            val listed = candidates(deezer).find("Queen", "Jazz") as CandidateResult.Found
+            assertEquals(listOf("cover of Jazz", "cover of Jazz (Live)"), listed.candidates.map { it.pictureUrl })
         }
 }

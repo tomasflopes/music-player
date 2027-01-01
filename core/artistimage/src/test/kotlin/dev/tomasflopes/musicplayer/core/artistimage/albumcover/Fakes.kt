@@ -74,3 +74,44 @@ class FakeCoverFiles : AlbumCoverFiles {
         ageMs: Long,
     ) = files.keys.filter { it.first == kind }.map { it.second }
 }
+
+class FakeDeezer : DeezerAlbumClient {
+    var albums: (String) -> String? = { NOTHING }
+    var artists: () -> String? = { NOTHING }
+    var listed: (Long) -> String? = { NOTHING }
+    val albumQueries = mutableListOf<String>()
+    val artistQueries = mutableListOf<String>()
+    val lists = mutableListOf<Long>()
+
+    override suspend fun searchAlbums(
+        query: String,
+        limit: Int,
+    ): String? {
+        albumQueries += query
+        return albums(query)
+    }
+
+    override suspend fun searchArtists(
+        query: String,
+        limit: Int,
+    ): String? {
+        artistQueries += query
+        return artists()
+    }
+
+    override suspend fun artistAlbums(
+        artistId: Long,
+        limit: Int,
+    ): String? {
+        lists += artistId
+        return listed(artistId)
+    }
+}
+
+const val NOTHING = """{"data":[]}"""
+
+fun artistsJson(vararg artists: Pair<Long, String>) =
+    artists.joinToString(",", """{"data":[""", "]}") { """{"id":${it.first},"name":"${it.second}"}""" }
+
+fun listJson(vararg titles: String) =
+    titles.joinToString(",", """{"data":[""", "]}") { """{"title":"$it","cover_xl":"cover of $it"}""" }

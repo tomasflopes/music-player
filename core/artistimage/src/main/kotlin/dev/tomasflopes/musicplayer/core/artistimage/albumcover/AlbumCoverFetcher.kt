@@ -59,7 +59,7 @@ class AlbumCoverFetcher(
         val failures = AtomicInteger()
         savedAtMs = time.nowMs()
         try {
-            fetchAll(pending, stop, failures)
+            fetchAll(pending, ArtistAlbums(client, requests, match), stop, failures)
         } finally {
             withContext(NonCancellable) { lock.withLock { saveNow() } }
         }
@@ -68,6 +68,7 @@ class AlbumCoverFetcher(
 
     private suspend fun fetchAll(
         pending: Channel<CoverlessAlbum>,
+        artists: ArtistAlbums,
         stop: AtomicReference<FetchResult?>,
         failures: AtomicInteger,
     ) {
@@ -76,7 +77,7 @@ class AlbumCoverFetcher(
                 launch {
                     for (album in pending) {
                         if (stop.get() != null) break
-                        when (fetch(album)) {
+                        when (fetch(album, artists)) {
                             Attempt.NOT_ALLOWED, Attempt.QUOTA -> stop.set(FetchResult.RETRY_LATER)
                             Attempt.FAILED ->
                                 if (failures.incrementAndGet() >= FAILURES_BEFORE_GIVING_UP) {
@@ -108,15 +109,36 @@ class AlbumCoverFetcher(
         unsaved.clear()
     }
 
-    private suspend fun fetch(album: CoverlessAlbum): Attempt {
-        if (!requests.mayRequest()) return Attempt.NOT_ALLOWED
+    private suspend fun fetch(
+        album: CoverlessAlbum,
+        artists: ArtistAlbums,
+    ): Attempt {
         val query = "${album.artists.firstOrNull().orEmpty()} ${album.title}".trim()
-        return when (val search = client.searchAlbums(query, SEARCH_LIMIT)?.let(DeezerAlbumParser::parse)) {
-            null, AlbumSearch.Failed -> Attempt.FAILED
-            AlbumSearch.QuotaExceeded -> Attempt.QUOTA
-            is AlbumSearch.Hits -> keep(album, match.best(search.hits, album))
+        val search = requests.ask(DeezerAlbumParser::parse) { client.searchAlbums(query, SEARCH_LIMIT) }
+        val missed = search is DeezerAnswer.Hits && best(search.hits, album) == null
+        return when (
+            val answer =
+                if (missed) {
+                    album.artists.firstOrNull()?.let {
+                        artists.of(
+                            it,
+                        )
+                    } ?: search
+                } else {
+                    search
+                }
+        ) {
+            is DeezerAnswer.Hits -> keep(album, best(answer.hits, album))
+            DeezerAnswer.Failed -> Attempt.FAILED
+            DeezerAnswer.QuotaExceeded -> Attempt.QUOTA
+            DeezerAnswer.NotAllowed -> Attempt.NOT_ALLOWED
         }
     }
+
+    private fun best(
+        hits: List<DeezerAlbumHit>,
+        album: CoverlessAlbum,
+    ) = match.best(hits, album.artists, album.title)
 
     private suspend fun keep(
         album: CoverlessAlbum,

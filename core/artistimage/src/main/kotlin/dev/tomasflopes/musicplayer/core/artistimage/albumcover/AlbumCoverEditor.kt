@@ -17,28 +17,44 @@ class AlbumCoverRequests(
         pacer.awaitTurn()
         return policy.allowed()
     }
+
+    suspend fun <T> ask(
+        parse: (String) -> DeezerAnswer<T>,
+        send: suspend () -> String?,
+    ): DeezerAnswer<T> = if (mayRequest()) send()?.let(parse) ?: DeezerAnswer.Failed else DeezerAnswer.NotAllowed
 }
 
 class AlbumCoverCandidates(
     private val client: DeezerAlbumClient,
     private val requests: AlbumCoverRequests,
+    private val match: AlbumMatch,
 ) {
     suspend fun find(
         artist: String,
         title: String,
     ): CandidateResult {
-        if (!requests.mayRequest()) return CandidateResult.Disabled
-        val answer = client.searchAlbums("$artist $title".trim(), CANDIDATES)?.let(DeezerAlbumParser::parse)
-        return if (answer is AlbumSearch.Hits) {
-            CandidateResult.Found(
-                answer.hits
-                    .distinctBy { it.coverUrl }
-                    .take(CANDIDATES)
-                    .map { ArtistImageCandidate("${it.title}\n${it.artist}", it.coverUrl) },
-            )
-        } else {
-            CandidateResult.Unavailable
+        val search =
+            requests.ask(DeezerAlbumParser::parse) { client.searchAlbums("$artist $title".trim(), CANDIDATES) }
+        return when (search) {
+            is DeezerAnswer.Hits -> CandidateResult.Found(candidates(search.hits, artist, title))
+            DeezerAnswer.NotAllowed -> CandidateResult.Disabled
+            DeezerAnswer.Failed, DeezerAnswer.QuotaExceeded -> CandidateResult.Unavailable
         }
+    }
+
+    private suspend fun candidates(
+        searched: List<DeezerAlbumHit>,
+        artist: String,
+        title: String,
+    ): List<ArtistImageCandidate> {
+        val artists = listOf(artist)
+        val answer = if (artist.isBlank()) null else ArtistAlbums(client, requests, match).of(artist)
+        val listed = (answer as? DeezerAnswer.Hits)?.hits.orEmpty()
+        return (searched + match.ranked(listed, artists, title))
+            .distinctBy { it.coverUrl }
+            .sortedByDescending { match.exact(it, artists, title) }
+            .take(CANDIDATES)
+            .map { ArtistImageCandidate("${it.title}\n${it.artist}", it.coverUrl) }
     }
 }
 

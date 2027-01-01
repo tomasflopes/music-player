@@ -2,6 +2,7 @@ package dev.tomasflopes.musicplayer.core.artistimage.albumcover
 
 import dev.tomasflopes.musicplayer.core.artistimage.TimeSource
 import dev.tomasflopes.musicplayer.core.model.AlbumId
+import dev.tomasflopes.musicplayer.core.search.TextNormalizer
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -10,12 +11,12 @@ import org.junit.jupiter.api.Test
 
 private const val NOW = 100L * 24 * 60 * 60 * 1000
 private const val FOUND = """{"data":[{"title":"Greatest Hits","artist":{"name":"Queen"},"cover_xl":"xl"}]}"""
-private const val NOTHING = """{"data":[]}"""
 
 class AlbumCoverFetcherTest {
     private val store = FakeCoverStore(listOf(coverless(1)))
     private val files = FakeCoverFiles()
-    private val queries = mutableListOf<String>()
+    private val deezer = FakeDeezer()
+    private val queries = deezer.albumQueries
     private var answer: String? = FOUND
     private var picture: ByteArray? = byteArrayOf(1)
     private var allowed = true
@@ -25,13 +26,14 @@ class AlbumCoverFetcherTest {
         AlbumCoverFetcher(
             store,
             files,
-            { query, _ ->
-                queries += query
-                onSearch()
-                answer
+            deezer.apply {
+                albums = {
+                    onSearch()
+                    answer
+                }
             },
             { picture },
-            AlbumMatch(normalizedMatcher),
+            AlbumMatch(normalizedMatcher, TextNormalizer::variants),
             AlbumCoverRequests({ allowed }, RequestPacer(TimeSource { NOW }, maxRequests = 1_000)),
             { NOW },
         )
@@ -157,6 +159,96 @@ class AlbumCoverFetcherTest {
             assertEquals(FetchResult.RETRY_LATER, fetcher.run())
 
             assertEquals(1, queries.size)
+        }
+
+    private suspend fun onlyInTheList(
+        vararg titles: String,
+        artist: String = "Queen",
+    ) {
+        answer = NOTHING
+        store.albums = titles.mapIndexed { i, title -> coverless(i + 1L, title) }
+        deezer.artists = { artistsJson(7L to artist) }
+        deezer.listed = { listJson("Greatest Hits", "Jazz") }
+    }
+
+    @Test
+    fun `an album the search misses is taken from the artist's list`() =
+        runTest {
+            onlyInTheList("GreatestHits")
+
+            fetcher.run()
+
+            assertEquals(AlbumCoverKind.FETCHED, stored()?.kind)
+            assertEquals(listOf("Queen"), deezer.artistQueries)
+            assertEquals(listOf(7L), deezer.lists)
+        }
+
+    @Test
+    fun `the artist's list is asked once for two albums`() =
+        runTest {
+            onlyInTheList("Greatest Hits", "Jazz")
+
+            fetcher.run()
+
+            assertEquals(1, deezer.artistQueries.size)
+            assertEquals(listOf(7L), deezer.lists)
+            assertEquals(listOf(AlbumCoverKind.FETCHED, AlbumCoverKind.FETCHED), store.covers.values.map { it.kind })
+        }
+
+    @Test
+    fun `up to three artists of the name are asked, and otherwise only the first hit`() =
+        runTest {
+            onlyInTheList("Innuendo")
+            deezer.artists = { artistsJson(1L to "Other", 2L to "Queen", 3L to "queen", 4L to "QUEEN", 5L to "Queen") }
+            fetcher.run()
+            assertEquals(listOf(2L, 3L, 4L), deezer.lists)
+
+            deezer.lists.clear()
+            store.covers.clear()
+            deezer.artists = { artistsJson(8L to "Other", 9L to "Another") }
+            fetcher.run()
+            assertEquals(listOf(8L), deezer.lists)
+            assertEquals(AlbumCoverKind.NONE_FOUND, stored()?.kind)
+        }
+
+    @Test
+    fun `a renamed artist gives a cover for an exact title only`() =
+        runTest {
+            onlyInTheList("Greatest Hits", "GreatestHits", artist = "Qn")
+
+            fetcher.run()
+
+            assertEquals(AlbumCoverKind.FETCHED, stored(1)?.kind)
+            assertEquals(AlbumCoverKind.NONE_FOUND, stored(2)?.kind)
+        }
+
+    @Test
+    fun `a failure or a refusal in the second step stores nothing`() =
+        runTest {
+            onlyInTheList("Greatest Hits")
+            deezer.artists = { null }
+            fetcher.run()
+            deezer.artists = { """{"error":{"code":4}}""" }
+            assertEquals(FetchResult.RETRY_LATER, fetcher.run())
+            deezer.artists = { artistsJson(7L to "Queen") }
+            deezer.listed = { null }
+            fetcher.run()
+            deezer.listed = { """{"error":{"code":4}}""" }
+            assertEquals(FetchResult.RETRY_LATER, fetcher.run())
+
+            assertTrue(store.covers.isEmpty())
+        }
+
+    @Test
+    fun `switched off between the steps asks nothing more and stores nothing`() =
+        runTest {
+            onlyInTheList("Greatest Hits")
+            onSearch = { allowed = false }
+
+            assertEquals(FetchResult.RETRY_LATER, fetcher.run())
+
+            assertTrue(deezer.artistQueries.isEmpty())
+            assertTrue(store.covers.isEmpty())
         }
 
     @Test
