@@ -38,6 +38,12 @@ class HttpUrlDeezerClient(
         limit: Int,
     ): String? = json("$baseUrl/artist/$artistId/albums?limit=$limit")
 
+    override suspend fun albumTracks(
+        albumId: Long,
+        limit: Int,
+        index: Int,
+    ): String? = json("$baseUrl/album/$albumId/tracks?limit=$limit&index=$index", MAX_TRACKS_BYTES)
+
     override suspend fun download(url: String): ByteArray? =
         get(url, "image/*") { if (responseCode == HttpURLConnection.HTTP_OK) readCapped(MAX_COVER_BYTES) else null }
 
@@ -50,10 +56,13 @@ class HttpUrlDeezerClient(
         return json("$baseUrl/search/$kind?q=$encoded&limit=$limit")
     }
 
-    private suspend fun json(url: String): String? =
+    private suspend fun json(
+        url: String,
+        max: Int = MAX_BODY_BYTES,
+    ): String? =
         get(url, "application/json") {
             when (responseCode) {
-                HttpURLConnection.HTTP_OK -> readCapped(MAX_BODY_BYTES)?.toString(Charsets.UTF_8)
+                HttpURLConnection.HTTP_OK -> readCapped(max)?.toString(Charsets.UTF_8)
                 HTTP_TOO_MANY_REQUESTS -> QUOTA_ANSWER
                 else -> null
             }
@@ -93,6 +102,7 @@ class HttpUrlDeezerClient(
         private const val DEFAULT_PARALLEL = 2
         private const val TIMEOUT_MS = 8_000
         private const val MAX_BODY_BYTES = 256 * 1024
+        private const val MAX_TRACKS_BYTES = 1024 * 1024
         private const val HTTP_TOO_MANY_REQUESTS = 429
         private const val QUOTA_ANSWER = """{"error":{"code":4}}"""
     }

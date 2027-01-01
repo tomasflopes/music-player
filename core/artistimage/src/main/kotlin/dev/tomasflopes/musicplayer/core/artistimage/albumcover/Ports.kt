@@ -85,6 +85,12 @@ interface DeezerAlbumClient : DeezerClient {
         artistId: Long,
         limit: Int,
     ): String?
+
+    suspend fun albumTracks(
+        albumId: Long,
+        limit: Int,
+        index: Int,
+    ): String?
 }
 
 fun interface ImageDownloader {

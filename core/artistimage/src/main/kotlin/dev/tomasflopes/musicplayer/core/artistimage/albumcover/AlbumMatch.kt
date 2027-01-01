@@ -37,7 +37,7 @@ class AlbumMatch(
     fun sameArtist(
         name: String,
         candidate: String,
-    ): Boolean = matcher.matches(name, candidate) || matcher.matches(joined(name), joined(candidate))
+    ): Boolean = matcher.matches(name, candidate) || matcher.matches(name.joined(), candidate.joined())
 
     private fun rank(
         hit: DeezerAlbumHit,
@@ -57,28 +57,30 @@ class AlbumMatch(
         theirs: Set<String>,
     ): TitleMatch? =
         when {
-            ours.any { a -> theirs.any { b -> joined(a) == joined(b) } } -> TitleMatch.UNSPACED
+            ours.any { a -> theirs.any { b -> a.joined() == b.joined() } } -> TitleMatch.UNSPACED
             ours.any { a ->
-                theirs.any { b -> sameParts(a, b) && oneTypoApart(joined(a), joined(b)) }
+                theirs.any { b -> sameParts(a, b) && oneTypoApart(a.joined(), b.joined()) }
             } -> TitleMatch.ONE_TYPO
             else -> null
         }
 
     private fun looseForms(title: String): Set<String> = forms(title.replace('$', 's'))
 
-    private fun sameParts(
-        first: String,
-        second: String,
-    ): Boolean = partMarks(first) == partMarks(second)
-
-    private fun partMarks(form: String): List<String> = form.split(' ').filter(PART_MARK::matches)
-
-    private fun joined(name: String): String = name.replace(" ", "")
-
-    private fun unbracketed(title: String): String = title.replace(BRACKETED, " ")
+    private fun unbracketed(title: String): String = title.unbracketed()
 }
 
-private fun oneTypoApart(
+internal fun String.unbracketed(): String = replace(BRACKETED, " ")
+
+internal fun String.joined(): String = replace(" ", "")
+
+internal fun sameParts(
+    first: String,
+    second: String,
+): Boolean = partMarks(first) == partMarks(second)
+
+private fun partMarks(form: String): List<String> = form.split(' ').filter(PART_MARK::matches)
+
+internal fun oneTypoApart(
     first: String,
     second: String,
 ): Boolean {
