@@ -15,13 +15,19 @@ data class SongRow(
     @ColumnInfo(name = "donor_media_id") val donorMediaId: Long?,
     @ColumnInfo(name = "kept_kind") val keptKind: String?,
     @ColumnInfo(name = "kept_file") val keptFile: String?,
+    @ColumnInfo(name = "counted_track") val countedTrack: Int?,
+    @ColumnInfo(name = "counted_disc") val countedDisc: Int?,
+    @ColumnInfo(name = "after_numbered") val afterNumbered: Boolean,
 )
 
 internal const val KEPT_KINDS = "('FETCHED', 'CHOSEN')"
 
 internal const val SONG_COLUMNS =
     "song.*, artist.name AS artist_name, album.title AS album_title, donor.donor_volume, donor.donor_media_id, " +
-        "album_cover.kind AS kept_kind, album_cover.file_name AS kept_file"
+        "album_cover.kind AS kept_kind, album_cover.file_name AS kept_file, " +
+        "CASE WHEN fetched.fetched_id IS NULL THEN song.track_number ELSE album_track.track_number END " +
+        "AS counted_track, COALESCE(album_track.disc_number, song.disc_number) AS counted_disc, " +
+        "(fetched.fetched_id IS NOT NULL AND album_track.song_id IS NULL) AS after_numbered"
 
 internal const val SONG_JOINS =
     "JOIN artist ON artist.id = song.artist_id LEFT JOIN album ON album.id = song.album_id " +
@@ -29,7 +35,11 @@ internal const val SONG_JOINS =
         "MIN(COALESCE(disc_number, 1) * 100000 + COALESCE(track_number, -1)) FROM song " +
         "WHERE in_library = 1 AND has_cover = 1 AND album_id IS NOT NULL GROUP BY album_id) AS donor " +
         "ON donor.album_id = song.album_id " +
-        "LEFT JOIN album_cover ON album_cover.album_id = song.album_id AND album_cover.kind IN $KEPT_KINDS"
+        "LEFT JOIN album_cover ON album_cover.album_id = song.album_id AND album_cover.kind IN $KEPT_KINDS " +
+        "LEFT JOIN (SELECT album_id AS fetched_id FROM album_track_lookup WHERE found = 1 AND album_id NOT IN " +
+        "(SELECT album_id FROM song WHERE in_library = 1 AND track_number IS NOT NULL AND album_id IS NOT NULL)) " +
+        "AS fetched ON fetched.fetched_id = song.album_id " +
+        "LEFT JOIN album_track ON album_track.song_id = song.id AND album_track.album_id = fetched.fetched_id"
 
 data class SongRefRow(
     val id: Long,

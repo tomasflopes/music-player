@@ -288,6 +288,37 @@ class MusicDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migration10To11KeepsTheSongsAndAddsTheAlbumTracks() {
+        helper.createDatabase(db, 10).use { v10 ->
+            v10.execSQL("INSERT INTO album (id, title, album_artist, sort_title) VALUES (3, 'T', 'A', 't')")
+            v10.execSQL("INSERT INTO album_cover (album_id, kind, file_name, checked_at) VALUES (3, 'HIDDEN', NULL, 1)")
+            v10.execSQL(
+                "INSERT INTO song (id, media_store_id, volume_name, path, file_name, folder_path, title, sort_title, " +
+                    "artist_id, album_id, duration_ms, file_size, file_modified, date_added, has_cover, tag_version, " +
+                    "in_library) VALUES (7, 1, 'v', 'p', 'f', '', 'T', 't', 1, 3, 1, 1, 1, 1, 0, 'NONE', 1)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(db, 11, true, Migrations.MIGRATION_10_11).use { v11 ->
+            v11.execSQL("PRAGMA foreign_keys = ON")
+            v11.execSQL("INSERT INTO album_track (song_id, album_id, track_number, disc_number) VALUES (7, 3, 1, 1)")
+            v11.execSQL("INSERT INTO album_track_lookup (album_id, found, checked_at, signature) VALUES (3, 1, 1, 's')")
+            v11.query("SELECT (SELECT COUNT(*) FROM song), (SELECT COUNT(*) FROM album_cover)").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(1, it.getInt(0))
+                assertEquals(1, it.getInt(1))
+            }
+            v11.execSQL("DELETE FROM song WHERE id = 7")
+            v11.execSQL("DELETE FROM album WHERE id = 3")
+            v11.query("SELECT (SELECT COUNT(*) FROM album_track), (SELECT COUNT(*) FROM album_track_lookup)").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(0, it.getInt(0))
+                assertEquals(0, it.getInt(1))
+            }
+        }
+    }
+
     private fun foreignKeys(
         database: androidx.sqlite.db.SupportSQLiteDatabase,
         table: String,
