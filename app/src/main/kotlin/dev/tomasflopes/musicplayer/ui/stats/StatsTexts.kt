@@ -56,7 +56,7 @@ fun busiestText(stats: PeriodStats): String? =
 fun sinceText(period: StatsPeriod): String =
     when (val before = period.previous()) {
         is StatsPeriod.Month -> "since ${monthName(before.value.month)}"
-        is StatsPeriod.Year -> "since ${period.key}"
+        is StatsPeriod.Year -> "since ${before.value}"
     }
 
 fun namesText(names: List<String>): String =

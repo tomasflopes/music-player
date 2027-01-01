@@ -52,6 +52,13 @@ class StatsRulesTest {
     }
 
     @Test
+    fun `since names the period before`() {
+        assertEquals("since November", sinceText(month(2026, 12)))
+        assertEquals("since December", sinceText(month(2027, 1)))
+        assertEquals("since 2026", sinceText(StatsPeriod.Year(2027)))
+    }
+
+    @Test
     fun `a year is busiest in a month`() {
         val year = PeriodStats.empty(StatsPeriod.Year(2027)).copy(bars = listOf(0L, 0, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0))
 
