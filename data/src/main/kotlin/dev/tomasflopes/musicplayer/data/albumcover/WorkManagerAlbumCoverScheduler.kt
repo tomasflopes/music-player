@@ -12,11 +12,17 @@ import dev.tomasflopes.musicplayer.core.sync.ScanRequest
 import dev.tomasflopes.musicplayer.core.sync.ScanRequestRule
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 class WorkManagerAlbumCoverScheduler(
     private val workManager: WorkManager,
     private val modes: Flow<OnlineMode>,
 ) : AlbumCoverScheduler {
+    override val running: Flow<Boolean> =
+        workManager
+            .getWorkInfosForUniqueWorkFlow(AlbumCoverWorker.UNIQUE_NAME)
+            .map { infos -> infos.any { it.state == WorkInfo.State.RUNNING } }
+
     override suspend fun request() {
         val mode = modes.first()
         if (mode == OnlineMode.OFF) return

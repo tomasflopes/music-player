@@ -33,6 +33,7 @@ fun SettingsScreen(
     val scan by viewModel.scan.collectAsStateWithLifecycle()
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     var photosOpen by rememberSaveable { mutableStateOf(false) }
+    var coversOpen by rememberSaveable { mutableStateOf(false) }
 
     val rows =
         settingsSections(
@@ -40,7 +41,7 @@ fun SettingsScreen(
                 mapOf(
                     SettingsGroup.LIBRARY to
                         libraryRows(state, scan, onPickFolder, viewModel::onRescan) { pickerOpen = true },
-                    SettingsGroup.ARTISTS to artistRows(state) { photosOpen = true },
+                    SettingsGroup.ARTISTS to artistRows(state, { photosOpen = true }) { coversOpen = true },
                 ),
             entries = viewModel.entries,
         ) { entry -> { key(entry.id) { entry.Content(onNavigate) } } }
@@ -60,10 +61,22 @@ fun SettingsScreen(
     }
 
     if (photosOpen) {
-        ArtistPhotoModeSheet(
+        OnlineModeSheet(
+            title = ARTIST_PHOTOS_TITLE,
+            explanation = "Looks up each artist's photo by name on Deezer. Nothing else is sent.",
             selected = state.artistPhotos,
             onSelect = viewModel::onArtistPhotoMode,
             onDismiss = { photosOpen = false },
+        )
+    }
+
+    if (coversOpen) {
+        OnlineModeSheet(
+            title = ALBUM_COVERS_TITLE,
+            explanation = "Looks up missing covers by artist and album title on Deezer. Nothing else is sent.",
+            selected = state.albumCovers,
+            onSelect = viewModel::onAlbumCoverMode,
+            onDismiss = { coversOpen = false },
         )
     }
 
@@ -98,7 +111,16 @@ private fun libraryRows(
 private fun artistRows(
     state: SettingsUiState,
     onPickPhotos: () -> Unit,
+    onPickCovers: () -> Unit,
 ): List<@Composable () -> Unit> =
     listOf(
-        { SettingRow("Artist photos from the internet", artistPhotoLabel(state.artistPhotos), onPickPhotos) },
+        { SettingRow(ARTIST_PHOTOS_TITLE, onlineModeLabel(state.artistPhotos), onPickPhotos) },
+        {
+            SettingRow(
+                ALBUM_COVERS_TITLE,
+                onlineModeLabel(state.albumCovers),
+                onPickCovers,
+                note = state.albumCoverStatus,
+            )
+        },
     )

@@ -7,4 +7,6 @@ data class SettingsUiState(
     val musicFolder: String?,
     val recentlyAdded: DaysWindow,
     val artistPhotos: OnlineMode,
+    val albumCovers: OnlineMode = OnlineMode.DEFAULT,
+    val albumCoverStatus: String? = null,
 )

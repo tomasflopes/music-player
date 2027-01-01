@@ -1,6 +1,5 @@
 package dev.tomasflopes.musicplayer.core.artistimage.albumcover
 
-import dev.tomasflopes.musicplayer.core.artistimage.OnlinePolicy
 import dev.tomasflopes.musicplayer.core.artistimage.TimeSource
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import kotlinx.coroutines.NonCancellable
@@ -42,8 +41,7 @@ class AlbumCoverFetcher(
     private val client: DeezerAlbumClient,
     private val images: ImageDownloader,
     private val match: AlbumMatch,
-    private val policy: OnlinePolicy,
-    private val pacer: RequestPacer,
+    private val requests: AlbumCoverRequests,
     private val time: TimeSource,
 ) {
     private val lock = Mutex()
@@ -112,7 +110,7 @@ class AlbumCoverFetcher(
     }
 
     private suspend fun fetch(album: CoverlessAlbum): Attempt {
-        if (!mayRequest()) return Attempt.NOT_ALLOWED
+        if (!requests.mayRequest()) return Attempt.NOT_ALLOWED
         val query = "${album.artists.firstOrNull().orEmpty()} ${album.title}".trim()
         return when (val search = client.searchAlbums(query, SEARCH_LIMIT)?.let(DeezerAlbumParser::parse)) {
             null, AlbumSearch.Failed -> Attempt.FAILED
@@ -130,7 +128,7 @@ class AlbumCoverFetcher(
                 keepSoon(album.id, AlbumCover(AlbumCoverKind.NONE_FOUND, null, time.nowMs()))
                 Attempt.STORED
             }
-            !mayRequest() -> Attempt.NOT_ALLOWED
+            !requests.mayRequest() -> Attempt.NOT_ALLOWED
             else -> images.download(hit.coverUrl)?.let { save(album.id, it) } ?: Attempt.FAILED
         }
 
@@ -141,12 +139,6 @@ class AlbumCoverFetcher(
         val fileName = files.save(bytes, AlbumCoverKind.FETCHED) ?: return Attempt.SKIPPED
         keepSoon(id, AlbumCover(AlbumCoverKind.FETCHED, fileName, time.nowMs()))
         return Attempt.STORED
-    }
-
-    private suspend fun mayRequest(): Boolean {
-        if (!policy.allowed()) return false
-        pacer.awaitTurn()
-        return policy.allowed()
     }
 
     private suspend fun removeOrphans() {

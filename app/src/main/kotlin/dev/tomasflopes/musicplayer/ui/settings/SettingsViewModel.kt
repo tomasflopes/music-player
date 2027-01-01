@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tomasflopes.musicplayer.core.artistimage.ArtistPhotoSettings
 import dev.tomasflopes.musicplayer.core.artistimage.OnlineMode
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverScheduler
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverSettings
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverStore
 import dev.tomasflopes.musicplayer.core.model.config.LibraryConfig
 import dev.tomasflopes.musicplayer.core.model.ports.LibraryScanController
 import dev.tomasflopes.musicplayer.core.model.ports.ScanProgress
@@ -26,6 +29,9 @@ class SettingsViewModel
         config: LibraryConfig,
         private val scanner: LibraryScanController,
         settingsEntries: Set<@JvmSuppressWildcards SettingsEntry>,
+        private val albumCovers: AlbumCoverSettings,
+        coverStore: AlbumCoverStore,
+        coverScheduler: AlbumCoverScheduler,
     ) : ViewModel() {
         init {
             val ids = settingsEntries.map { it.id }
@@ -38,7 +44,12 @@ class SettingsViewModel
 
         private val daysEditor = DaysWindowEditor(settings, config, viewModelScope)
 
-        val state: StateFlow<SettingsUiState> =
+        private val covers =
+            combine(albumCovers.mode, coverStore.observeProgress(), coverScheduler.running) { mode, progress, running ->
+                mode to albumCoverStatus(progress, running)
+            }
+
+        private val basics =
             combine(
                 settings.musicRoot,
                 settings.recentlyAddedDays,
@@ -46,6 +57,11 @@ class SettingsViewModel
                 artistPhotos.mode,
             ) { root, days, error, photos ->
                 SettingsUiState(root?.displayPath(), daysEditor.window(days, error), photos)
+            }
+
+        val state: StateFlow<SettingsUiState> =
+            combine(basics, covers) { state, (mode, status) ->
+                state.copy(albumCovers = mode, albumCoverStatus = status)
             }.stateIn(
                 viewModelScope,
                 WhileSubscribed,
@@ -63,6 +79,10 @@ class SettingsViewModel
         fun onCustomDays(text: String): Boolean = daysEditor.applyText(text)
 
         fun onPickerDismissed() = daysEditor.clearError()
+
+        fun onAlbumCoverMode(mode: OnlineMode) {
+            viewModelScope.launch { albumCovers.setMode(mode) }
+        }
 
         fun onArtistPhotoMode(mode: OnlineMode) {
             viewModelScope.launch { artistPhotos.setMode(mode) }

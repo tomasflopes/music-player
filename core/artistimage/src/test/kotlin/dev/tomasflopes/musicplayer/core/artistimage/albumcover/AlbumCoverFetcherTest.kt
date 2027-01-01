@@ -1,6 +1,5 @@
 package dev.tomasflopes.musicplayer.core.artistimage.albumcover
 
-import dev.tomasflopes.musicplayer.core.artistimage.OnlinePolicy
 import dev.tomasflopes.musicplayer.core.artistimage.TimeSource
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import kotlinx.coroutines.test.runTest
@@ -33,8 +32,7 @@ class AlbumCoverFetcherTest {
             },
             { picture },
             AlbumMatch(normalizedMatcher),
-            OnlinePolicy { allowed },
-            RequestPacer(TimeSource { NOW }, maxRequests = 1_000),
+            AlbumCoverRequests({ allowed }, RequestPacer(TimeSource { NOW }, maxRequests = 1_000)),
             { NOW },
         )
 

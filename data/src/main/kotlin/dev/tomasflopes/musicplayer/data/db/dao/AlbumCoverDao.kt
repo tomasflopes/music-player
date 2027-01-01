@@ -23,6 +23,12 @@ data class AlbumPlaysRow(
     val plays: Int,
 )
 
+data class AlbumCoverProgressRow(
+    val total: Int,
+    val checked: Int,
+    val found: Int,
+)
+
 @Dao
 abstract class AlbumCoverDao {
     @Query(
@@ -51,6 +57,16 @@ abstract class AlbumCoverDao {
 
     @Query("SELECT COUNT(*) + IFNULL(SUM(checked_at), 0) FROM album_cover")
     abstract fun observeStamp(): Flow<Long>
+
+    @Query(
+        "SELECT COUNT(*) AS total, COUNT(album_cover.kind) AS checked, " +
+            "IFNULL(SUM(album_cover.kind IN ('FETCHED', 'CHOSEN')), 0) AS found FROM album " +
+            "LEFT JOIN album_cover ON album_cover.album_id = album.id " +
+            "WHERE album.id IN (SELECT album_id FROM song WHERE in_library = 1 AND album_id IS NOT NULL) " +
+            "AND album.id NOT IN (SELECT album_id FROM song " +
+            "WHERE in_library = 1 AND has_cover = 1 AND album_id IS NOT NULL)",
+    )
+    abstract fun observeProgress(): Flow<AlbumCoverProgressRow>
 
     @Upsert
     abstract suspend fun put(cover: AlbumCoverEntity)

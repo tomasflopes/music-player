@@ -38,6 +38,8 @@ class FakeCoverStore(
     override suspend fun forgetDeparted() = Unit
 
     override fun observeChanges(): Flow<Unit> = emptyFlow()
+
+    override fun observeProgress(): Flow<AlbumCoverProgress> = emptyFlow()
 }
 
 class FakeCoverFiles : AlbumCoverFiles {

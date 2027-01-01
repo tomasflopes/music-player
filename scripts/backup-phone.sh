@@ -71,7 +71,7 @@ fi
 
 echo "Copying to the server..."
 sum=$(phone exec-out run-as $PKG sha256sum databases/music.db | cut -c1-64)
-phone exec-out run-as $PKG tar cf - databases files shared_prefs no_backup |
+phone exec-out run-as $PKG tar cf - --exclude=files/album_covers databases files shared_prefs no_backup |
     ssh "$HOST" "umask 077; cat > $DIR/$NAME.part"
 [ -z "$(phone shell pidof $PKG || true)" ] || fail "the app started during the copy; run this again"
 

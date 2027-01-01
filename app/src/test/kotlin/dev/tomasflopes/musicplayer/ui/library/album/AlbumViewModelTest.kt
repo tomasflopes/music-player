@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -71,6 +72,15 @@ class AlbumViewModelTest {
             assertEquals(album, ready.album)
             assertEquals(discOneTrackOne, ready.cover)
             assertEquals(listOf(discOneTrackOne, discOneTrackTwo, discTwoTrackOne), ready.songs)
+        }
+
+    @Test
+    fun `the cover can be changed only when no file of the album has one`() =
+        runTest {
+            assertFalse(open().ready().canChangeCover)
+            assertTrue(open(id = 11).ready().canChangeCover)
+            val kept = testSong(31, albumId = 11, hasCover = true).copy(keptCover = "album_covers/a")
+            assertTrue(open(id = 11).ready().copy(songs = listOf(kept)).canChangeCover)
         }
 
     @Test

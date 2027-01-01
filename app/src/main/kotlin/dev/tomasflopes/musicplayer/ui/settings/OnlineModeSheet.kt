@@ -22,7 +22,7 @@ import dev.tomasflopes.musicplayer.ui.components.AppSheet
 import dev.tomasflopes.musicplayer.ui.components.SheetHeading
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-internal fun artistPhotoLabel(mode: OnlineMode): String =
+internal fun onlineModeLabel(mode: OnlineMode): String =
     when (mode) {
         OnlineMode.OFF -> "Off"
         OnlineMode.WIFI_ONLY -> "Wi-Fi only"
@@ -30,16 +30,15 @@ internal fun artistPhotoLabel(mode: OnlineMode): String =
     }
 
 @Composable
-fun ArtistPhotoModeSheet(
+fun OnlineModeSheet(
+    title: String,
+    explanation: String,
     selected: OnlineMode,
     onSelect: (OnlineMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
     AppSheet(onDismiss) {
-        SheetHeading(
-            "Artist photos from the internet",
-            "Looks up each artist's photo by name on Deezer. Nothing else is sent.",
-        )
+        SheetHeading(title, explanation)
         Column(Modifier.selectableGroup()) {
             OnlineMode.entries.forEach { mode ->
                 Row(
@@ -54,7 +53,7 @@ fun ArtistPhotoModeSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        artistPhotoLabel(mode),
+                        onlineModeLabel(mode),
                         Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium,
                     )

@@ -1,12 +1,14 @@
 package dev.tomasflopes.musicplayer.ui.settings
 
 import dev.tomasflopes.musicplayer.core.artistimage.OnlineMode
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverProgress
 import dev.tomasflopes.musicplayer.core.model.config.LibraryConfig
 import dev.tomasflopes.musicplayer.core.model.lists.DynamicListProvider
 import dev.tomasflopes.musicplayer.core.model.ports.MusicRoot
 import dev.tomasflopes.musicplayer.core.model.ports.ScanPhase
 import dev.tomasflopes.musicplayer.core.model.ports.ScanProgress
 import dev.tomasflopes.musicplayer.core.taste.lists.RecentlyAddedProvider
+import dev.tomasflopes.musicplayer.fakes.FakeAlbumCovers
 import dev.tomasflopes.musicplayer.fakes.FakeArtistPhotoSettings
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.FakeScanController
@@ -21,6 +23,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -38,9 +41,10 @@ class SettingsViewModelTest {
     private val settings = FakeSettingsRepository()
     private val artistPhotos = FakeArtistPhotoSettings()
     private val scanner = FakeScanController()
+    private val covers = FakeAlbumCovers()
 
     private fun viewModel(vararg entries: FakeSettingsEntry) =
-        SettingsViewModel(settings, artistPhotos, config, scanner, entries.toSet())
+        SettingsViewModel(settings, artistPhotos, config, scanner, entries.toSet(), covers, covers, covers)
 
     private fun TestScope.subscribed(viewModel: SettingsViewModel): SettingsViewModel {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
@@ -190,6 +194,24 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `the album cover row shows the choice and how many covers were found or are looked for`() =
+        runTest {
+            val viewModel = subscribed(viewModel())
+            runCurrent()
+            assertEquals(null, viewModel.state.value.albumCoverStatus)
+
+            covers.progress.value = AlbumCoverProgress(total = 727, checked = 120, found = 412)
+            runCurrent()
+            assertEquals("412 of 727 found", viewModel.state.value.albumCoverStatus)
+
+            covers.running.value = true
+            viewModel.onAlbumCoverMode(OnlineMode.ALWAYS)
+            runCurrent()
+            assertEquals("Looking for covers, 120 of 727", viewModel.state.value.albumCoverStatus)
+            assertEquals(OnlineMode.ALWAYS, viewModel.state.value.albumCovers)
+        }
+
+    @Test
     fun `two entries with the same id are refused`() {
         assertThrows(IllegalArgumentException::class.java) {
             SettingsViewModel(
@@ -198,6 +220,9 @@ class SettingsViewModelTest {
                 config,
                 scanner,
                 setOf(FakeSettingsEntry("debug"), FakeSettingsEntry("debug", order = 1)),
+                covers,
+                covers,
+                covers,
             )
         }
     }

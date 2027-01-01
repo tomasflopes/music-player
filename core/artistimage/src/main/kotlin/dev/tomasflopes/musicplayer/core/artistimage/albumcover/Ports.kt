@@ -42,7 +42,15 @@ interface AlbumCoverStore {
     suspend fun forgetDeparted()
 
     fun observeChanges(): Flow<Unit>
+
+    fun observeProgress(): Flow<AlbumCoverProgress>
 }
+
+data class AlbumCoverProgress(
+    val total: Int,
+    val checked: Int,
+    val found: Int,
+)
 
 interface AlbumCoverFiles {
     suspend fun save(
@@ -84,6 +92,8 @@ interface AlbumCoverSettings {
 }
 
 interface AlbumCoverScheduler {
+    val running: Flow<Boolean>
+
     suspend fun request()
 
     suspend fun settingChanged()

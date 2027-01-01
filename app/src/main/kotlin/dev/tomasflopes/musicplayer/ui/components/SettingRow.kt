@@ -69,6 +69,7 @@ fun SettingRow(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     opens: Boolean = true,
+    note: String? = null,
 ) {
     Row(
         modifier
@@ -82,6 +83,9 @@ fun SettingRow(
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            note?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         if (opens) {
             Icon(

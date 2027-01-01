@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.LibraryAdd
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
@@ -142,6 +143,10 @@ private fun AlbumMenu(
     onDismiss: () -> Unit,
 ) {
     var adding by remember { mutableStateOf(false) }
+    var changingCover by remember { mutableStateOf(false) }
+    if (changingCover) {
+        ChangeCoverSheet(ready.album, ready.cover ?: ready.songs.firstOrNull(), onDismiss = { changingCover = false })
+    }
     if (adding) AddToPlaylistSheet(AddTarget.Album(ready.album.id), onDismiss = { adding = false })
     SaveAsPlaylistButton(
         ready.album.title,
@@ -153,6 +158,9 @@ private fun AlbumMenu(
                         choose { adding = true }
                     }
                     ActionRow(Icons.Default.LibraryAdd, "Save as playlist", hasSongs) { choose(save) }
+                    if (ready.canChangeCover) {
+                        ActionRow(Icons.Default.Image, "Change cover", true) { choose { changingCover = true } }
+                    }
                 }
             }
         },

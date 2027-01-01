@@ -14,8 +14,11 @@ import dagger.hilt.components.SingletonComponent
 import dev.tomasflopes.musicplayer.core.artistimage.ArtistNameMatcher
 import dev.tomasflopes.musicplayer.core.artistimage.ModeOnlinePolicy
 import dev.tomasflopes.musicplayer.core.artistimage.TimeSource
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverCandidates
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverEditor
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverFetcher
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverFiles
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverRequests
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverScheduler
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverSettings
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverStore
@@ -81,19 +84,40 @@ object AlbumCoverDataModule {
 
     @Provides
     @Singleton
-    fun fetcher(
+    fun requests(
         @ApplicationContext context: Context,
         settings: AlbumCoverSettings,
+        pacer: RequestPacer,
+    ): AlbumCoverRequests {
+        val connectivity = checkNotNull(context.getSystemService(ConnectivityManager::class.java))
+        return AlbumCoverRequests(ModeOnlinePolicy(settings.mode) { connectivity.networkKind() }, pacer)
+    }
+
+    @Provides
+    fun candidates(
+        client: DeezerAlbumClient,
+        requests: AlbumCoverRequests,
+    ) = AlbumCoverCandidates(client, requests)
+
+    @Provides
+    fun editor(
+        store: AlbumCoverStore,
+        files: AlbumCoverFiles,
+        images: ImageDownloader,
+        requests: AlbumCoverRequests,
+        time: TimeSource,
+        scheduler: AlbumCoverScheduler,
+    ) = AlbumCoverEditor(store, files, images, requests, time, scheduler)
+
+    @Provides
+    @Singleton
+    fun fetcher(
         store: AlbumCoverStore,
         files: AlbumCoverFiles,
         client: DeezerAlbumClient,
         images: ImageDownloader,
         matcher: ArtistNameMatcher,
-        pacer: RequestPacer,
+        requests: AlbumCoverRequests,
         time: TimeSource,
-    ): AlbumCoverFetcher {
-        val connectivity = checkNotNull(context.getSystemService(ConnectivityManager::class.java))
-        val policy = ModeOnlinePolicy(settings.mode) { connectivity.networkKind() }
-        return AlbumCoverFetcher(store, files, client, images, AlbumMatch(matcher), policy, pacer, time)
-    }
+    ) = AlbumCoverFetcher(store, files, client, images, AlbumMatch(matcher), requests, time)
 }

@@ -2,6 +2,7 @@ package dev.tomasflopes.musicplayer.data.albumcover
 
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCover
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverKind
+import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverProgress
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverStore
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.CoverlessAlbum
 import dev.tomasflopes.musicplayer.core.model.AlbumId
@@ -64,4 +65,7 @@ class RoomAlbumCoverStore(
     override suspend fun forgetDeparted() = dao.removeDeparted(REFETCHABLE)
 
     override fun observeChanges(): Flow<Unit> = dao.observeStamp().distinctUntilChanged().map { }
+
+    override fun observeProgress(): Flow<AlbumCoverProgress> =
+        dao.observeProgress().map { AlbumCoverProgress(it.total, it.checked, it.found) }.distinctUntilChanged()
 }
