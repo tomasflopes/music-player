@@ -108,6 +108,7 @@ fun DetailPage(
     selecting: Boolean,
     selectionBar: @Composable () -> Unit,
     subtitle: @Composable () -> Unit = {},
+    underTitle: @Composable () -> Unit = {},
     content: LazyListScope.() -> Unit,
 ) {
     val state = rememberLazyListState()
@@ -135,6 +136,7 @@ fun DetailPage(
                             picture,
                             buttons,
                             subtitle,
+                            underTitle,
                             Modifier.onSizeChanged { headerHeight = it.height },
                         )
                     }
@@ -154,6 +156,7 @@ private fun Header(
     picture: @Composable (Modifier) -> Unit,
     buttons: @Composable () -> Unit,
     subtitle: @Composable () -> Unit,
+    underTitle: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrim = MaterialTheme.colorScheme.scrim
@@ -166,16 +169,19 @@ private fun Header(
         )
         Column(Modifier.fillMaxWidth().heightIn(min = HeaderHeight), verticalArrangement = Arrangement.Bottom) {
             Spacer(Modifier.statusBarsPadding().height(BarHeight + Spacing.xxs))
-            Row(
-                Modifier.fillMaxWidth().padding(start = Spacing.m, end = Spacing.m, bottom = Spacing.xxs),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-            ) {
-                Column(Modifier.weight(1f)) {
-                    FitText(name, nameMax, nameMin, Modifier.semantics { heading() }, wrapAtMin = true)
-                    subtitle()
+            Column(Modifier.padding(start = Spacing.m, end = Spacing.m, bottom = Spacing.xxs)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        FitText(name, nameMax, nameMin, Modifier.semantics { heading() }, wrapAtMin = true)
+                        subtitle()
+                    }
+                    buttons()
                 }
-                buttons()
+                underTitle()
             }
         }
     }

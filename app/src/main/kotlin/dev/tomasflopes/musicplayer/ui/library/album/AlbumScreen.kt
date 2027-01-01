@@ -29,10 +29,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.core.model.Album
@@ -64,7 +66,7 @@ import dev.tomasflopes.musicplayer.ui.theme.tabular
 
 private val NameMax = 32.dp
 private val NameMin = 22.dp
-private val NumberWidth = 24.dp
+private val NumberWidth = 24.sp
 private val NoticeIcon = 16.dp
 
 @Composable
@@ -117,6 +119,7 @@ private fun ReadyContent(
         selecting = selection.active,
         selectionBar = { SelectionBar(selection, ready.songs) },
         subtitle = { Subtitle(ready) },
+        underTitle = { ready.order?.let { OrderNotice(it) } },
     ) {
         items(ready.entries, key = { it.key }, contentType = { it::class }) { entry ->
             when (entry) {
@@ -143,7 +146,6 @@ private fun Subtitle(ready: AlbumUiState.Ready) {
             style = MaterialTheme.typography.bodyMedium,
         )
     }
-    ready.order?.let { OrderNotice(it) }
 }
 
 @Composable
@@ -246,7 +248,8 @@ private fun TrackNumber(
     number: Int?,
     mark: PlayingMark?,
 ) {
-    Box(Modifier.widthIn(min = NumberWidth), contentAlignment = Alignment.Center) {
+    val width = with(LocalDensity.current) { NumberWidth.toDp() }
+    Box(Modifier.widthIn(min = width), contentAlignment = Alignment.Center) {
         if (mark != null) {
             PlayingBars(mark)
         } else {
