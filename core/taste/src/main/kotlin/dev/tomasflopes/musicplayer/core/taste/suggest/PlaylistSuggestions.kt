@@ -111,10 +111,10 @@ class PlaylistSuggestions(
             )
         val refused = refusedArtists(context)
         val candidates = inputs.library.filter { it.id !in taken && it.artistId !in refused }
-        val memberKeys = inputs.members.mapTo(HashSet()) { it.duplicateKey() }
+        val knownKeys = (inputs.members + context.dismissed).mapTo(HashSet()) { it.duplicateKey() }
         return places(
-            bySound = sound?.rank(inputs.members, candidates, scores.artists).orEmpty(),
-            byLink = ranker.rank(candidates, context, candidates.size).filter { it.duplicateKey() !in memberKeys },
+            bySound = sound?.rank(inputs.members, context.dismissed, candidates, scores.artists).orEmpty(),
+            byLink = ranker.rank(candidates, context, candidates.size).filter { it.duplicateKey() !in knownKeys },
         )
     }
 

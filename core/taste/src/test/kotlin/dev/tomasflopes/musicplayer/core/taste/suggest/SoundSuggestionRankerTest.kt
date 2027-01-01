@@ -29,7 +29,7 @@ class SoundSuggestionRankerTest {
     ): List<Long> =
         SoundSuggestionRanker(rule, AnchorQuery(MixConfig(densityRank = 2)))
             .over(space)
-            .rank(members, candidates, scores.mapKeys { ArtistId(it.key) })
+            .rank(members, emptyList(), candidates, scores.mapKeys { ArtistId(it.key) })
             .map { it.id.value }
 
     private fun songs(vararg ids: Long) = ids.map { suggestSong(it) }

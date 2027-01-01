@@ -169,6 +169,33 @@ class PlaylistSoundSuggestionsTest {
         }
 
     @Test
+    fun `a copy of a dismissed song does not come in on either side`() =
+        runTest {
+            val dismissed = suggestSong(11, artist = 9).copy(title = "Same", tagArtistName = "Nine")
+            val library =
+                listOf(
+                    member,
+                    dismissed,
+                    suggestSong(101, artist = 9).copy(title = "Same", tagArtistName = "Nine"),
+                    suggestSong(201, artist = 9, album = 1).copy(title = "Same", tagArtistName = "Nine"),
+                    suggestSong(102, artist = 5),
+                )
+
+            val shown = page(library, FixedSound(1L to 0.0, 101L to 1.0, 102L to 2.0), dismissed = listOf(11))
+
+            assertEquals(listOf(102L), shown)
+        }
+
+    @Test
+    fun `a song that sounds the same as a dismissed one is a copy of it`() =
+        runTest {
+            val library = listOf(member, suggestSong(11), suggestSong(101), suggestSong(102))
+            val vectors = FixedSound(1L to 0.0, 11L to 1.0, 101L to 1.0, 102L to 2.0)
+
+            assertEquals(listOf(102L), page(library, vectors, dismissed = listOf(11)))
+        }
+
+    @Test
     fun `without profiles the links fill every place`() =
         runTest {
             val library = listOf(member) + soundSongs() + linkSongs()

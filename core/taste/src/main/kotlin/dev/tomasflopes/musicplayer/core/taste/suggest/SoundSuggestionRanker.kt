@@ -31,6 +31,7 @@ class SoundSuggestionRanker(
 
         fun rank(
             members: List<Song>,
+            dismissed: List<Song>,
             candidates: List<Song>,
             artistScores: Map<ArtistId, Double>,
         ): List<Song> {
@@ -43,7 +44,9 @@ class SoundSuggestionRanker(
                     levels?.let { all -> anchors.map { all[it].toDouble() } }.orEmpty(),
                     rule.loudnessTolerance,
                 )
-            val memberKeys = members.mapTo(HashSet()) { it.duplicateKey() }
+            val known = members + dismissed
+            val knownRows = known.map { space.indexOf(it.id.value) }.filter { it >= 0 }
+            val knownKeys = known.mapTo(HashSet()) { it.duplicateKey() }
             return candidates
                 .mapNotNull { song ->
                     val row = space.indexOf(song.id.value)
@@ -51,9 +54,9 @@ class SoundSuggestionRanker(
                 }.sortedWith(compareBy<Near> { it.key }.thenBy { it.song.id.value })
                 .take(rule.closest)
                 .filter { near ->
-                    band.contains(near.row) && memberRows.none { space.distance(near.row, it) < rule.sameRecording }
+                    band.contains(near.row) && knownRows.none { space.distance(near.row, it) < rule.sameRecording }
                 }.map { it to it.song.duplicateKey() }
-                .filter { (_, key) -> key !in memberKeys }
+                .filter { (_, key) -> key !in knownKeys }
                 .sortedWith(
                     compareBy<Pair<Near, String>> { (near, _) -> near.key - nudge(near.song, artistScores) }
                         .thenBy { (near, _) -> near.song.id.value },
