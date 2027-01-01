@@ -123,12 +123,14 @@ internal fun RemotePhoto(
     host: ArtistImageHost,
     model: Any,
     modifier: Modifier = Modifier,
+    onError: () -> Unit = {},
 ) {
     AsyncImage(
         model = model,
         contentDescription = null,
         imageLoader = host.imageLoader,
         contentScale = ContentScale.Crop,
+        onError = { onError() },
         modifier = modifier,
     )
 }

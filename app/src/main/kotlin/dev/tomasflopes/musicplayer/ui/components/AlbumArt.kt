@@ -13,8 +13,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.ui.art.CoverTile
+import dev.tomasflopes.musicplayer.ui.art.LocalArtistImageHost
 import dev.tomasflopes.musicplayer.ui.art.LocalCoverArtLoader
 import dev.tomasflopes.musicplayer.ui.art.coverKey
 import dev.tomasflopes.musicplayer.ui.art.coverTile
@@ -49,6 +52,9 @@ fun AlbumArt(
         value = CoverLoad(done = true, bitmap = song?.let { loader.load(it, sizePx) })
     }
     val tile = remember(song?.albumTitle, song?.title) { song?.coverTile() }
+    val coverless = song?.takeIf { !it.hasCover || (load.done && load.bitmap == null) }
+    val photo = coverless?.let { rememberSongPhoto(it, mayLookUp = size > SmallCover) }
+    var photoFailed by remember(photo) { mutableStateOf(false) }
 
     Box(
         modifier =
@@ -67,6 +73,7 @@ fun AlbumArt(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
+            photo != null && !photoFailed -> SongPhoto(photo, onError = { photoFailed = true })
             !load.done -> Unit
             tile != null && tile.initials.isNotEmpty() -> Initials(tile.initials, size)
             else ->
@@ -80,6 +87,15 @@ fun AlbumArt(
     }
 }
 
+@Composable
+internal fun SongPhoto(
+    model: Any,
+    onError: () -> Unit,
+) {
+    val host = LocalArtistImageHost.current ?: return
+    RemotePhoto(host, model, Modifier.fillMaxSize(), onError)
+}
+
 private const val ON_TINT_LIFT = 0.14f
 
 @Composable
@@ -91,7 +107,7 @@ private fun tileColor(
     return if (onTint) Color.White.copy(alpha = ON_TINT_LIFT).compositeOver(colour) else colour
 }
 
-private class CoverLoad(
+internal class CoverLoad(
     val done: Boolean,
     val bitmap: ImageBitmap? = null,
 )
