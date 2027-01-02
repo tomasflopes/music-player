@@ -36,6 +36,8 @@ class FakeLibraryServer(
     private var manifestVersion = 0
     private var profilesText = ""
     private var profilesVersion = 0
+    private var stylesText: String? = null
+    private var stylesVersion = 0
     private var dropAfter: Pair<String, Int>? = null
     private var manifestHeadersDelayMs = 0L
     private var counter = 0
@@ -82,6 +84,12 @@ class FakeLibraryServer(
     fun setProfiles(text: String) {
         profilesText = text
         profilesVersion++
+    }
+
+    @Synchronized
+    fun setStyles(text: String?) {
+        stylesText = text
+        stylesVersion++
     }
 
     @Synchronized
@@ -133,6 +141,8 @@ class FakeLibraryServer(
                                 "profiles.jsonl",
                             )
                         -> document(h, profilesText, profilesVersion, "application/x-ndjson", 0)
+                        segments == listOf("styles.json") && stylesText != null ->
+                            document(h, stylesText.orEmpty(), stylesVersion, "application/json", 0)
                         segments.size > 1 && segments[0] == "music" -> song(h, segments.drop(1).joinToString("/"))
                         else -> MockResponse().setResponseCode(404)
                     }

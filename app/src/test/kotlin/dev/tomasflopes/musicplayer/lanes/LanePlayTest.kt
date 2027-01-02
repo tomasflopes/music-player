@@ -8,6 +8,9 @@ import dev.tomasflopes.musicplayer.core.model.log.StartedBy
 import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
 import dev.tomasflopes.musicplayer.core.model.queue.Steering
+import dev.tomasflopes.musicplayer.core.model.styles.SongStyle
+import dev.tomasflopes.musicplayer.core.model.styles.Style
+import dev.tomasflopes.musicplayer.core.model.styles.Styles
 import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
 import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
 import dev.tomasflopes.musicplayer.core.taste.lanes.LaneScoreBoard
@@ -16,6 +19,7 @@ import dev.tomasflopes.musicplayer.core.taste.shuffle.BatchOrdering
 import dev.tomasflopes.musicplayer.fakes.FakePlayEventSource
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.FakeShortMessages
+import dev.tomasflopes.musicplayer.fakes.FakeStyleSource
 import dev.tomasflopes.musicplayer.refill.LaneRefillSource
 import dev.tomasflopes.musicplayer.refill.refillLibrary
 import dev.tomasflopes.musicplayer.refill.refs
@@ -135,5 +139,38 @@ class LanePlayTest {
                     .first()
                     .id.value,
             )
+        }
+
+    @Test
+    fun `a style mix plays and refills only its songs and learns only from its own source`() =
+        runTest {
+            val style = LaneDay(11, day.epochDay)
+            val styled =
+                Styles(
+                    listOf(Style(11, "Made up")),
+                    laneSongs.take(120).map { SongStyle(it.id, 11, it.id.value.toDouble()) },
+                )
+            val lanes = testLanes(log, version = 2, styles = FakeStyleSource(styled))
+            start(lanes)(style)
+            val request = playback.requests.single()
+            assertEquals(PlaySource.STYLE_MIX, request.source)
+            assertEquals(RefillSeed.Lane(style), request.seed)
+
+            suspend fun batch() = source(lanes).batch(signal(RefillSeed.Lane(style), refs(1)))
+            val plain = batch()
+            assertEquals(PlaySource.STYLE_MIX, plain.source)
+            assertTrue(plain.songs.all { it.id.value <= 120 })
+            val skipped = plain.songs.first().id
+
+            fun skips(source: PlaySource) =
+                (1..4).map {
+                    val at = now - it * 3 * 86_400_000L
+                    PlayEvent(skipped, at, 1_000, 200_000, EndedBy.SKIPPED, source, StartedBy.AUTO, false)
+                }
+
+            log.rows = skips(PlaySource.LANE)
+            assertTrue(skipped in batch().songs.map { it.id })
+            log.rows = skips(PlaySource.STYLE_MIX)
+            assertTrue(skipped !in batch().songs.map { it.id })
         }
 }

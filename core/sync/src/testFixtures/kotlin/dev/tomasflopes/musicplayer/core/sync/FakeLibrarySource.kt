@@ -34,6 +34,7 @@ class FakeLibrarySource : LibrarySource {
     var manifestEtag: String? = "\"m0\""
     var manifestText: String = ""
     var profiles: String = ""
+    var styles: String? = null
 
     fun publish() {
         val files = songs.map { (p, s) -> ManifestFile(p, s.bytes.size.toLong(), s.modifiedMs, s.modifiedMs) }
@@ -67,6 +68,18 @@ class FakeLibrarySource : LibrarySource {
         if (etag != null && etag == manifestEtag) return SourceResult.Ok(Fetched.NotModified)
         sink(ByteArrayInputStream(profiles.toByteArray()).asInterruptible())
         return SourceResult.Ok(Fetched.Changed(Unit, manifestEtag))
+    }
+
+    override suspend fun styles(
+        etag: String?,
+        sink: suspend (InputStream) -> Unit,
+    ): SourceResult<Fetched<Unit>> {
+        failure?.let { return SourceResult.Failed(it) }
+        val text = styles ?: return SourceResult.Failed(SourceFailure.NotFound)
+        val current = "\"y${text.hashCode()}\""
+        if (etag == current) return SourceResult.Ok(Fetched.NotModified)
+        sink(ByteArrayInputStream(text.toByteArray()).asInterruptible())
+        return SourceResult.Ok(Fetched.Changed(Unit, current))
     }
 
     override suspend fun <T> song(
@@ -146,6 +159,10 @@ class FakeSourceHarness : SourceHarness {
     override fun setProfiles(text: String) {
         fake.profiles = text
         fake.manifestEtag = "\"p${text.hashCode()}\""
+    }
+
+    override fun setStyles(text: String) {
+        fake.styles = text
     }
 
     override fun dropNextSongAfter(

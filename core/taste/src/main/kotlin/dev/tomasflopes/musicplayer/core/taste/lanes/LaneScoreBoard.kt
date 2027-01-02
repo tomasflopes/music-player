@@ -16,7 +16,8 @@ class LaneScoreBoard(
     private val learning = RowLearning(events, taste, config)
 
     suspend fun of(
+        source: PlaySource,
         laneSongs: Set<SongId>,
         now: Long,
-    ): MixLearning = learning.of(now) { it.source == PlaySource.LANE && it.songId in laneSongs }
+    ): MixLearning = learning.of(now) { it.source == source && it.songId in laneSongs }
 }

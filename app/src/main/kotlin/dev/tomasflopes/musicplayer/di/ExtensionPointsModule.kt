@@ -21,6 +21,7 @@ import dev.tomasflopes.musicplayer.ui.home.sections.LanesSection
 import dev.tomasflopes.musicplayer.ui.home.sections.ListTileLook
 import dev.tomasflopes.musicplayer.ui.home.sections.RecentlyAddedTileLook
 import dev.tomasflopes.musicplayer.ui.home.sections.RewindTileLook
+import dev.tomasflopes.musicplayer.ui.home.sections.StyleMixesSection
 import dev.tomasflopes.musicplayer.ui.home.sections.TopHundredTileLook
 import dev.tomasflopes.musicplayer.ui.home.sections.YoursSection
 import dev.tomasflopes.musicplayer.ui.settings.CrossfadeSettingsEntry
@@ -63,6 +64,10 @@ abstract class ExtensionPointsModule {
     @Binds
     @IntoSet
     abstract fun artistMixesSection(section: ArtistMixesSection): HomeSection
+
+    @Binds
+    @IntoSet
+    abstract fun styleMixesSection(section: StyleMixesSection): HomeSection
 
     @Binds
     @IntoSet

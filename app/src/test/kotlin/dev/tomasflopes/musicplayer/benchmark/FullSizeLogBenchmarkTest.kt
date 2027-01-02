@@ -56,6 +56,7 @@ import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.FakeShortMessages
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
 import dev.tomasflopes.musicplayer.fakes.FakeSoundVectorSource
+import dev.tomasflopes.musicplayer.fakes.FakeStyleSource
 import dev.tomasflopes.musicplayer.lanes.Lanes
 import dev.tomasflopes.musicplayer.lanes.StartLane
 import dev.tomasflopes.musicplayer.refill.MixRefillSource
@@ -186,7 +187,15 @@ class FullSizeLogBenchmarkTest {
 
                     override fun observe() = flowOf(laneConfig.profilerVersion)
                 }
-            return Lanes(FakeSoundVectorSource(cold), version, songs, events, laneConfig, Dispatchers.Default)
+            return Lanes(
+                FakeSoundVectorSource(cold),
+                version,
+                songs,
+                events,
+                FakeStyleSource(),
+                laneConfig,
+                Dispatchers.Default,
+            )
         }
 
         private val warmLanes = coldLanes()

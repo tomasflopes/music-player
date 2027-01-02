@@ -89,6 +89,7 @@ object SyncReportCodec {
             r.detail?.let { put("detail", it) }
             r.message?.let { put("message", it) }
             if (r.profilesFailed) put("profilesFailed", true)
+            if (r.stylesFailed) put("stylesFailed", true)
         }
 
     private fun intFields(r: SyncReport) =
@@ -133,6 +134,7 @@ object SyncReportCodec {
             detail = o["detail"]?.jsonPrimitive?.content,
             message = o["message"]?.jsonPrimitive?.content,
             profilesFailed = o.flag("profilesFailed"),
+            stylesFailed = o.flag("stylesFailed"),
             unreadableProfiles = i("unreadableProfiles"),
         )
     }

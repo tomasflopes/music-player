@@ -105,11 +105,32 @@ class LibrarySyncTest {
                 return 3
             }
         }
+    private var stylesImportFails = false
+    private var stylesEtag: String? = null
+    private val styleStaging =
+        object : StyleStaging {
+            override suspend fun save(stream: InputStream) {
+                stream.readBytes()
+                log += "save styles"
+            }
+
+            override suspend fun importSaved(): Int {
+                log += "import styles"
+                check(!stylesImportFails) { "bad styles" }
+                return 3
+            }
+        }
     private var etag: String? = null
     private var currentRoot = "tree:A"
     private var syncedRoot: String? = "tree:A"
     private val meta =
         object : SyncMetaStore {
+            override suspend fun stylesEtag() = this@LibrarySyncTest.stylesEtag
+
+            override suspend fun setStylesEtag(etag: String?) {
+                this@LibrarySyncTest.stylesEtag = etag
+            }
+
             override suspend fun profilesEtag() = etag
 
             override suspend fun setProfilesEtag(etag: String?) {
@@ -151,6 +172,7 @@ class LibrarySyncTest {
             dates,
             refresh,
             staging,
+            styleStaging,
             meta,
             { free },
             { currentRoot },
@@ -464,6 +486,39 @@ class LibrarySyncTest {
         log.clear()
         assertEquals(ProfilesResult.NotChanged, (run() as SyncOutcome.Completed).tally.profiles)
         assertFalse("import" in log)
+    }
+
+    @Test
+    fun `styles are imported after the scan, only when changed, and the etag is kept only after a good import`() {
+        serve("A/1.mp3")
+        store.rows["Z"] = SyncRecord("Z", 1, 1, 1, 1, true, true)
+        server.styles = "{}"
+        stylesImportFails = true
+        val failed = run() as SyncOutcome.Completed
+        assertTrue(failed.tally.stylesFailed)
+        assertTrue(SyncReport.of(failed).stylesFailed)
+        assertEquals(null, stylesEtag)
+        assertTrue(log.indexOf("import styles") > log.indexOf("scan"))
+        stylesImportFails = false
+        log.clear()
+        assertFalse((run() as SyncOutcome.Completed).tally.stylesFailed)
+        assertTrue("import styles" in log)
+        assertTrue(stylesEtag != null)
+        log.clear()
+        run()
+        assertFalse("save styles" in log || "import styles" in log)
+    }
+
+    @Test
+    fun `a server without styles is not a failure`() {
+        serve("A/1.mp3")
+        store.rows["Z"] = SyncRecord("Z", 1, 1, 1, 1, true, true)
+
+        val done = run() as SyncOutcome.Completed
+
+        assertFalse(done.tally.stylesFailed)
+        assertFalse(SyncReport.of(done).stylesFailed)
+        assertTrue(log.none { "styles" in it })
     }
 
     @Test

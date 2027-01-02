@@ -15,6 +15,7 @@ class LibrarySync(
     private val recentlyAdded: RecentlyAddedDates,
     private val refresh: LibraryRefresh,
     private val staging: ProfileStaging,
+    private val styles: StyleStaging,
     private val meta: SyncMetaStore,
     private val freeSpace: FreeSpace,
     private val musicRoot: CurrentMusicRoot,
@@ -118,8 +119,10 @@ class LibrarySync(
 
             var profilesEtag: String? = null
             val profilesChanged = fetchProfiles { profilesEtag = it }
+            val fetchedStyles = fetchStyles()
             finishWrites(always = true)
             if (profilesChanged) importProfiles(profilesEtag)
+            fetchedStyles?.let { importStyles(it.etag) }
             return SyncOutcome.Completed(summary, tally)
         }
 
@@ -303,6 +306,39 @@ class LibrarySync(
                         onEtag(it.etag)
                         true
                     } ?: false
+            }
+        }
+
+        @Suppress("TooGenericExceptionCaught", "SwallowedException") // any style failure goes into the report
+        private suspend fun fetchStyles(): Fetched.Changed<Unit>? {
+            val result =
+                try {
+                    source.styles(meta.stylesEtag()) { styles.save(it) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    tally = tally.copy(stylesFailed = true)
+                    return null
+                }
+            return when (result) {
+                is SourceResult.Failed -> {
+                    if (result.failure != SourceFailure.NotFound) tally = tally.copy(stylesFailed = true)
+                    null
+                }
+                is SourceResult.Ok -> result.value as? Fetched.Changed
+            }
+        }
+
+        @Suppress("TooGenericExceptionCaught", "SwallowedException") // any style failure goes into the report
+        private suspend fun importStyles(etag: String?) {
+            emit(SyncPhase.IMPORTING)
+            try {
+                styles.importSaved()
+                meta.setStylesEtag(etag)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                tally = tally.copy(stylesFailed = true)
             }
         }
 

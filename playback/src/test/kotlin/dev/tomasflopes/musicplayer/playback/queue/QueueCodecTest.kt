@@ -161,6 +161,23 @@ class QueueCodecTest {
     }
 
     @Test
+    fun `a style seed survives the round trip and an unknown id is dropped`() {
+        val list = (1L..2L).map(::ref)
+        val style = RefillSeed.Lane(LaneDay(30, 20_000))
+        val entries =
+            listOf(
+                QueueEntry(list[0], PlaySource.STYLE_MIX, manual = false, seed = style),
+                QueueEntry(list[1], PlaySource.STYLE_MIX, manual = false, seed = RefillSeed.Lane(LaneDay(31, 20_000))),
+            )
+        val original = SavedQueue(QueueSnapshot(entries, list, 0, shuffled = false, repeatMode = RepeatMode.OFF), 5L)
+
+        val decoded = requireNotNull(QueueCodec.decode(QueueCodec.encode(original))).snapshot.entries
+
+        assertEquals(listOf(style, null), decoded.map { it.seed })
+        assertEquals(entries.map { it.ref }, decoded.map { it.ref })
+    }
+
+    @Test
     fun `a version 4 file still decodes in full`() {
         val bytes = requireNotNull(javaClass.getResourceAsStream("/queue-v4.bin")).readBytes()
         val list = (1L..5L).map(::ref)

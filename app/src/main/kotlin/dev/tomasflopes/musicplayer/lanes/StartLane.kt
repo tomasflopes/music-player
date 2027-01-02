@@ -1,7 +1,6 @@
 package dev.tomasflopes.musicplayer.lanes
 
 import dev.tomasflopes.musicplayer.core.model.Song
-import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeed
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeedKind
 import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
@@ -35,14 +34,14 @@ class StartLane(
                 val snapshot = lanes.snapshot()
                 val seeds = lanes.seeds(day, snapshot)
                 if (seeds.isEmpty()) return@withContext emptyList()
-                val songs = snapshot.map.songs(day.laneId)
+                val songs = snapshot.songs(day.laneId)
                 engine.pick(
                     seeds = seeds.asMixSeeds(),
                     library = songs,
                     space = snapshot.space,
                     recentlyPlayed = library.recentlyPlayed(config.recentDays),
                     random = randomFrom(config.seed),
-                    learning = scores.of(songs.mapTo(HashSet()) { it.id }, library.now()),
+                    learning = scores.of(day.source, songs.mapTo(HashSet()) { it.id }, library.now()),
                 )
             }
         if (batch.isEmpty()) {
@@ -53,7 +52,7 @@ class StartLane(
                     songs = batch.map { it.ref },
                     startIndex = 0,
                     shuffle = false,
-                    source = PlaySource.LANE,
+                    source = day.source,
                     picked = true,
                     seed = RefillSeed.Lane(day),
                 ),

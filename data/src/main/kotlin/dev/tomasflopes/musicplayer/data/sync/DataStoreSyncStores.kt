@@ -31,6 +31,7 @@ internal val SYNC_ENABLED = booleanPreferencesKey("sync_enabled")
 internal val SYNC_BASE_URL = stringPreferencesKey("sync_base_url")
 internal val SYNC_WIFI_ONLY = booleanPreferencesKey("sync_wifi_only")
 internal val PROFILES_ETAG = stringPreferencesKey("profiles_etag")
+internal val STYLES_ETAG = stringPreferencesKey("styles_etag")
 internal val LAST_RUN = stringPreferencesKey("last_run")
 internal val PENDING = stringPreferencesKey("pending")
 internal val SYNCED_ROOT = stringPreferencesKey("synced_root")
@@ -72,6 +73,12 @@ class DataStoreSyncMetaStore(
 
     override suspend fun setProfilesEtag(etag: String?) {
         store.edit { if (etag == null) it.remove(PROFILES_ETAG) else it[PROFILES_ETAG] = etag }
+    }
+
+    override suspend fun stylesEtag(): String? = store.data.first()[STYLES_ETAG]
+
+    override suspend fun setStylesEtag(etag: String?) {
+        store.edit { if (etag == null) it.remove(STYLES_ETAG) else it[STYLES_ETAG] = etag }
     }
 
     override suspend fun syncedRoot(): String? = store.data.first()[SYNCED_ROOT]

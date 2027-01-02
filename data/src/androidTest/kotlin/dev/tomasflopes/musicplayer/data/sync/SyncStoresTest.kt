@@ -130,6 +130,10 @@ class SyncStoresTest {
         runBlocking {
             val meta = DataStoreSyncMetaStore(store)
             assertNull(meta.profilesEtag())
+            meta.setStylesEtag("\"y1\"")
+            assertEquals("\"y1\"", meta.stylesEtag())
+            meta.setStylesEtag(null)
+            assertNull(meta.stylesEtag())
             meta.setProfilesEtag("\"e1\"")
             assertEquals("\"e1\"", meta.profilesEtag())
             meta.setProfilesEtag(null)

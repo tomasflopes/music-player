@@ -75,6 +75,7 @@ data class SyncReport(
     val detail: String? = null,
     val message: String? = null,
     val profilesFailed: Boolean = false,
+    val stylesFailed: Boolean = false,
     val unreadableProfiles: Int = 0,
 ) {
     companion object {
@@ -109,6 +110,7 @@ data class SyncReport(
                 refused = o.tally.refused.size,
                 failed = o.tally.failed.size,
                 profilesFailed = o.tally.profiles is ProfilesResult.Failed,
+                stylesFailed = o.tally.stylesFailed,
                 unreadableProfiles = (o.tally.profiles as? ProfilesResult.Unreadable)?.version ?: 0,
             )
 

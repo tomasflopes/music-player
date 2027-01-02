@@ -22,6 +22,8 @@ interface SourceHarness : AutoCloseable {
 
     fun setProfiles(text: String)
 
+    fun setStyles(text: String)
+
     fun dropNextSongAfter(
         path: String,
         bytes: Int,
@@ -174,6 +176,17 @@ object LibrarySourceContract {
                 val r = runBlocking { source.profiles(null) { it.copyTo(out) } }.ok()
                 check(r is Fetched.Changed && out.toString() == "line one\nline two\n") { "got $r" }
                 val again = runBlocking { source.profiles(r.etag) { error("no body") } }.ok()
+                check(again == Fetched.NotModified) { "got $again" }
+            },
+            case("styles are not found until served, then stream once per ETag") {
+                library()
+                val missing = runBlocking { source.styles(null) { error("no body") } }.failure()
+                check(missing == SourceFailure.NotFound) { "got $missing" }
+                setStyles("{}")
+                val out = ByteArrayOutputStream()
+                val r = runBlocking { source.styles(null) { it.copyTo(out) } }.ok()
+                check(r is Fetched.Changed && out.toString() == "{}") { "got $r" }
+                val again = runBlocking { source.styles(r.etag) { error("no body") } }.ok()
                 check(again == Fetched.NotModified) { "got $again" }
             },
         ).map { c -> WriterCheck(c.name) { factory.create().use { c.run(it) } } }

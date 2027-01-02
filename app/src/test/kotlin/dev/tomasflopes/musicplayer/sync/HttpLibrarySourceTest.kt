@@ -37,6 +37,8 @@ class HttpLibrarySourceTest {
 
             override fun setProfiles(text: String) = server.setProfiles(text)
 
+            override fun setStyles(text: String) = server.setStyles(text)
+
             override fun dropNextSongAfter(
                 path: String,
                 bytes: Int,

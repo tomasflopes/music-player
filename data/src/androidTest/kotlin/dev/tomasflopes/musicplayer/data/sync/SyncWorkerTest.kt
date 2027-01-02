@@ -41,6 +41,7 @@ import dev.tomasflopes.musicplayer.core.sync.SongDownloader
 import dev.tomasflopes.musicplayer.core.sync.SourceFailure
 import dev.tomasflopes.musicplayer.core.sync.SourceResult
 import dev.tomasflopes.musicplayer.core.sync.StartResult
+import dev.tomasflopes.musicplayer.core.sync.StyleStaging
 import dev.tomasflopes.musicplayer.core.sync.SyncConfig
 import dev.tomasflopes.musicplayer.core.sync.SyncMetaStore
 import dev.tomasflopes.musicplayer.core.sync.SyncPaths
@@ -160,8 +161,20 @@ class SyncWorkerTest {
             object : RecentlyAddedDates {
                 override suspend fun applyFirstSeen() = 0
             }
+        val styleStaging =
+            object : StyleStaging {
+                override suspend fun save(stream: InputStream) {
+                    stream.readBytes()
+                }
+
+                override suspend fun importSaved() = 0
+            }
         val meta =
             object : SyncMetaStore {
+                override suspend fun stylesEtag(): String? = null
+
+                override suspend fun setStylesEtag(etag: String?) = Unit
+
                 override suspend fun profilesEtag(): String? = null
 
                 override suspend fun setProfilesEtag(etag: String?) = Unit
@@ -182,6 +195,7 @@ class SyncWorkerTest {
                 dates,
                 refresh,
                 staging,
+                styleStaging,
                 meta,
                 { free },
                 { null },

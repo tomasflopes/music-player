@@ -22,6 +22,7 @@ enum class PlaySource(
     ARTIST_MIX("artist_mix"),
 
     STATS("stats"),
+    STYLE_MIX("style_mix"),
     ;
 
     fun withShuffle(on: Boolean): PlaySource =
@@ -42,6 +43,7 @@ enum class PlaySource(
             LANE,
             ARTIST_MIX,
             STATS,
+            STYLE_MIX,
             -> this
         }
 

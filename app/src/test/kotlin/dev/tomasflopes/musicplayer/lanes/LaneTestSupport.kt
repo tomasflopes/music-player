@@ -4,11 +4,13 @@ import dev.tomasflopes.musicplayer.core.analysis.ActiveProfilerVersion
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.ports.PlayEventSource
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
+import dev.tomasflopes.musicplayer.core.model.styles.StyleSource
 import dev.tomasflopes.musicplayer.core.taste.config.Lane
 import dev.tomasflopes.musicplayer.core.taste.config.LaneConfig
 import dev.tomasflopes.musicplayer.fakes.FakePlayEventSource
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
 import dev.tomasflopes.musicplayer.fakes.FakeSoundVectorSource
+import dev.tomasflopes.musicplayer.fakes.FakeStyleSource
 import dev.tomasflopes.musicplayer.fakes.testSong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
@@ -40,6 +42,7 @@ internal fun testLanes(
     version: Int = 1,
     songs: List<Song> = laneSongs,
     space: SoundSpace = laneSpace(),
+    styles: StyleSource = FakeStyleSource(),
 ): Lanes =
     Lanes(
         vectors = FakeSoundVectorSource(space),
@@ -51,6 +54,7 @@ internal fun testLanes(
             },
         songs = FakeSongReader(songs = songs),
         events = log,
+        styles = styles,
         config = laneConfig,
         dispatcher = Dispatchers.Unconfined,
         zone = { ZoneOffset.UTC },

@@ -33,6 +33,7 @@ class PlaySourceQueueTest {
                 PlaySource.LANE to "bac",
                 PlaySource.ARTIST_MIX to "bac",
                 PlaySource.STATS to "bac",
+                PlaySource.STYLE_MIX to "bac",
             )
 
         val actual =
@@ -68,6 +69,7 @@ class PlaySourceQueueTest {
                 PlaySource.LANE to null,
                 PlaySource.ARTIST_MIX to null,
                 PlaySource.STATS to null,
+                PlaySource.STYLE_MIX to null,
             )
 
         val actual =
