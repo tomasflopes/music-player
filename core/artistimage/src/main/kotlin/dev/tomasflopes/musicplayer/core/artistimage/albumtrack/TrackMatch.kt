@@ -27,6 +27,11 @@ class TrackMatch(
             },
         )
 
+    fun sameTitle(
+        ours: String,
+        theirs: String,
+    ): Boolean = versionMarks(ours) == versionMarks(theirs) && stages.any { it(ours, theirs) }
+
     fun match(
         songs: List<AlbumSong>,
         tracks: List<DeezerTrack>,

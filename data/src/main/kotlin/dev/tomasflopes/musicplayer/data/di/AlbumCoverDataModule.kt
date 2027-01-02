@@ -28,13 +28,17 @@ import dev.tomasflopes.musicplayer.core.artistimage.albumcover.ImageDownloader
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.RequestPacer
 import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.AlbumTrackFetcher
 import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.AlbumTrackStore
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.MissingSongStore
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.MissingSongs
 import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.TrackMatch
 import dev.tomasflopes.musicplayer.core.search.TextNormalizer
+import dev.tomasflopes.musicplayer.core.search.artistKey
 import dev.tomasflopes.musicplayer.data.albumcover.AlbumCoverFileStore
 import dev.tomasflopes.musicplayer.data.albumcover.AlbumTrackRequest
 import dev.tomasflopes.musicplayer.data.albumcover.DataStoreAlbumCoverSettings
 import dev.tomasflopes.musicplayer.data.albumcover.RoomAlbumCoverStore
 import dev.tomasflopes.musicplayer.data.albumcover.RoomAlbumTrackStore
+import dev.tomasflopes.musicplayer.data.albumcover.RoomMissingSongStore
 import dev.tomasflopes.musicplayer.data.albumcover.SchedulingAlbumCoverSettings
 import dev.tomasflopes.musicplayer.data.albumcover.WorkManagerAlbumCoverScheduler
 import dev.tomasflopes.musicplayer.data.artistimage.HttpUrlDeezerClient
@@ -47,6 +51,8 @@ private fun decodesAsImage(bytes: ByteArray): Boolean {
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
     return bounds.outWidth > 0 && bounds.outHeight > 0
 }
+
+private fun artistKeys(name: String): Set<String> = setOf(artistKey(name), artistKey(name.replace('$', 's'))) - ""
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -86,6 +92,17 @@ object AlbumCoverDataModule {
     @Provides
     @Singleton
     fun trackStore(db: MusicDatabase): AlbumTrackStore = RoomAlbumTrackStore(db.albumTrackDao(), db.albumCoverDao())
+
+    @Provides
+    @Singleton
+    fun missingStore(db: MusicDatabase): MissingSongStore = RoomMissingSongStore(db.albumTrackDao(), ::artistKeys)
+
+    @Provides
+    @Singleton
+    fun missingSongs(
+        store: MissingSongStore,
+        matcher: ArtistNameMatcher,
+    ) = MissingSongs(store, ::artistKeys, TrackMatch(matcher, TextNormalizer::variants))
 
     @Provides
     @Singleton

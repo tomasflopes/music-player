@@ -41,6 +41,7 @@ data class MissingTrack(
     val number: Int,
     val disc: Int,
     val durationSec: Int,
+    val hidden: Boolean = false,
 )
 
 data class AlbumTracks(

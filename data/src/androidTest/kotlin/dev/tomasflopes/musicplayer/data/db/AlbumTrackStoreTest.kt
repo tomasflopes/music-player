@@ -9,6 +9,7 @@ import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.AlbumOrder
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.data.albumcover.RoomAlbumTrackStore
+import dev.tomasflopes.musicplayer.data.albumcover.RoomMissingSongStore
 import dev.tomasflopes.musicplayer.data.repo.RoomSongReader
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -198,5 +199,34 @@ class AlbumTrackStoreTest {
                     .single()
                     .songs.size,
             )
+        }
+
+    @Test
+    fun missingTracksComeWithTheirAlbumAndTheArtistsOtherSongs() =
+        runBlocking {
+            val two = fixture("a.mp3", "b.mp3")
+            val guest = db.artist("G")
+            val loose = db.songScanDao().insert(songEntity("c.mp3", guest, null))
+            db.openHelper.writableDatabase.execSQL(
+                "INSERT INTO song_feature (song_id, artist_id, raw_name) VALUES ($loose, ${two.artist}, NULL)",
+            )
+            val missing = RoomMissingSongStore(db.albumTrackDao()) { setOf(it) }
+            store.keep(
+                listOf(
+                    AlbumTracks(
+                        AlbumId(two.album),
+                        TrackLookup(true, 5, "signature", tracksKnown = true),
+                        emptyList(),
+                        listOf(MissingTrack(3, "T", "A", 3, 1, 100)),
+                    ),
+                ),
+            )
+            missing.setHidden(AlbumId(two.album), 3, true)
+
+            val known = missing.observeKnown(AlbumId(two.album)).first().single()
+
+            assertEquals(two.songs, known.songs.map { it.id.value })
+            assertEquals(listOf(true), known.unmatched.map { it.hidden })
+            assertEquals(listOf("G", "A"), missing.songsBy(setOf("A")).single { it.album == null }.artists)
         }
 }
