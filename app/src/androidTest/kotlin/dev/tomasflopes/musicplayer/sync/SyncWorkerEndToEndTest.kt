@@ -172,6 +172,8 @@ class SyncWorkerEndToEndTest {
                 override suspend fun setBaseUrl(baseUrl: String?) = Unit
 
                 override suspend fun setWifiOnly(wifiOnly: Boolean) = Unit
+
+                override suspend fun setAddMusicPage(page: String?) = Unit
             }
         val tokens =
             object : SyncTokenStore {
