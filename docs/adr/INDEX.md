@@ -190,3 +190,4 @@ One line per decision. Open only the ADRs relevant to the task. Accepted ADRs ar
 | [0185](0185-an-artist-mix-is-one-artist-and-songs-that-sound-close.md) | Artist mixes: one enjoyed artist plus songs that sound close, four a day; source `artist_mix`, queue file 6 | proposed |
 | [0186](0186-track-numbers-come-from-deezer-and-stay-beside-the-songs.md) | Albums without any track number get them from Deezer, kept beside the songs; the file wins for a whole album; database version 11; widens 0181 | proposed |
 | [0187](0187-a-song-without-a-cover-shows-its-artists-photo.md) | A song without a cover shows its main artist's photo, else initials; small pictures only use a known answer | proposed |
+| [0188](0188-mixes-have-fixed-drawings-instead-of-covers.md) | Mixes show a fixed drawing and colours per id, never a song cover | proposed |
