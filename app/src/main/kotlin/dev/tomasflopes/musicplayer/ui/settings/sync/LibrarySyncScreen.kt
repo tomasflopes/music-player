@@ -24,6 +24,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +67,13 @@ fun LibrarySyncScreen(
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
             viewModel.folderPicked(uri?.toString())
         }
+    val request = LocalLibrarySyncRequest.current
+    LaunchedEffect(request.sync) {
+        if (request.sync) {
+            request.sync = false
+            viewModel.syncNow()
+        }
+    }
     LifecycleResumeEffect(viewModel) {
         viewModel.checkAccess()
         onPauseOrDispose {}

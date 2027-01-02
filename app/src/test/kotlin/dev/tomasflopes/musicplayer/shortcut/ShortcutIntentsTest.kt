@@ -23,6 +23,22 @@ class ShortcutIntentsTest {
     }
 
     @Test
+    fun `Sync now is only taken from the app's own shortcut`() {
+        assertEquals(
+            OpenLibrarySync(sync = true),
+            ShortcutIntents.parse(ShortcutIntents.ACTION_SYNC_NOW, 0, fromSyncAlias = true),
+        )
+        assertNull(ShortcutIntents.parse(ShortcutIntents.ACTION_SYNC_NOW, 0))
+    }
+
+    @Test
+    fun `turning the screen does not sync again`() {
+        assertNull(
+            ShortcutIntents.toRun(ShortcutIntents.ACTION_SYNC_NOW, 0, 0, restored = true, fromSyncAlias = true),
+        )
+    }
+
+    @Test
     fun `anything else is ignored`() {
         assertNull(ShortcutIntents.parse(null, 7))
         assertNull(ShortcutIntents.parse("android.intent.action.MAIN", 7))

@@ -192,4 +192,4 @@ One line per decision. Open only the ADRs relevant to the task. Accepted ADRs ar
 | [0187](0187-a-song-without-a-cover-shows-its-artists-photo.md) | A song without a cover shows its main artist's photo, else initials; small pictures only use a known answer | proposed |
 | [0188](0188-mixes-have-fixed-drawings-instead-of-covers.md) | Mixes show a fixed drawing and colours per id, never a song cover | proposed |
 | [0189](0189-style-mixes-come-from-a-small-server-file.md) | Style mixes come from an optional `styles.json` (database v12), are lanes with given songs, half of them each day, source `style_mix`; extends 0155 to 0158 | accepted |
-| [0190](0190-shared-text-goes-to-a-web-page-the-user-chooses.md) | Share "Add music": shared text opens `<page>/?add=` in the browser, page set in Library sync; no new network use; extends 0130, 0135 | proposed |
+| [0190](0190-shared-text-goes-to-a-web-page-the-user-chooses.md) | Share "Add music": shared text opens `<page>/?add=` in the browser, page set in Library sync; no new network use; "Sync now" shortcut when sync is set up, one mix fewer, through a not exported alias; extends 0126, 0130, 0135, 0154 | proposed |

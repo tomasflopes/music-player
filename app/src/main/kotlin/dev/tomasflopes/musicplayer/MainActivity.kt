@@ -113,6 +113,9 @@ class MainActivity : ComponentActivity() {
         restored: Boolean,
     ) {
         val mixId = intent.getLongExtra(ShortcutIntents.EXTRA_MIX_ID, 0)
-        ShortcutIntents.toRun(intent.action, mixId, intent.flags, restored)?.let(shortcuts::run)
+        val fromSyncAlias = intent.component?.className == ShortcutIntents.syncAlias(MainActivity::class.java)
+        ShortcutIntents
+            .toRun(intent.action, mixId, intent.flags, restored, fromSyncAlias)
+            ?.let(shortcuts::run)
     }
 }

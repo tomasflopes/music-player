@@ -14,6 +14,8 @@ import dev.tomasflopes.musicplayer.core.model.ports.LastPlayedMixSource
 import dev.tomasflopes.musicplayer.core.model.ports.LibraryScanController
 import dev.tomasflopes.musicplayer.core.model.ports.PlayHistoryReader
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
+import dev.tomasflopes.musicplayer.core.sync.SyncSettingsStore
+import dev.tomasflopes.musicplayer.core.sync.SyncTokenStore
 import dev.tomasflopes.musicplayer.core.taste.shortcuts.ShortcutChoices
 import dev.tomasflopes.musicplayer.helper.StartHelperChoice
 import dev.tomasflopes.musicplayer.radio.ShortMessages
@@ -37,7 +39,16 @@ object ShortcutModule {
         lastPlayed: LastPlayedMixSource,
         providers: Set<@JvmSuppressWildcards DynamicListProvider>,
         songs: SongReader,
-    ) = FindShortcuts(mixes, lastPlayed, providers, songs, ShortcutChoices())
+        settings: SyncSettingsStore,
+        tokens: SyncTokenStore,
+    ) = FindShortcuts(mixes, lastPlayed, providers, songs, ShortcutChoices(), syncSetUp(settings, tokens))
+
+    private fun syncSetUp(
+        settings: SyncSettingsStore,
+        tokens: SyncTokenStore,
+    ) = combine(settings.settings, tokens.hasToken) { s, hasToken ->
+        s.enabled && !s.baseUrl.isNullOrBlank() && hasToken
+    }.distinctUntilChanged()
 
     @Provides fun runShortcut(
         mixes: MixReader,
@@ -52,6 +63,8 @@ object ShortcutModule {
         mixes: Lazy<MixReader>,
         history: Lazy<PlayHistoryReader>,
         scanner: Lazy<LibraryScanController>,
+        settings: Lazy<SyncSettingsStore>,
+        tokens: Lazy<SyncTokenStore>,
     ) = ShortcutPublisher(
         changes = {
             combine(
@@ -62,7 +75,8 @@ object ShortcutModule {
                     .progress
                     .map { it.phase }
                     .distinctUntilChanged(),
-            ) { all, rows, phase -> Triple(all, rows, phase) }
+                syncSetUp(settings.get(), tokens.get()),
+            ) { all, rows, phase, sync -> listOf(all, rows, phase, sync) }
         },
         find = { find.get().invoke() },
         sink = AndroidShortcutSink(context),

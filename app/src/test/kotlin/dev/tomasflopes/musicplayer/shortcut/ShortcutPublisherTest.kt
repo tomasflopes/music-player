@@ -13,9 +13,9 @@ import org.junit.jupiter.api.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class ShortcutPublisherTest {
     private val changes = MutableSharedFlow<Any>()
-    private var current: List<HelperChoice> = listOf(HelperChoice.ShuffleAll)
+    private var current = Shortcuts(listOf(HelperChoice.ShuffleAll))
     private var accepts = true
-    private val asked = mutableListOf<List<HelperChoice>>()
+    private val asked = mutableListOf<Shortcuts>()
 
     private fun TestScope.started() =
         ShortcutPublisher(
@@ -36,11 +36,22 @@ class ShortcutPublisherTest {
             started()
             changes.emit(1)
             changes.emit(2)
-            val renamed = listOf(HelperChoice.OfMix(MixId(1), "Night"), HelperChoice.ShuffleAll)
+            val renamed = Shortcuts(listOf(HelperChoice.OfMix(MixId(1), "Night"), HelperChoice.ShuffleAll))
             current = renamed
             changes.emit(3)
 
-            assertEquals(listOf(listOf(HelperChoice.ShuffleAll), renamed), asked)
+            assertEquals(listOf(Shortcuts(listOf(HelperChoice.ShuffleAll)), renamed), asked)
+        }
+
+    @Test
+    fun `setting sync up is a change`() =
+        test {
+            started()
+            changes.emit(1)
+            current = current.copy(syncNow = true)
+            changes.emit(2)
+
+            assertEquals(listOf(false, true), asked.map { it.syncNow })
         }
 
     @Test

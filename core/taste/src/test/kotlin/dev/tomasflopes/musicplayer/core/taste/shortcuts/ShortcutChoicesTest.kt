@@ -48,6 +48,15 @@ class ShortcutChoicesTest {
     }
 
     @Test
+    fun `a taken place means one mix fewer and Discover still fills`() {
+        val three = choices.pick((1L..3L).map(::mix), emptyList(), null, libraryIsEmpty = false, taken = 1)
+        val one = choices.pick(listOf(mix(1)), emptyList(), discover, libraryIsEmpty = false, taken = 1)
+
+        assertEquals(listOf(of(1), of(2), HelperChoice.ShuffleAll), three)
+        assertEquals(listOf(of(1), HelperChoice.OfList("discover", "Discover"), HelperChoice.ShuffleAll), one)
+    }
+
+    @Test
     fun `an empty library offers nothing`() {
         assertEquals(emptyList<HelperChoice>(), choices.pick(listOf(mix(1)), emptyList(), discover, true))
     }

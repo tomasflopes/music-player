@@ -30,6 +30,11 @@
             </intent-filter>
         </activity>
 
+        <activity-alias
+            android:name=".SyncNowShortcut"
+            android:exported="false"
+            android:targetActivity=".MainActivity" />
+
         <activity
             android:name=".share.ShareActivity"
             android:excludeFromRecents="true"

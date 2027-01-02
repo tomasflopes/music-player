@@ -10,19 +10,24 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 
+data class Shortcuts(
+    val plays: List<HelperChoice>,
+    val syncNow: Boolean = false,
+)
+
 fun interface ShortcutSink {
-    fun publish(shortcuts: List<HelperChoice>): Boolean
+    fun publish(shortcuts: Shortcuts): Boolean
 }
 
 class ShortcutPublisher(
     private val changes: () -> Flow<Any>,
-    private val find: suspend () -> List<HelperChoice>,
+    private val find: suspend () -> Shortcuts,
     private val sink: ShortcutSink,
     private val scope: CoroutineScope,
     private val onFailure: (Throwable) -> Unit = {},
 ) {
     private val asked = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-    private var published: List<HelperChoice>? = null
+    private var published: Shortcuts? = null
 
     fun start() {
         scope.launch { merge(changes(), asked).conflate().collect { update() } }

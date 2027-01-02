@@ -12,23 +12,27 @@ data class ShortcutConfig(
 class ShortcutChoices(
     private val config: ShortcutConfig = ShortcutConfig(),
 ) {
-    fun needsFill(mixes: List<Mix>): Boolean = mixes.size < config.maxMixes
+    fun needsFill(
+        mixes: List<Mix>,
+        taken: Int = 0,
+    ): Boolean = mixes.size < config.maxMixes - taken
 
     fun pick(
         mixes: List<Mix>,
         recentMixIds: List<Long>,
         fill: HelperList?,
         libraryIsEmpty: Boolean,
+        taken: Int = 0,
     ): List<HelperChoice> {
         if (libraryIsEmpty) return emptyList()
         val picked =
             mixes
                 .lastPlayedFirst(recentMixIds)
-                .take(config.maxMixes)
+                .take(config.maxMixes - taken)
                 .map { HelperChoice.OfMix(it.id, it.name) }
         val filler =
             fill
-                ?.takeIf { needsFill(mixes) && it.hasSongs }
+                ?.takeIf { needsFill(mixes, taken) && it.hasSongs }
                 ?.let { HelperChoice.OfList(it.id, it.title) }
         return picked + listOfNotNull(filler) + HelperChoice.ShuffleAll
     }

@@ -1,6 +1,7 @@
 package dev.tomasflopes.musicplayer.shortcut
 
 import android.annotation.SuppressLint
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutInfo
@@ -14,14 +15,20 @@ class AndroidShortcutSink(
     private val context: Context,
 ) : ShortcutSink {
     @SuppressLint("ReportShortcutUsage") // reporting use would change what the launcher suggests
-    override fun publish(shortcuts: List<HelperChoice>): Boolean {
+    override fun publish(shortcuts: Shortcuts): Boolean {
         val manager = context.getSystemService(ShortcutManager::class.java) ?: return false
-        val infos =
-            shortcuts
-                .take(manager.maxShortcutCountPerActivity)
-                .mapIndexed { rank, choice -> info(choice, rank) }
+        val plays = shortcuts.plays.mapIndexed { rank, choice -> info(choice, rank) }
+        val sync = if (shortcuts.syncNow) listOf(syncNow(rank = plays.size)) else emptyList()
+        val infos = (plays + sync).take(manager.maxShortcutCountPerActivity)
         return manager.setDynamicShortcuts(infos)
     }
+
+    private fun syncNow(rank: Int): ShortcutInfo =
+        info("sync-now", "Sync now", R.drawable.ic_shortcut_sync, rank) {
+            // Only this not exported alias may start a sync: any app can reach MainActivity.
+            component = ComponentName(context, ShortcutIntents.syncAlias(MainActivity::class.java))
+            action = ShortcutIntents.ACTION_SYNC_NOW
+        }
 
     private fun info(
         choice: HelperChoice,
