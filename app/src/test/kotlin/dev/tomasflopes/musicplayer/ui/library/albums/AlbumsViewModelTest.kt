@@ -1,9 +1,15 @@
 package dev.tomasflopes.musicplayer.ui.library.albums
 
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.KnownAlbum
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.MissingTrack
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.trackSignature
+import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.Section
 import dev.tomasflopes.musicplayer.fakes.FakeAlbumReader
+import dev.tomasflopes.musicplayer.fakes.FakeMissingSongStore
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
 import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
+import dev.tomasflopes.musicplayer.fakes.fakeMissingSongs
 import dev.tomasflopes.musicplayer.fakes.testAlbum
 import dev.tomasflopes.musicplayer.fakes.testSong
 import dev.tomasflopes.musicplayer.ui.library.IndexedList
@@ -26,7 +32,9 @@ class AlbumsViewModelTest {
 
     private val songs = FakeSongReader(songs = listOf(cover))
 
-    private fun viewModel() = AlbumsViewModel(songs, FakeAlbumReader(library))
+    private val missingStore = FakeMissingSongStore()
+
+    private fun viewModel() = AlbumsViewModel(songs, FakeAlbumReader(library), fakeMissingSongs(missingStore))
 
     private suspend fun AlbumsViewModel.loaded(): IndexedList<AlbumListItem> = albums.filterNotNull().first()
 
@@ -46,5 +54,25 @@ class AlbumsViewModelTest {
 
             assertEquals(cover, shown.items[0].cover)
             assertNull(shown.items[1].cover)
+        }
+
+    @Test
+    fun `albums with missing songs come fewest missing first`() =
+        runTest {
+            fun known(
+                album: Long,
+                count: Int,
+            ) = KnownAlbum(
+                AlbumId(album),
+                emptyList(),
+                trackSignature(emptyList()),
+                5,
+                (1..count).map { MissingTrack(it.toLong(), "T$it", "A", it, 1, 100) },
+            )
+            missingStore.known.value = listOf(known(10, 2), known(12, 1))
+
+            val shown = viewModel().withMissing.filterNotNull().first()
+
+            assertEquals(listOf(zen to 1, damn to 2), shown.map { it.item.album to it.missing })
         }
 }

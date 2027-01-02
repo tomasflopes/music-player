@@ -22,6 +22,7 @@ fun AlbumRow(
     cover: Song?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    detail: String = "Album · ${album.albumArtist}",
 ) {
     Row(
         modifier =
@@ -40,7 +41,7 @@ fun AlbumRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "Album · ${album.albumArtist}",
+                text = detail,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
