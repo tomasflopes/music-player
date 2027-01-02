@@ -13,6 +13,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -24,6 +25,7 @@ import dev.tomasflopes.musicplayer.shortcut.ShortcutViewModel
 import dev.tomasflopes.musicplayer.ui.art.ArtistImageHost
 import dev.tomasflopes.musicplayer.ui.art.CoverArtLoader
 import dev.tomasflopes.musicplayer.ui.art.CoverTints
+import dev.tomasflopes.musicplayer.ui.art.LocalArtistAnswers
 import dev.tomasflopes.musicplayer.ui.art.LocalArtistImageHost
 import dev.tomasflopes.musicplayer.ui.art.LocalCoverArtLoader
 import dev.tomasflopes.musicplayer.ui.art.LocalCoverTints
@@ -75,6 +77,10 @@ class MainActivity : ComponentActivity() {
                     LocalCoverArtLoader provides coverArtLoader,
                     LocalCoverTints provides coverTints,
                     LocalArtistImageHost provides artistImageHost,
+                    LocalArtistAnswers provides
+                        artistImageHost.resolver.changes
+                            .collectAsState()
+                            .value,
                 ) {
                     AppShell(shell, audioRefused, onPickFolder = { picker.launch(null) })
                 }
