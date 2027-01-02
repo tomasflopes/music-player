@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -33,7 +34,7 @@ import dev.tomasflopes.musicplayer.core.taste.lists.RewindProvider
 import dev.tomasflopes.musicplayer.core.taste.lists.TopHundredProvider
 import dev.tomasflopes.musicplayer.ui.components.AlbumArt
 import dev.tomasflopes.musicplayer.ui.components.songCountLabel
-import dev.tomasflopes.musicplayer.ui.mixes.QuickTileHeight
+import dev.tomasflopes.musicplayer.ui.theme.ArtSize
 import dev.tomasflopes.musicplayer.ui.theme.Palette
 import javax.inject.Inject
 import kotlin.math.min
@@ -75,8 +76,7 @@ internal fun largeTiles(
 internal fun smallTiles(
     cards: List<DynamicListCard>,
     looks: Set<ListTileLook>,
-): List<QuickTile.OfList> =
-    cards.mapNotNull { card -> smallLookFor(card.id, looks)?.let { QuickTile.OfList(card, it) } }
+): List<YoursRow.OfList> = cards.mapNotNull { card -> smallLookFor(card.id, looks)?.let { YoursRow.OfList(card, it) } }
 
 private fun DynamicListCard.songsCaption(): String = songCount?.let(::songCountLabel).orEmpty()
 
@@ -215,7 +215,10 @@ class RewindTileLook
 
         @Composable
         override fun Leading() {
-            Box(Modifier.size(QuickTileHeight).background(Palette.bone), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(ArtSize.row).clip(MaterialTheme.shapes.small).background(Palette.bone),
+                contentAlignment = Alignment.Center,
+            ) {
                 Icon(Icons.Default.FastRewind, contentDescription = null, tint = Palette.onBone)
             }
         }

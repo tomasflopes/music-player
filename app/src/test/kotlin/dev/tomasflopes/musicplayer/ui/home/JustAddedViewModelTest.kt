@@ -18,6 +18,10 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @ExtendWith(MainDispatcherExtension::class)
@@ -26,17 +30,18 @@ class JustAddedViewModelTest {
     private val provider =
         FakeDynamicListProvider(id = RecentlyAddedProvider.ID, playSource = PlaySource.RECENTLY_ADDED, songs = songs)
     private val playback = FakePlaybackController()
+    private val clock = Clock.fixed(Instant.parse("2027-01-10T12:00:00Z"), ZoneOffset.UTC)
 
     @Test
-    fun `shows twenty and starts the whole list at the tapped song`() =
+    fun `shows three and starts the whole list at the tapped song`() =
         runTest {
-            val viewModel = JustAddedViewModel(setOf(provider), FakeSettingsRepository(), playback)
+            val viewModel = JustAddedViewModel(setOf(provider), FakeSettingsRepository(), playback, clock)
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
 
             viewModel.playFrom(3)
 
             assertEquals(
-                20,
+                3,
                 viewModel.state.value
                     ?.shown
                     ?.size,
@@ -52,7 +57,7 @@ class JustAddedViewModelTest {
     fun `the button asks what Shuffle on the list's own screen asks`() =
         runTest {
             val settings = FakeSettingsRepository()
-            val home = JustAddedViewModel(setOf(provider), settings, playback)
+            val home = JustAddedViewModel(setOf(provider), settings, playback, clock)
             val screen = DynamicListViewModel(playback, setOf(provider))
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { home.state.collect {} }
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { screen.state.collect {} }
@@ -63,4 +68,14 @@ class JustAddedViewModelTest {
 
             assertEquals(playback.requests[1], playback.requests[0])
         }
+
+    @Test
+    fun `a song's age is today, yesterday or a number of days`() {
+        val viewModel = JustAddedViewModel(setOf(provider), FakeSettingsRepository(), playback, clock)
+        val aged = { days: Long ->
+            testSong(1).copy(dateAddedEpochSec = clock.instant().minus(days, ChronoUnit.DAYS).epochSecond)
+        }
+
+        assertEquals(listOf("Today", "Yesterday", "5 days"), listOf(0L, 1L, 5L).map { viewModel.ageOf(aged(it)) })
+    }
 }

@@ -8,19 +8,19 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.tomasflopes.musicplayer.core.model.mixes.Mix
 import dev.tomasflopes.musicplayer.core.model.mixes.MixId
+import dev.tomasflopes.musicplayer.ui.home.sections.MixRow
 import dev.tomasflopes.musicplayer.ui.mixes.MixItem
-import dev.tomasflopes.musicplayer.ui.mixes.MixTile
 import dev.tomasflopes.musicplayer.ui.theme.MusicPlayerTheme
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.atomic.AtomicBoolean
 
 @RunWith(AndroidJUnit4::class)
-class MixTileTest {
+class MixRowTest {
     private val screen = Screen()
 
     @Test
-    fun editMixIsStillAnActionOfTheTile() {
+    fun editMixIsStillAnActionOfTheRow() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.uiAutomation.grantRuntimePermission(
             instrumentation.targetContext.packageName,
@@ -32,7 +32,7 @@ class MixTileTest {
                 activity.setContent {
                     MusicPlayerTheme {
                         val mix = Mix(MixId(1), "Test", emptyList(), 0, 0)
-                        MixTile(MixItem(mix, null), onPlay = {}, onEdit = { edited.set(true) })
+                        MixRow(MixItem(mix), onPlay = {}, onEdit = { edited.set(true) })
                     }
                 }
             }

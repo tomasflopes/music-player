@@ -1,16 +1,10 @@
 package dev.tomasflopes.musicplayer.ui.home.sections
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.FilledIconButton
@@ -18,25 +12,23 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.core.model.Song
-import dev.tomasflopes.musicplayer.ui.components.AlbumArt
-import dev.tomasflopes.musicplayer.ui.components.MarkedCover
-import dev.tomasflopes.musicplayer.ui.components.marked
-import dev.tomasflopes.musicplayer.ui.components.playingMark
+import dev.tomasflopes.musicplayer.core.taste.lists.RecentlyAddedProvider
+import dev.tomasflopes.musicplayer.ui.components.SongRow
+import dev.tomasflopes.musicplayer.ui.components.songCountLabel
 import dev.tomasflopes.musicplayer.ui.home.HomeSection
+import dev.tomasflopes.musicplayer.ui.home.dynamiclist.DynamicListRoute
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 import javax.inject.Inject
 
-private val CoverSize = 148.dp
 private val PlaySize = 48.dp
 
 class JustAddedSection
@@ -51,14 +43,15 @@ class JustAddedSection
             val state by viewModel.state.collectAsStateWithLifecycle()
             val added = state?.takeIf { it.songs.isNotEmpty() } ?: return
             Column {
-                JustAddedHeader(added.days, viewModel::shuffleAll)
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = Spacing.s),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+                JustAddedHeader(added.songs.size, added.days, viewModel::shuffleAll)
+                added.shown.forEachIndexed { index, song ->
+                    AddedRow(song, viewModel.ageOf(song), onClick = { viewModel.playFrom(index) })
+                }
+                TextButton(
+                    onClick = { onNavigate(DynamicListRoute.create(RecentlyAddedProvider.ID)) },
+                    modifier = Modifier.padding(horizontal = Spacing.xxs),
                 ) {
-                    itemsIndexed(added.shown, key = { _, song -> song.id.value }) { index, song ->
-                        AddedCover(song, onClick = { viewModel.playFrom(index) })
-                    }
+                    Text("Show all")
                 }
             }
         }
@@ -66,6 +59,7 @@ class JustAddedSection
 
 @Composable
 private fun JustAddedHeader(
+    songs: Int,
     days: Int,
     onShuffle: () -> Unit,
 ) {
@@ -79,7 +73,7 @@ private fun JustAddedHeader(
         Column(Modifier.weight(1f)) {
             Text("Just added", style = MaterialTheme.typography.headlineSmall)
             Text(
-                text = if (days == 1) "Newest first, last day" else "Newest first, last $days days",
+                text = "${songCountLabel(songs)} in ${if (days == 1) "1 day" else "$days days"}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -99,27 +93,22 @@ private fun JustAddedHeader(
 }
 
 @Composable
-private fun AddedCover(
+private fun AddedRow(
     song: Song,
+    age: String,
     onClick: () -> Unit,
 ) {
-    val mark = playingMark(song.id)
-    Column(Modifier.width(CoverSize).clip(MaterialTheme.shapes.medium).clickable(onClick = onClick)) {
-        MarkedCover(mark, CoverSize) { AlbumArt(song, CoverSize) }
-        Text(
-            text = song.title,
-            style = MaterialTheme.typography.titleMedium.marked(mark),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = Spacing.xxs),
-        )
-        Text(
-            text = song.artistName,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(bottom = Spacing.xs),
-        )
-    }
+    SongRow(
+        song = song,
+        onClick = onClick,
+        subtitle = song.artistName,
+        trailing = {
+            Text(
+                age,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = Spacing.xs),
+            )
+        },
+    )
 }

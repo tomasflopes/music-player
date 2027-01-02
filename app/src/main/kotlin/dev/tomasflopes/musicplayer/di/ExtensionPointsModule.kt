@@ -19,11 +19,10 @@ import dev.tomasflopes.musicplayer.ui.home.sections.DynamicListsSection
 import dev.tomasflopes.musicplayer.ui.home.sections.JustAddedSection
 import dev.tomasflopes.musicplayer.ui.home.sections.LanesSection
 import dev.tomasflopes.musicplayer.ui.home.sections.ListTileLook
-import dev.tomasflopes.musicplayer.ui.home.sections.MixesSection
-import dev.tomasflopes.musicplayer.ui.home.sections.PlaylistsSection
 import dev.tomasflopes.musicplayer.ui.home.sections.RecentlyAddedTileLook
 import dev.tomasflopes.musicplayer.ui.home.sections.RewindTileLook
 import dev.tomasflopes.musicplayer.ui.home.sections.TopHundredTileLook
+import dev.tomasflopes.musicplayer.ui.home.sections.YoursSection
 import dev.tomasflopes.musicplayer.ui.settings.CrossfadeSettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.ExtendSingleSongsSettingsEntry
 import dev.tomasflopes.musicplayer.ui.settings.SettingsEntry
@@ -67,15 +66,11 @@ abstract class ExtensionPointsModule {
 
     @Binds
     @IntoSet
-    abstract fun mixesSection(section: MixesSection): HomeSection
+    abstract fun yoursSection(section: YoursSection): HomeSection
 
     @Binds
     @IntoSet
     abstract fun dynamicListsSection(section: DynamicListsSection): HomeSection
-
-    @Binds
-    @IntoSet
-    abstract fun playlistsSection(section: PlaylistsSection): HomeSection
 
     @Multibinds
     abstract fun settingsEntries(): Set<SettingsEntry>
