@@ -25,6 +25,8 @@ data class DeezerTrack(
     val durationSec: Int,
     val number: Int,
     val disc: Int,
+    val id: Long = 0,
+    val artist: String = "",
 )
 
 data class DeezerArtist(
@@ -73,6 +75,8 @@ object DeezerAlbumParser {
                     item.number("duration") ?: 0,
                     number,
                     item.number("disk_number") ?: 1,
+                    item["id"]?.jsonPrimitive?.longOrNull ?: 0,
+                    (item["artist"] as? JsonObject)?.text("name").orEmpty(),
                 )
             }
         }

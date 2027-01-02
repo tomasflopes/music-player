@@ -188,6 +188,21 @@ object Migrations {
             }
         }
 
+    val MIGRATION_12_13 =
+        object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `album_track_lookup` ADD COLUMN `tracks_known` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `album_missing_track` (`album_id` INTEGER NOT NULL, " +
+                        "`track_id` INTEGER NOT NULL, `title` TEXT NOT NULL, `artist` TEXT NOT NULL, " +
+                        "`track_number` INTEGER NOT NULL, `disc_number` INTEGER NOT NULL, " +
+                        "`duration_sec` INTEGER NOT NULL, `hidden` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`album_id`, `track_id`), FOREIGN KEY(`album_id`) REFERENCES `album`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE )",
+                )
+            }
+        }
+
     val ALL: Array<Migration> =
         arrayOf(
             MIGRATION_1_2,
@@ -201,5 +216,6 @@ object Migrations {
             MIGRATION_9_10,
             MIGRATION_10_11,
             MIGRATION_11_12,
+            MIGRATION_12_13,
         )
 }

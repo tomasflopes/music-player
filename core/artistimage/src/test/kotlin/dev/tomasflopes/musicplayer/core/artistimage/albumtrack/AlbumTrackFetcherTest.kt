@@ -15,6 +15,8 @@ import dev.tomasflopes.musicplayer.core.search.TextNormalizer
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 private const val NOW = 100L * 24 * 60 * 60 * 1000
@@ -43,13 +45,15 @@ private class Track(
     val disc: Int = 1,
     val seconds: Int = 100,
     val short: String = title,
+    val id: Long = number.toLong(),
 )
 
 private fun tracksJson(
     vararg tracks: Track,
     more: Boolean = false,
 ) = tracks.joinToString(",", """{"data":[""", if (more) """],"next":"x"}""" else "]}") {
-    """{"title":"${it.title}","title_short":"${it.short}","duration":${it.seconds},""" +
+    """{"id":${it.id},"artist":{"name":"The Testers"},""" +
+        """"title":"${it.title}","title_short":"${it.short}","duration":${it.seconds},""" +
         """"track_position":${it.number},"disk_number":${it.disc}}"""
 }
 
@@ -267,4 +271,30 @@ class AlbumTrackFetcherTest {
 
             assertEquals(mapOf(2L to (1 to 2), 3L to (1 to 3)), found)
         }
+
+    @Test
+    fun `on a tie the edition with the fewest tracks wins and its other tracks are missing`() =
+        runTest {
+            deezer.albums = { editionsJson(DELUXE to "Made Up Record (Deluxe)", NORMAL to "Made Up Record") }
+            val normal = arrayOf(Track("Red Lantern", 1), Track("Blue Harbour", 2), Track("Green Field", 3))
+            deezer.tracks = { id, _ ->
+                if (id == NORMAL) tracksJson(*normal) else tracksJson(*normal, Track("Bonus Tide", 4))
+            }
+
+            fetcher.run()
+
+            assertEquals(
+                listOf(MissingTrack(3, "Green Field", "The Testers", 3, 1, 100)),
+                store.kept[AlbumId(1)]?.missing,
+            )
+        }
+
+    @Test
+    fun `a found album whose tracks are not known is asked once more`() {
+        val songs = listOf(song(1, "Red Lantern"))
+        val old = TrackLookup(true, NOW, trackSignature(songs))
+
+        assertTrue(album(*songs.toTypedArray()).copy(lookup = old).needsSearch(NOW))
+        assertFalse(album(*songs.toTypedArray()).copy(lookup = old.copy(tracksKnown = true)).needsSearch(NOW))
+    }
 }

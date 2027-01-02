@@ -346,6 +346,32 @@ class MusicDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migration12To13KeepsTheLookupsAndAddsTheMissingTracks() {
+        helper.createDatabase(db, 12).use { v12 ->
+            v12.execSQL("INSERT INTO album (id, title, sort_title, album_artist) VALUES (3, 'A', 'a', 'B')")
+            v12.execSQL("INSERT INTO album_track_lookup (album_id, found, checked_at, signature) VALUES (3, 1, 1, 's')")
+        }
+
+        helper.runMigrationsAndValidate(db, 13, true, Migrations.MIGRATION_12_13).use { v13 ->
+            v13.execSQL("PRAGMA foreign_keys = ON")
+            v13.query("SELECT found, tracks_known FROM album_track_lookup").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(1, it.getInt(0))
+                assertEquals(0, it.getInt(1))
+            }
+            v13.execSQL(
+                "INSERT INTO album_missing_track (album_id, track_id, title, artist, track_number, disc_number, " +
+                    "duration_sec, hidden) VALUES (3, 9, 'T', 'B', 2, 1, 100, 0)",
+            )
+            v13.execSQL("DELETE FROM album WHERE id = 3")
+            v13.query("SELECT COUNT(*) FROM album_missing_track").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(0, it.getInt(0))
+            }
+        }
+    }
+
     private fun foreignKeys(
         database: androidx.sqlite.db.SupportSQLiteDatabase,
         table: String,

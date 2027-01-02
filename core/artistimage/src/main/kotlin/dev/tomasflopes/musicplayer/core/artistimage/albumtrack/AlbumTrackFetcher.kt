@@ -30,6 +30,8 @@ fun trackSignature(songs: List<AlbumSong>): String =
 fun UnnumberedAlbum.needsSearch(nowMs: Long): Boolean =
     lookup == null ||
         lookup.signature != trackSignature(songs) ||
+        lookup.found &&
+        !lookup.tracksKnown ||
         !lookup.found &&
         nowMs - lookup.checkedAtMs >= NONE_FOUND_TRUSTED_MS
 
@@ -92,18 +94,42 @@ class AlbumTrackFetcher(
         editions: List<DeezerAlbumHit>,
     ): DeezerAnswer<AlbumTracks> {
         var best = emptyList<SongNumber>()
+        var bestTracks = emptyList<DeezerTrack>()
         var refused: DeezerAnswer.NoHits? = null
         for (edition in editions) {
             when (val tracks = tracksOf(edition.id)) {
-                is DeezerAnswer.Hits -> songs.match(album.songs, tracks.hits).let { if (it.size > best.size) best = it }
+                is DeezerAnswer.Hits -> {
+                    val matched = songs.match(album.songs, tracks.hits)
+                    val closer = matched.size == best.size && tracks.hits.size < bestTracks.size
+                    if (matched.size > best.size || closer) {
+                        best = matched
+                        bestTracks = tracks.hits
+                    }
+                }
                 is DeezerAnswer.NoHits -> refused = tracks
             }
             if (refused != null) break
         }
         val accepted = best.size >= MIN_MATCHES && best.size * 2 >= album.songs.size
-        val lookup = TrackLookup(accepted, time.nowMs(), trackSignature(album.songs))
-        return refused
-            ?: DeezerAnswer.Hits(listOf(AlbumTracks(album.id, lookup, if (accepted) best else emptyList())))
+        val lookup = TrackLookup(accepted, time.nowMs(), trackSignature(album.songs), tracksKnown = true)
+        val tracks =
+            if (accepted) {
+                AlbumTracks(album.id, lookup, best, missing(bestTracks, best))
+            } else {
+                AlbumTracks(album.id, lookup, emptyList())
+            }
+        return refused ?: DeezerAnswer.Hits(listOf(tracks))
+    }
+
+    private fun missing(
+        tracks: List<DeezerTrack>,
+        matched: List<SongNumber>,
+    ): List<MissingTrack> {
+        val taken = matched.map { it.disc to it.number }.toSet()
+        return tracks
+            .filter { it.id != 0L && (it.disc to it.number) !in taken }
+            .distinctBy { it.id }
+            .map { MissingTrack(it.id, it.title, it.artist, it.number, it.disc, it.durationSec) }
     }
 
     private suspend fun tracksOf(albumId: Long): DeezerAnswer<DeezerTrack> {

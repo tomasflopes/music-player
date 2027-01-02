@@ -47,4 +47,28 @@ data class AlbumTrackLookupEntity(
     val found: Boolean,
     @ColumnInfo(name = "checked_at") val checkedAt: Long,
     val signature: String,
+    @ColumnInfo(name = "tracks_known", defaultValue = "0") val tracksKnown: Boolean = false,
+)
+
+@Entity(
+    tableName = "album_missing_track",
+    primaryKeys = ["album_id", "track_id"],
+    foreignKeys = [
+        ForeignKey(
+            entity = AlbumEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["album_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+)
+data class AlbumMissingTrackEntity(
+    @ColumnInfo(name = "album_id") val albumId: Long,
+    @ColumnInfo(name = "track_id") val trackId: Long,
+    val title: String,
+    val artist: String,
+    @ColumnInfo(name = "track_number") val trackNumber: Int,
+    @ColumnInfo(name = "disc_number") val discNumber: Int,
+    @ColumnInfo(name = "duration_sec") val durationSec: Int,
+    val hidden: Boolean = false,
 )

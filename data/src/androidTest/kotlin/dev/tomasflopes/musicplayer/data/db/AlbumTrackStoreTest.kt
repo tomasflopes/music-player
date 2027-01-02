@@ -2,6 +2,7 @@ package dev.tomasflopes.musicplayer.data.db
 
 import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.AlbumTrackProgress
 import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.AlbumTracks
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.MissingTrack
 import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.SongNumber
 import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.TrackLookup
 import dev.tomasflopes.musicplayer.core.model.AlbumId
@@ -150,5 +151,52 @@ class AlbumTrackStoreTest {
             db.songScanDao().setInLibrary(b, true)
 
             assertEquals(listOf(Triple("b.mp3", null, null)), listed(two.album))
+        }
+
+    @Test
+    fun aNewLookupReplacesTheMissingTracksButKeepsThemHidden() =
+        runBlocking {
+            val two = fixture("a.mp3", "b.mp3")
+
+            fun lookup(vararg ids: Long) =
+                AlbumTracks(
+                    AlbumId(two.album),
+                    TrackLookup(true, 5, "signature", tracksKnown = true),
+                    emptyList(),
+                    ids.map { MissingTrack(it, "T$it", "A", it.toInt(), 1, 100) },
+                )
+
+            fun rows() =
+                db.query("SELECT track_id, hidden FROM album_missing_track ORDER BY track_id", null).use {
+                    buildList { while (it.moveToNext()) add(it.getLong(0) to it.getInt(1)) }
+                }
+
+            store.keep(listOf(lookup(3, 4)))
+            db.openHelper.writableDatabase.execSQL("UPDATE album_missing_track SET hidden = 1 WHERE track_id = 4")
+            store.keep(listOf(lookup(4, 5)))
+
+            assertEquals(listOf(4L to 1, 5L to 0), rows())
+
+            two.songs.forEach { db.songScanDao().setInLibrary(it, false) }
+            store.forgetDeparted()
+
+            assertEquals(emptyList<Pair<Long, Int>>(), rows())
+        }
+
+    @Test
+    fun aFoundAlbumIsStillAskedAfterASongBringsItsOwnNumber() =
+        runBlocking {
+            val two = fixture("a.mp3", "b.mp3")
+            keep(two.album)
+
+            db.songScanDao().insert(songEntity("c.mp3", two.artist, two.album, track = 3))
+
+            assertEquals(
+                3,
+                store
+                    .unnumberedAlbums()
+                    .single()
+                    .songs.size,
+            )
         }
 }

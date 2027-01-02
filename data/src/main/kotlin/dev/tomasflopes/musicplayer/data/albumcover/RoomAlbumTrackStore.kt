@@ -10,6 +10,8 @@ import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.data.db.dao.AlbumCoverDao
 import dev.tomasflopes.musicplayer.data.db.dao.AlbumTrackDao
+import dev.tomasflopes.musicplayer.data.db.dao.KeptAlbum
+import dev.tomasflopes.musicplayer.data.db.entity.AlbumMissingTrackEntity
 import dev.tomasflopes.musicplayer.data.db.entity.AlbumTrackEntity
 import dev.tomasflopes.musicplayer.data.db.entity.AlbumTrackLookupEntity
 import kotlinx.coroutines.flow.Flow
@@ -34,7 +36,9 @@ class RoomAlbumTrackStore(
                     first.albumArtist,
                     rows.map { it.songArtist }.distinct(),
                     rows.map { AlbumSong(SongId(it.songId), it.songTitle, it.durationMs) },
-                    first.signature?.let { TrackLookup(first.found == true, first.checkedAt ?: 0, it) },
+                    first.signature?.let {
+                        TrackLookup(first.found == true, first.checkedAt ?: 0, it, first.tracksKnown == true)
+                    },
                 )
             }.sortedByDescending { plays[it.id.value] ?: 0 }
     }
@@ -44,8 +48,27 @@ class RoomAlbumTrackStore(
             albums.map { album ->
                 val id = album.album.value
                 val lookup = album.lookup
-                AlbumTrackLookupEntity(id, lookup.found, lookup.checkedAtMs, lookup.signature) to
-                    album.numbers.map { AlbumTrackEntity(it.song.value, id, it.number, it.disc) }
+                KeptAlbum(
+                    AlbumTrackLookupEntity(
+                        id,
+                        lookup.found,
+                        lookup.checkedAtMs,
+                        lookup.signature,
+                        lookup.tracksKnown,
+                    ),
+                    album.numbers.map { AlbumTrackEntity(it.song.value, id, it.number, it.disc) },
+                    album.missing.map {
+                        AlbumMissingTrackEntity(
+                            id,
+                            it.trackId,
+                            it.title,
+                            it.artist,
+                            it.number,
+                            it.disc,
+                            it.durationSec,
+                        )
+                    },
+                )
             },
         )
 
@@ -57,6 +80,6 @@ class RoomAlbumTrackStore(
     override fun observeLookup(album: AlbumId): Flow<TrackLookup?> =
         dao
             .observeLookup(album.value)
-            .map { row -> row?.let { TrackLookup(it.found, it.checkedAt, it.signature) } }
+            .map { row -> row?.let { TrackLookup(it.found, it.checkedAt, it.signature, it.tracksKnown) } }
             .distinctUntilChanged()
 }

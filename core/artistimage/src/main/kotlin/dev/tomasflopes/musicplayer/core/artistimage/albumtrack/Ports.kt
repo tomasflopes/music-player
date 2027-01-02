@@ -14,6 +14,7 @@ data class TrackLookup(
     val found: Boolean,
     val checkedAtMs: Long,
     val signature: String,
+    val tracksKnown: Boolean = false,
 )
 
 data class UnnumberedAlbum(
@@ -33,10 +34,20 @@ data class SongNumber(
     val disc: Int,
 )
 
+data class MissingTrack(
+    val trackId: Long,
+    val title: String,
+    val artist: String,
+    val number: Int,
+    val disc: Int,
+    val durationSec: Int,
+)
+
 data class AlbumTracks(
     val album: AlbumId,
     val lookup: TrackLookup,
     val numbers: List<SongNumber>,
+    val missing: List<MissingTrack> = emptyList(),
 )
 
 data class AlbumTrackProgress(

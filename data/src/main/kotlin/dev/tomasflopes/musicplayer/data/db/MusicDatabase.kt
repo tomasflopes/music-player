@@ -26,6 +26,7 @@ import dev.tomasflopes.musicplayer.data.db.dao.StyleDao
 import dev.tomasflopes.musicplayer.data.db.dao.SyncedFileDao
 import dev.tomasflopes.musicplayer.data.db.entity.AlbumCoverEntity
 import dev.tomasflopes.musicplayer.data.db.entity.AlbumEntity
+import dev.tomasflopes.musicplayer.data.db.entity.AlbumMissingTrackEntity
 import dev.tomasflopes.musicplayer.data.db.entity.AlbumTrackEntity
 import dev.tomasflopes.musicplayer.data.db.entity.AlbumTrackLookupEntity
 import dev.tomasflopes.musicplayer.data.db.entity.AnalysisFailureEntity
@@ -50,7 +51,7 @@ import dev.tomasflopes.musicplayer.data.db.entity.StyleEntity
 import dev.tomasflopes.musicplayer.data.db.entity.SyncedFileEntity
 
 @Database(
-    version = 12,
+    version = 13,
     exportSchema = true,
     entities = [
         SongEntity::class,
@@ -77,6 +78,7 @@ import dev.tomasflopes.musicplayer.data.db.entity.SyncedFileEntity
         AlbumTrackLookupEntity::class,
         StyleEntity::class,
         SongStyleEntity::class,
+        AlbumMissingTrackEntity::class,
     ],
 )
 @TypeConverters(Converters::class)
