@@ -1,5 +1,6 @@
 package dev.tomasflopes.musicplayer.ui.library.album
 
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.MissingTrack
 import dev.tomasflopes.musicplayer.core.model.Album
 import dev.tomasflopes.musicplayer.core.model.Song
 
@@ -31,6 +32,7 @@ sealed interface AlbumUiState {
         val songs: List<Song>,
         val entries: List<AlbumEntry>,
         val order: AlbumOrderNotice?,
+        val missing: List<MissingTrack> = emptyList(),
     ) : AlbumUiState {
         val canChangeCover: Boolean get() = songs.isNotEmpty() && songs.none { it.hasCover && it.keptCover == null }
     }

@@ -10,13 +10,20 @@ import dev.tomasflopes.musicplayer.core.artistimage.albumcover.CoverlessAlbum
 import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.AlbumTrackProgress
 import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.AlbumTrackStore
 import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.AlbumTracks
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.KnownAlbum
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.LibrarySong
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.MissingSongStore
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.MissingSongs
 import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.TrackLookup
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.TrackMatch
 import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.UnnumberedAlbum
 import dev.tomasflopes.musicplayer.core.model.AlbumId
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 class FakeAlbumCovers :
     AlbumCoverSettings,
@@ -55,6 +62,29 @@ class FakeAlbumCovers :
 
     override suspend fun forgetDeparted() = Unit
 }
+
+class FakeMissingSongStore : MissingSongStore {
+    val known = MutableStateFlow(emptyList<KnownAlbum>())
+
+    override fun observeKnown(album: AlbumId?): Flow<List<KnownAlbum>> =
+        known.map { all -> all.filter { album == null || it.id == album } }
+
+    override suspend fun songsBy(artistKeys: Set<String>) = emptyList<LibrarySong>()
+
+    override suspend fun setHidden(
+        album: AlbumId,
+        trackId: Long,
+        hidden: Boolean,
+    ) = known.update { all ->
+        all.map { known ->
+            val unmatched = known.unmatched.map { if (it.trackId == trackId) it.copy(hidden = hidden) else it }
+            if (known.id == album) known.copy(unmatched = unmatched) else known
+        }
+    }
+}
+
+fun fakeMissingSongs(store: MissingSongStore = FakeMissingSongStore()) =
+    MissingSongs(store, { setOf(it) }, TrackMatch({ a, b -> a == b }, { setOf(it) }), Dispatchers.Unconfined)
 
 class FakeAlbumTracks : AlbumTrackStore {
     val progress = MutableStateFlow(AlbumTrackProgress(0, 0))

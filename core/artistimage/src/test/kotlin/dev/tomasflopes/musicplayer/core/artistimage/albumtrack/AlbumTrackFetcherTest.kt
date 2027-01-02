@@ -297,4 +297,16 @@ class AlbumTrackFetcherTest {
         assertTrue(album(*songs.toTypedArray()).copy(lookup = old).needsSearch(NOW))
         assertFalse(album(*songs.toTypedArray()).copy(lookup = old.copy(tracksKnown = true)).needsSearch(NOW))
     }
+
+    @Test
+    fun `a missing song that arrives is matched again and is no longer missing`() =
+        runTest {
+            val tracks = arrayOf(Track("Red Lantern", 1), Track("Blue Harbour", 2), Track("Green Field", 3))
+            match(arrayOf(song(1, "Red Lantern"), song(2, "Blue Harbour")), *tracks)
+            store.albums = listOf(album(song(1, "Red Lantern"), song(2, "Blue Harbour"), song(3, "Green Field")))
+
+            fetcher.run()
+
+            assertEquals(emptyList<MissingTrack>(), store.kept[AlbumId(1)]?.missing)
+        }
 }

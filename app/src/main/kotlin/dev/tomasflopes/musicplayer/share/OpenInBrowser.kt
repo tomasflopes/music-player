@@ -6,6 +6,7 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.core.net.toUri
 
+internal const val ADD_PAGE_NOT_SET = "Set the Add music page in Library sync first"
 private const val NO_BROWSER = "No browser on this phone"
 
 fun openInBrowser(

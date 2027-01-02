@@ -66,7 +66,7 @@ import dev.tomasflopes.musicplayer.ui.theme.tabular
 
 private val NameMax = 32.dp
 private val NameMin = 22.dp
-private val NumberWidth = 24.sp
+internal val NumberWidth = 24.sp
 private val NoticeIcon = 16.dp
 
 @Composable
@@ -103,6 +103,7 @@ private fun ReadyContent(
         )
     }
     val picture = ready.cover ?: ready.songs.firstOrNull()
+    val missing = rememberMissingSection(ready, viewModel)
     DetailPage(
         name = ready.album.title,
         nameMax = NameMax,
@@ -128,6 +129,7 @@ private fun ReadyContent(
                     TrackRow(entry.song, ready.album, viewModel, selection) { viewModel.onTrackClick(entry.index) }
             }
         }
+        missingSongs(missing)
     }
     AlbumMenu(ready, menuOpen, onDismiss = { menuOpen = false })
 }

@@ -2,18 +2,24 @@ package dev.tomasflopes.musicplayer.ui.library.album
 
 import dev.tomasflopes.musicplayer.core.artistimage.OnlineMode
 import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.AlbumSong
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.KnownAlbum
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.MissingTrack
 import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.TrackLookup
 import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.trackSignature
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.AlbumOrder
 import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.ref
+import dev.tomasflopes.musicplayer.core.model.undo.SingleUndoSlot
 import dev.tomasflopes.musicplayer.fakes.FakeAlbumCovers
 import dev.tomasflopes.musicplayer.fakes.FakeAlbumReader
 import dev.tomasflopes.musicplayer.fakes.FakeAlbumTracks
+import dev.tomasflopes.musicplayer.fakes.FakeMissingSongStore
 import dev.tomasflopes.musicplayer.fakes.FakePlaybackController
 import dev.tomasflopes.musicplayer.fakes.FakeSongReader
+import dev.tomasflopes.musicplayer.fakes.FakeSyncSettingsStore
 import dev.tomasflopes.musicplayer.fakes.MainDispatcherExtension
+import dev.tomasflopes.musicplayer.fakes.fakeMissingSongs
 import dev.tomasflopes.musicplayer.fakes.testAlbum
 import dev.tomasflopes.musicplayer.fakes.testSong
 import dev.tomasflopes.musicplayer.playback.PlayRequest
@@ -82,8 +88,22 @@ class AlbumViewModelTest {
     private val tracks = FakeAlbumTracks()
     private val covers = FakeAlbumCovers()
 
+    private val missingStore = FakeMissingSongStore()
+    private val syncSettings = FakeSyncSettingsStore()
+    private val undo = SingleUndoSlot()
+
     private fun TestScope.open(id: Long = 10): AlbumViewModel {
-        val viewModel = AlbumViewModel(playback, songs, albums, tracks, covers)
+        val viewModel =
+            AlbumViewModel(
+                playback,
+                songs,
+                albums,
+                tracks,
+                covers,
+                fakeMissingSongs(missingStore),
+                syncSettings,
+                undo,
+            )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
         viewModel.open(AlbumId(id))
         return viewModel
@@ -251,5 +271,27 @@ class AlbumViewModelTest {
 
             assertEquals(listOf(listOf(discOneTrackTwo.ref)), playback.playNextCalls)
             assertEquals(listOf(listOf(discTwoTrackOne.ref)), playback.addToQueueCalls)
+        }
+
+    @Test
+    fun `missing songs are listed apart, open the add page and can be hidden and brought back`() =
+        runTest {
+            val mine = unnumbered.map { AlbumSong(it.id, it.title, it.durationMs) }
+            val track = MissingTrack(9, "Green Field", "", 3, 1, 100)
+            missingStore.known.value =
+                listOf(KnownAlbum(AlbumId(14), mine, trackSignature(mine), 2, listOf(track)))
+            val viewModel = open(id = 14)
+
+            assertEquals(listOf(track), viewModel.ready().missing)
+            assertEquals(unnumbered, viewModel.ready().songs)
+            assertNull(viewModel.addLink(track))
+            syncSettings.setAddMusicPage("https://add.example")
+            assertEquals("https://add.example/?add=Sample%20-%20Green%20Field", viewModel.addLink(track))
+
+            viewModel.onHideMissing(track)
+            assertEquals(listOf(true), viewModel.ready().missing.map { it.hidden })
+
+            undo.undo(checkNotNull(undo.pending.value).id)
+            assertEquals(listOf(false), viewModel.ready().missing.map { it.hidden })
         }
 }

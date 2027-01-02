@@ -6,6 +6,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tomasflopes.musicplayer.core.artistimage.OnlineMode
 import dev.tomasflopes.musicplayer.core.artistimage.albumcover.AlbumCoverSettings
 import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.AlbumTrackStore
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.MissingSongs
+import dev.tomasflopes.musicplayer.core.artistimage.albumtrack.MissingTrack
 import dev.tomasflopes.musicplayer.core.model.AlbumId
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.disc
@@ -13,6 +15,9 @@ import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.ports.AlbumReader
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.ref
+import dev.tomasflopes.musicplayer.core.model.undo.UndoSlot
+import dev.tomasflopes.musicplayer.core.sync.AddMusicLink
+import dev.tomasflopes.musicplayer.core.sync.SyncSettingsStore
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.ui.WhileSubscribed
 import dev.tomasflopes.musicplayer.ui.playFrom
@@ -21,9 +26,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -36,6 +44,9 @@ class AlbumViewModel
         private val albumReader: AlbumReader,
         private val trackStore: AlbumTrackStore,
         private val onlineSettings: AlbumCoverSettings,
+        private val missingSongs: MissingSongs,
+        private val syncSettings: SyncSettingsStore,
+        private val undo: UndoSlot,
     ) : ViewModel() {
         private val albumId = MutableStateFlow<AlbumId?>(null)
 
@@ -58,6 +69,25 @@ class AlbumViewModel
 
         fun onAddToQueue(song: Song) = playback.addToQueue(listOf(song.ref))
 
+        suspend fun addLink(track: MissingTrack): String? {
+            val ready = state.value as? AlbumUiState.Ready ?: return null
+            val artist = track.artist.ifBlank { ready.album.albumArtist }
+            return AddMusicLink.of(syncSettings.settings.first().addMusicPage, "$artist - ${track.title}")
+        }
+
+        fun onHideMissing(track: MissingTrack) {
+            val album = albumId.value ?: return
+            viewModelScope.launch {
+                missingSongs.setHidden(album, track.trackId, true)
+                undo.offer("Hid \"${track.title}\"") { missingSongs.setHidden(album, track.trackId, false) }
+            }
+        }
+
+        fun onShowMissing(track: MissingTrack) {
+            val album = albumId.value ?: return
+            viewModelScope.launch { missingSongs.setHidden(album, track.trackId, false) }
+        }
+
         private fun start(
             startIndex: Int,
             shuffle: Boolean,
@@ -73,13 +103,14 @@ class AlbumViewModel
                 songReader.observeAlbumSongs(id),
                 trackStore.observeLookup(id),
                 onlineSettings.mode,
-            ) { album, songs, lookup, mode ->
+                missingSongs.observe(id).onStart { emit(emptyList()) },
+            ) { album, songs, lookup, mode, missing ->
                 if (album == null) {
                     AlbumUiState.NotFound
                 } else {
                     val cover = songs.firstOrNull { it.id == album.coverSongId }
                     val order = albumOrderNotice(songs, lookup, online = mode != OnlineMode.OFF)
-                    AlbumUiState.Ready(album, cover, songs, entriesOf(songs), order)
+                    AlbumUiState.Ready(album, cover, songs, entriesOf(songs), order, missing)
                 }
             }
 

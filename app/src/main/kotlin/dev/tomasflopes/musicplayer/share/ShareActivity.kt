@@ -14,8 +14,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-private const val NOT_SET = "Set the Add music page in Library sync first"
-
 @AndroidEntryPoint
 class ShareActivity : ComponentActivity() {
     @Inject lateinit var settings: SyncSettingsStore
@@ -32,7 +30,7 @@ class ShareActivity : ComponentActivity() {
     }
 
     private fun openSettings() {
-        Toast.makeText(this, NOT_SET, Toast.LENGTH_LONG).show()
+        Toast.makeText(this, ADD_PAGE_NOT_SET, Toast.LENGTH_LONG).show()
         startActivity(
             Intent(this, MainActivity::class.java)
                 .setAction(ShortcutIntents.ACTION_OPEN_LIBRARY_SYNC)
