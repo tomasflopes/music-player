@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tomasflopes.musicplayer.core.analysis.ActiveProfilerVersion
-import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
 import dev.tomasflopes.musicplayer.core.taste.config.LaneConfig
@@ -27,7 +26,6 @@ data class LaneItem(
     val day: LaneDay,
     val name: String,
     val artists: String,
-    val cover: Song?,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -64,7 +62,6 @@ class LanesViewModel
                     day = LaneDay(lane.id, epochDay),
                     name = lane.name,
                     artists = songs.distinctBy { it.artistId }.take(2).joinToString { it.tagArtistName },
-                    cover = songs.firstOrNull { it.hasCover },
                 )
             }
         }

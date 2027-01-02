@@ -96,7 +96,7 @@ class LanesViewModelTest {
     }
 
     @Test
-    fun `all six cards in the day's order with name, two artists and a cover`() =
+    fun `all six cards in the day's order with name and two artists`() =
         runTest {
             val cards = viewModel().items.first { it.isNotEmpty() }
 
@@ -108,7 +108,6 @@ class LanesViewModelTest {
             for (card in cards) {
                 val seeds = lanes.seeds(card.day)
                 assertEquals("${seeds[0].tagArtistName}, ${seeds[1].tagArtistName}", card.artists)
-                assertEquals(seeds[0], card.cover)
             }
         }
 

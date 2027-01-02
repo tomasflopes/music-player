@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -77,14 +78,16 @@ internal fun rememberArtistImage(
 internal fun InitialsTile(
     text: String,
     size: Dp,
+    ground: Color = MaterialTheme.colorScheme.primary,
+    ink: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
     Box(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary),
+        modifier = Modifier.fillMaxSize().background(ground),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            color = MaterialTheme.colorScheme.onPrimary,
+            color = ink,
             fontWeight = FontWeight.Bold,
             fontSize = with(LocalDensity.current) { (size * INITIALS_TEXT_RATIO).toSp() },
         )

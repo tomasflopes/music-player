@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomasflopes.musicplayer.ui.artistmix.ArtistMixCard
@@ -31,7 +34,13 @@ class ArtistMixesSection
             val items by viewModel.items.collectAsStateWithLifecycle()
             if (items.isEmpty()) return
             Column {
-                SectionHeader("Artist mixes", Modifier.padding(top = Spacing.l, bottom = Spacing.xxs))
+                SectionHeader("Artist mixes", Modifier.padding(top = Spacing.l), verticalPadding = 0.dp)
+                Text(
+                    "One artist and songs that sound close",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = Spacing.s, end = Spacing.s, bottom = Spacing.xs),
+                )
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = Spacing.s),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.s),
