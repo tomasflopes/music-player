@@ -43,7 +43,7 @@ class ArtistMixesSection
                 )
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = Spacing.s),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                 ) {
                     items(items, key = { it.artistId.value }) { item ->
                         ArtistMixCard(

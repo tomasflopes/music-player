@@ -28,7 +28,7 @@ import dev.tomasflopes.musicplayer.ui.components.rememberArtistImage
 import dev.tomasflopes.musicplayer.ui.library.artist.photoModel
 import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
-private val PhotoSize = 108.dp
+private val PhotoSize = 104.dp
 private const val NAME_LINES = 2
 
 @Composable

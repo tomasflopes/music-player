@@ -94,7 +94,7 @@ private fun TwoLineRow(
             Modifier
                 .fillMaxWidth()
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = longClickLabel)
-                .padding(horizontal = Spacing.s, vertical = Spacing.xxs),
+                .padding(horizontal = Spacing.s, vertical = Spacing.xxxs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading()

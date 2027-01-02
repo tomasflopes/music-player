@@ -35,11 +35,14 @@ import dev.tomasflopes.musicplayer.ui.theme.Spacing
 
 private val CardWidth = 200.dp
 private val CardHeight = 252.dp
+private val ArtHeight = 212.dp
 private val PlaySize = 36.dp
 private const val FADE_FROM = 0.45f
 private const val FADE_TO = 0.82f
 private const val NAME_LINES = 2
-private const val ARTIST_LINES = 2
+private const val ARTIST_LINES = 3
+private const val SCRIM_SOLID_FROM = 0.24f
+private const val SCRIM_ALPHA = 0.85f
 
 @Composable
 fun LaneCard(
@@ -60,14 +63,23 @@ fun LaneCard(
         contentColor = Color.White,
     ) {
         Box(Modifier.clearAndSetSemantics {}) {
-            MixArt(item.day.laneId, Modifier.fillMaxSize())
+            MixArt(item.day.laneId, Modifier.fillMaxWidth().height(ArtHeight))
             Box(
                 Modifier
                     .fillMaxSize()
                     .background(Brush.verticalGradient(FADE_FROM to Color.Transparent, FADE_TO to colours.ground)),
             )
             Row(
-                Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(Spacing.m),
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            SCRIM_SOLID_FROM to colours.ground.copy(alpha = SCRIM_ALPHA),
+                            1f to colours.ground,
+                        ),
+                    ).padding(start = Spacing.s, end = Spacing.s, top = Spacing.xxl, bottom = Spacing.s),
                 verticalAlignment = Alignment.Bottom,
             ) {
                 Column(Modifier.weight(1f).padding(end = Spacing.xxs)) {

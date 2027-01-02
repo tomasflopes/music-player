@@ -102,6 +102,7 @@ private fun AddedRow(
         song = song,
         onClick = onClick,
         subtitle = song.artistName,
+        verticalPadding = Spacing.xxxs,
         trailing = {
             Text(
                 age,
