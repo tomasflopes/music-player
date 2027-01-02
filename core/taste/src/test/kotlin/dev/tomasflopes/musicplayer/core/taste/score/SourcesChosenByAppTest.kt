@@ -41,6 +41,7 @@ class SourcesChosenByAppTest {
                 PlaySource.LANE to 1.0,
                 PlaySource.ARTIST_MIX to 1.0,
                 PlaySource.STATS to 0.0,
+                PlaySource.STYLE_MIX to 1.0,
             )
 
         val actual =
@@ -75,6 +76,7 @@ class SourcesChosenByAppTest {
                 PlaySource.LANE to -1.0,
                 PlaySource.ARTIST_MIX to -1.0,
                 PlaySource.STATS to -2.0,
+                PlaySource.STYLE_MIX to -1.0,
             )
 
         val actual =

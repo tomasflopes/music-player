@@ -7,6 +7,7 @@ import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.log.StartedBy
 import dev.tomasflopes.musicplayer.core.model.queue.LaneDay
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
+import dev.tomasflopes.musicplayer.core.model.styles.SongStyle
 import dev.tomasflopes.musicplayer.core.model.testSong
 import dev.tomasflopes.musicplayer.core.taste.config.Lane
 import dev.tomasflopes.musicplayer.core.taste.config.LaneConfig
@@ -63,6 +64,21 @@ class LaneMapTest {
         assertNull(map.laneOf(SongId(5)))
         assertNull(map.laneOf(SongId(6)))
         assertNull(map.laneOf(SongId(8)))
+    }
+
+    @Test
+    fun `given groups are kept in margin order, without unplaceable or wrong length songs`() {
+        val space = points((1L..4L).associateWith { 0f })
+        val library = listOf(song(1), song(2), song(3), song(4, durationMs = 600_001), song(5))
+        val placements = listOf(1L to 0.1, 2L to 0.9, 3L to 0.5, 4L to 1.0, 5L to 1.0, 6L to 1.0)
+
+        val map =
+            LaneMap.given(space, library, placements.map { SongStyle(SongId(it.first), 11, it.second) }, CONFIG)
+
+        assertEquals(listOf(2L, 3L, 1L), map.songs(11).map { it.id.value })
+        assertEquals(11, map.laneOf(SongId(1)))
+        assertNull(map.laneOf(SongId(4)))
+        assertNull(map.laneOf(SongId(5)))
     }
 
     @Test

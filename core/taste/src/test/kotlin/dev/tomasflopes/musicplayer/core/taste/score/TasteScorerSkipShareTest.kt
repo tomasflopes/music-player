@@ -77,7 +77,8 @@ class TasteScorerSkipShareTest {
     @Test
     fun `rows from every other source score exactly as with share 1`() {
         val others =
-            PlaySource.entries - setOf(PlaySource.MIX, PlaySource.RADIO, PlaySource.LANE, PlaySource.ARTIST_MIX)
+            PlaySource.entries -
+                setOf(PlaySource.MIX, PlaySource.RADIO, PlaySource.LANE, PlaySource.ARTIST_MIX, PlaySource.STYLE_MIX)
         val events =
             others.flatMapIndexed { index, source ->
                 val at = now - index * day

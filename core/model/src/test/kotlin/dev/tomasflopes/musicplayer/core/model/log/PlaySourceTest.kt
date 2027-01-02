@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test
 
 class PlaySourceTest {
     @Test
-    fun `source wire values are the design's 13 plus songs, artist, lane and artist mix`() {
+    fun `source wire values are the design's 13 plus songs, artist, lane, artist mix and style mix`() {
         val expected =
             setOf(
                 "shuffle_all",
@@ -31,6 +31,7 @@ class PlaySourceTest {
                 "lane",
                 "artist_mix",
                 "stats",
+                "style_mix",
             )
 
         assertEquals(expected, PlaySource.entries.map { it.wire }.toSet())
@@ -69,6 +70,7 @@ class PlaySourceTest {
                 PlaySource.LANE to PlaySource.LANE,
                 PlaySource.ARTIST_MIX to PlaySource.ARTIST_MIX,
                 PlaySource.STATS to PlaySource.STATS,
+                PlaySource.STYLE_MIX to PlaySource.STYLE_MIX,
             )
         val off =
             mapOf(
@@ -90,6 +92,7 @@ class PlaySourceTest {
                 PlaySource.LANE to PlaySource.LANE,
                 PlaySource.ARTIST_MIX to PlaySource.ARTIST_MIX,
                 PlaySource.STATS to PlaySource.STATS,
+                PlaySource.STYLE_MIX to PlaySource.STYLE_MIX,
             )
 
         assertEquals(on, PlaySource.entries.associateWith { it.withShuffle(true) })

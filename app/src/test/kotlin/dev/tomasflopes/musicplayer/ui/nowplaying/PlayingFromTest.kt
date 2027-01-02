@@ -33,6 +33,7 @@ class PlayingFromTest {
                 PlaySource.ARTIST to "Ada Finch",
                 PlaySource.LANE to "Dark and smooth",
                 PlaySource.ARTIST_MIX to "Nia Vale and similar",
+                PlaySource.STYLE_MIX to "Dark and smooth",
             )
 
         assertEquals(PlaySource.entries.toSet(), expected.keys)

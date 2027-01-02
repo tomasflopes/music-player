@@ -55,6 +55,7 @@ internal fun PlaySource.isChosenByApp(): Boolean =
         PlaySource.RADIO,
         PlaySource.LANE,
         PlaySource.ARTIST_MIX,
+        PlaySource.STYLE_MIX,
         -> true
         PlaySource.SHUFFLE_ALL,
         PlaySource.ARTIST_SHUFFLE,

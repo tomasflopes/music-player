@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tomasflopes.musicplayer.core.model.mixes.MixReader
 import dev.tomasflopes.musicplayer.core.model.playlists.PlaylistReader
 import dev.tomasflopes.musicplayer.core.model.ports.ArtistReader
+import dev.tomasflopes.musicplayer.core.model.styles.StyleSource
 import dev.tomasflopes.musicplayer.core.taste.config.LaneConfig
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.ui.WhileSubscribed
@@ -30,6 +31,7 @@ class PlayingFromViewModel
         playlists: PlaylistReader,
         lanes: LaneConfig,
         artists: ArtistReader,
+        styles: StyleSource,
     ) : ViewModel() {
         val name: StateFlow<String> =
             combine(
@@ -37,11 +39,14 @@ class PlayingFromViewModel
                 mixes.observeMixes(),
                 playlists.observePlaylists(),
                 artists.observeArtists(),
-            ) { state, mixList, playlistList, artistList ->
+                styles.observeStyles(),
+            ) { state, mixList, playlistList, artistList, styleList ->
                 val names =
                     SourceNames(
                         mix = mixList.firstOrNull { it.id.value == state.mixId }?.name,
-                        lane = lanes.lanes.firstOrNull { it.id == state.laneId }?.name,
+                        lane =
+                            lanes.lanes.firstOrNull { it.id == state.laneId }?.name
+                                ?: styleList.firstOrNull { it.id == state.laneId }?.name,
                         playlist = playlistList.firstOrNull { it.id.value == state.playlistId }?.name,
                         mixArtist = artistList.firstOrNull { it.id.value == state.artistMixId }?.name,
                     )

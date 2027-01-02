@@ -21,4 +21,6 @@ data class Styles(
 
 interface StyleSource {
     fun observe(): Flow<Styles>
+
+    fun observeStyles(): Flow<List<Style>>
 }

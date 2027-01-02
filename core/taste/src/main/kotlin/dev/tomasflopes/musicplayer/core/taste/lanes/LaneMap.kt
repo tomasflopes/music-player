@@ -3,6 +3,7 @@ package dev.tomasflopes.musicplayer.core.taste.lanes
 import dev.tomasflopes.musicplayer.core.model.Song
 import dev.tomasflopes.musicplayer.core.model.SongId
 import dev.tomasflopes.musicplayer.core.model.sound.SoundSpace
+import dev.tomasflopes.musicplayer.core.model.styles.SongStyle
 import dev.tomasflopes.musicplayer.core.taste.config.Lane
 import dev.tomasflopes.musicplayer.core.taste.config.LaneConfig
 import kotlin.math.sqrt
@@ -28,12 +29,34 @@ class LaneMap private constructor(
             val placed =
                 library.mapNotNull { song ->
                     val row = space.indexOf(song.id.value)
-                    if (row < 0 || song.durationMs !in config.minDurationMs..config.maxDurationMs) {
+                    if (row < 0 || !config.fits(song)) {
                         null
                     } else {
                         place(song, space, row, levels[row], config.lanes)
                     }
                 }
+            return sorted(placed)
+        }
+
+        fun given(
+            space: SoundSpace,
+            library: List<Song>,
+            placements: List<SongStyle>,
+            config: LaneConfig = LaneConfig(),
+        ): LaneMap {
+            val songs = library.associateBy { it.id }
+            return sorted(
+                placements.mapNotNull { placement ->
+                    songs[placement.songId]
+                        ?.takeIf { space.indexOf(it.id.value) >= 0 && config.fits(it) }
+                        ?.let { Placed(it, placement.styleId, placement.margin) }
+                },
+            )
+        }
+
+        private fun LaneConfig.fits(song: Song) = song.durationMs in minDurationMs..maxDurationMs
+
+        private fun sorted(placed: List<Placed>): LaneMap {
             val byLane =
                 placed
                     .sortedWith(compareByDescending<Placed> { it.margin }.thenBy { it.song.id.value })

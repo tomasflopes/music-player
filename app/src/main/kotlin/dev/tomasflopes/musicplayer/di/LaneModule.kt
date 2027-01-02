@@ -8,6 +8,7 @@ import dev.tomasflopes.musicplayer.core.analysis.ActiveProfilerVersion
 import dev.tomasflopes.musicplayer.core.model.ports.PlayEventSource
 import dev.tomasflopes.musicplayer.core.model.ports.SongReader
 import dev.tomasflopes.musicplayer.core.model.ports.SoundVectorSource
+import dev.tomasflopes.musicplayer.core.model.styles.StyleSource
 import dev.tomasflopes.musicplayer.core.taste.config.LaneConfig
 import dev.tomasflopes.musicplayer.core.taste.config.MixConfig
 import dev.tomasflopes.musicplayer.core.taste.config.TasteConfig
@@ -35,9 +36,10 @@ object LaneModule {
         version: ActiveProfilerVersion,
         songs: SongReader,
         events: PlayEventSource,
+        styles: StyleSource,
         config: LaneConfig,
         @SoundWorkDispatcher dispatcher: CoroutineDispatcher,
-    ) = Lanes(vectors, version, songs, events, config, dispatcher)
+    ) = Lanes(vectors, version, songs, events, styles, config, dispatcher)
 
     @Provides fun laneScoreBoard(
         events: PlayEventSource,

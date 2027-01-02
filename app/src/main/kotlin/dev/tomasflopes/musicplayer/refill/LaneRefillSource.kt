@@ -1,6 +1,5 @@
 package dev.tomasflopes.musicplayer.refill
 
-import dev.tomasflopes.musicplayer.core.model.log.PlaySource
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeed
 import dev.tomasflopes.musicplayer.core.model.mixes.MixSeedKind
 import dev.tomasflopes.musicplayer.core.model.queue.RefillSeed
@@ -30,7 +29,7 @@ class LaneRefillSource(
         val day = (signal.seed as? RefillSeed.Lane)?.day ?: return RefillBatch.NONE
         return withContext(Dispatchers.Default) {
             val snapshot = lanes.snapshot()
-            val laneSongs = snapshot.map.songs(day.laneId)
+            val laneSongs = snapshot.songs(day.laneId)
             val anchor = signal.steering?.anchor?.takeIf { anchor -> snapshot.library.any { it.id == anchor } }
             val seeds =
                 anchor?.let { listOf(MixSeed(MixSeedKind.SONG, it.value)) }
@@ -45,10 +44,10 @@ class LaneRefillSource(
                     random = randomFrom(config.seed),
                     exclude = library.queued(signal, snapshot.library),
                     precedingArtists = signal.lastArtists,
-                    learning = scores.of(laneSongs.mapTo(HashSet()) { it.id }, library.now()),
+                    learning = scores.of(day.source, laneSongs.mapTo(HashSet()) { it.id }, library.now()),
                     level = signal.steering?.level,
                 )
-            RefillBatch(batch, PlaySource.LANE)
+            RefillBatch(batch, day.source)
         }
     }
 }
