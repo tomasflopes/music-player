@@ -286,7 +286,9 @@ class AlbumViewModelTest {
             assertEquals(unnumbered, viewModel.ready().songs)
             assertNull(viewModel.addLink(track))
             syncSettings.setAddMusicPage("https://add.example")
-            assertEquals("https://add.example/?add=Sample%20-%20Green%20Field", viewModel.addLink(track))
+            val link = checkNotNull(viewModel.addLink(track))
+            assertTrue(link.startsWith("https://add.example/?add=Sample%20-%20Green%20Field&artist=Sample&"), link)
+            assertTrue("&album=" in link, link)
 
             viewModel.onHideMissing(track)
             assertEquals(listOf(true), viewModel.ready().missing.map { it.hidden })

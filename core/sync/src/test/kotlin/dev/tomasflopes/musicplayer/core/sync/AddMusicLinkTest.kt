@@ -38,6 +38,17 @@ class AddMusicLinkTest {
     }
 
     @Test
+    fun `a wanted song brings its artist, title, album and length`() {
+        val song = WantedSong("A & B", "C", "D #1", 61)
+
+        assertEquals(
+            "$page/?add=A%20%26%20B%20-%20C&artist=A%20%26%20B&title=C&album=D%20%231&seconds=61",
+            AddMusicLink.of(page, song),
+        )
+        assertNull(AddMusicLink.of(null, song))
+    }
+
+    @Test
     fun `without an address there is nothing to open`() {
         assertNull(AddMusicLink.of(null, "x"))
         assertNull(AddMusicLink.of("", "x"))

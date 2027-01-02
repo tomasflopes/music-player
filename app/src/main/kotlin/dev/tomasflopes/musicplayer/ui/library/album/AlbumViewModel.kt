@@ -18,6 +18,7 @@ import dev.tomasflopes.musicplayer.core.model.ref
 import dev.tomasflopes.musicplayer.core.model.undo.UndoSlot
 import dev.tomasflopes.musicplayer.core.sync.AddMusicLink
 import dev.tomasflopes.musicplayer.core.sync.SyncSettingsStore
+import dev.tomasflopes.musicplayer.core.sync.WantedSong
 import dev.tomasflopes.musicplayer.playback.PlaybackController
 import dev.tomasflopes.musicplayer.ui.WhileSubscribed
 import dev.tomasflopes.musicplayer.ui.playFrom
@@ -71,8 +72,17 @@ class AlbumViewModel
 
         suspend fun addLink(track: MissingTrack): String? {
             val ready = state.value as? AlbumUiState.Ready ?: return null
-            val artist = track.artist.ifBlank { ready.album.albumArtist }
-            return AddMusicLink.of(syncSettings.settings.first().addMusicPage, "$artist - ${track.title}")
+            val ours = ready.album.albumArtist
+            val artist =
+                if (track.artist.isBlank() ||
+                    track.artist.equals(ours, ignoreCase = true)
+                ) {
+                    ours
+                } else {
+                    track.artist
+                }
+            val song = WantedSong(artist, track.title, ready.album.title, track.durationSec)
+            return AddMusicLink.of(syncSettings.settings.first().addMusicPage, song)
         }
 
         fun onHideMissing(track: MissingTrack) {
