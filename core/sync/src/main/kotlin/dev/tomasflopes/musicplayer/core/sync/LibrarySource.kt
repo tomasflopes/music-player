@@ -16,6 +16,11 @@ interface LibrarySource {
         sink: suspend (InputStream) -> Unit,
     ): SourceResult<Fetched<Unit>>
 
+    suspend fun styles(
+        etag: String?,
+        sink: suspend (InputStream) -> Unit,
+    ): SourceResult<Fetched<Unit>>
+
     suspend fun <T> song(
         path: String,
         from: Long,

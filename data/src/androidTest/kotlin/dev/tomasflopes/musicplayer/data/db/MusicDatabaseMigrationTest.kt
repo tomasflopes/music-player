@@ -319,6 +319,33 @@ class MusicDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migration11To12KeepsTheSongsAndAddsTheStyles() {
+        helper.createDatabase(db, 11).use { v11 ->
+            v11.execSQL(
+                "INSERT INTO song (id, media_store_id, volume_name, path, file_name, folder_path, title, sort_title, " +
+                    "artist_id, album_id, duration_ms, file_size, file_modified, date_added, has_cover, tag_version, " +
+                    "in_library) VALUES (7, 1, 'v', 'p', 'f', '', 'T', 't', 1, 3, 1, 1, 1, 1, 0, 'NONE', 1)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(db, 12, true, Migrations.MIGRATION_11_12).use { v12 ->
+            v12.execSQL("PRAGMA foreign_keys = ON")
+            v12.execSQL("INSERT INTO style (id, name) VALUES (11, 'Made up')")
+            v12.execSQL("INSERT INTO song_style (song_id, style_id, margin) VALUES (7, 11, 0.25)")
+            v12.query("SELECT (SELECT COUNT(*) FROM song), (SELECT COUNT(*) FROM song_style)").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(1, it.getInt(0))
+                assertEquals(1, it.getInt(1))
+            }
+            v12.execSQL("DELETE FROM song WHERE id = 7")
+            v12.query("SELECT COUNT(*) FROM song_style").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(0, it.getInt(0))
+            }
+        }
+    }
+
     private fun foreignKeys(
         database: androidx.sqlite.db.SupportSQLiteDatabase,
         table: String,

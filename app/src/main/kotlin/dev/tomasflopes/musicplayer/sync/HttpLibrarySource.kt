@@ -72,8 +72,19 @@ class HttpLibrarySource(
     override suspend fun profiles(
         etag: String?,
         sink: suspend (InputStream) -> Unit,
+    ): SourceResult<Fetched<Unit>> = file("profiles.jsonl", etag, sink)
+
+    override suspend fun styles(
+        etag: String?,
+        sink: suspend (InputStream) -> Unit,
+    ): SourceResult<Fetched<Unit>> = file("styles.json", etag, sink)
+
+    private suspend fun file(
+        name: String,
+        etag: String?,
+        sink: suspend (InputStream) -> Unit,
     ): SourceResult<Fetched<Unit>> =
-        exchange(streamClient, url("profiles.jsonl"), etag) { response ->
+        exchange(streamClient, url(name), etag) { response ->
             when (response.code) {
                 NOT_MODIFIED -> SourceResult.Ok(Fetched.NotModified)
                 OK ->

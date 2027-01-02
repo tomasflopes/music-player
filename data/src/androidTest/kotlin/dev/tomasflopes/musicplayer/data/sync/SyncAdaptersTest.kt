@@ -48,7 +48,7 @@ import org.junit.runner.RunWith
 import java.io.ByteArrayInputStream
 import java.io.File
 
-private class FakeSettings(
+internal class FakeSettings(
     root: MusicRoot?,
 ) : SettingsRepository {
     override val musicRoot: Flow<MusicRoot?> = flowOf(root)

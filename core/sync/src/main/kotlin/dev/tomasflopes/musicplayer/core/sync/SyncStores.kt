@@ -62,7 +62,17 @@ interface ProfileStaging {
     suspend fun importSaved(): Int
 }
 
+interface StyleStaging {
+    suspend fun save(stream: InputStream)
+
+    suspend fun importSaved(): Int
+}
+
 interface SyncMetaStore {
+    suspend fun stylesEtag(): String?
+
+    suspend fun setStylesEtag(etag: String?)
+
     suspend fun profilesEtag(): String?
 
     suspend fun setProfilesEtag(etag: String?)

@@ -24,6 +24,7 @@ import dev.tomasflopes.musicplayer.core.sync.ProfileStaging
 import dev.tomasflopes.musicplayer.core.sync.RecentlyAddedDates
 import dev.tomasflopes.musicplayer.core.sync.ReportKind
 import dev.tomasflopes.musicplayer.core.sync.SongDownloader
+import dev.tomasflopes.musicplayer.core.sync.StyleStaging
 import dev.tomasflopes.musicplayer.core.sync.SyncConfig
 import dev.tomasflopes.musicplayer.core.sync.SyncMetaStore
 import dev.tomasflopes.musicplayer.core.sync.SyncPaths
@@ -34,6 +35,8 @@ import dev.tomasflopes.musicplayer.core.sync.SyncSettingsStore
 import dev.tomasflopes.musicplayer.core.sync.SyncStatusStore
 import dev.tomasflopes.musicplayer.core.sync.SyncTokenStore
 import dev.tomasflopes.musicplayer.core.sync.SyncedFileStore
+import dev.tomasflopes.musicplayer.data.styles.StyleFile
+import dev.tomasflopes.musicplayer.data.styles.StyleFileReader
 import dev.tomasflopes.musicplayer.data.sync.SyncWorker
 import dev.tomasflopes.musicplayer.di.SyncModule
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -81,6 +84,22 @@ class SyncWorkerEndToEndTest {
         }
 
     private val reviews = InMemoryReviewStore()
+    private var stylesEtag: String? = null
+    private val importedStyles = mutableListOf<StyleFile>()
+    private val styleStaging =
+        object : StyleStaging {
+            private var saved = ByteArray(0)
+
+            override suspend fun save(stream: InputStream) {
+                saved = stream.readBytes()
+            }
+
+            override suspend fun importSaved(): Int {
+                val file = StyleFileReader.read(saved.inputStream())
+                importedStyles += file
+                return file.songs.size
+            }
+        }
 
     private fun worker(input: Map<String, String> = emptyMap()): SyncWorker {
         val config = SyncConfig(spareBytes = 1000)
@@ -123,7 +142,14 @@ class SyncWorkerEndToEndTest {
 
                     override suspend fun importSaved() = 0
                 },
+                styleStaging,
                 object : SyncMetaStore {
+                    override suspend fun stylesEtag() = this@SyncWorkerEndToEndTest.stylesEtag
+
+                    override suspend fun setStylesEtag(etag: String?) {
+                        this@SyncWorkerEndToEndTest.stylesEtag = etag
+                    }
+
                     override suspend fun profilesEtag(): String? = null
 
                     override suspend fun setProfilesEtag(etag: String?) = Unit
@@ -198,6 +224,47 @@ class SyncWorkerEndToEndTest {
         run(mapOf("confirmedManifest" to ask.manifestKey))
         assertEquals(ReportKind.COMPLETED, last.value?.outcome?.kind)
         assertNull(pending.value)
+        assertArrayEquals(songBytes, disk.snapshot().getValue("A/a.mp3"))
+    }
+
+    private fun confirmedSync() {
+        run()
+        pending.value?.let { run(mapOf("confirmedManifest" to (it as PendingDecision.Confirm).manifestKey)) }
+        assertEquals(ReportKind.COMPLETED, last.value?.outcome?.kind)
+    }
+
+    @Test
+    fun stylesAreImportedWhenNewAndNotWhenUnchanged() {
+        server.setStyles(
+            """{"version":1,"styles":[{"id":11,"name":"Made up"}],"songs":[{"p":"A/a.mp3","s":11,"m":0.5}]}""",
+        )
+        confirmedSync()
+        confirmedSync()
+        assertEquals(1, importedStyles.size)
+        assertEquals(
+            "A/a.mp3",
+            importedStyles
+                .single()
+                .songs
+                .single()
+                .path,
+        )
+        assertEquals(false, last.value?.outcome?.stylesFailed)
+    }
+
+    @Test
+    fun aServerWithoutStylesSyncsWithoutAMessage() {
+        confirmedSync()
+        assertEquals(0, importedStyles.size)
+        assertEquals(false, last.value?.outcome?.stylesFailed)
+    }
+
+    @Test
+    fun brokenStylesAreReportedAndTheSongsStillSync() {
+        server.setStyles("""{"version":2,"styles":[],"songs":[]}""")
+        confirmedSync()
+        assertEquals(true, last.value?.outcome?.stylesFailed)
+        assertNull(stylesEtag)
         assertArrayEquals(songBytes, disk.snapshot().getValue("A/a.mp3"))
     }
 

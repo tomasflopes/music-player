@@ -22,6 +22,7 @@ import dev.tomasflopes.musicplayer.data.db.dao.SongDao
 import dev.tomasflopes.musicplayer.data.db.dao.SongFeatureDao
 import dev.tomasflopes.musicplayer.data.db.dao.SongScanDao
 import dev.tomasflopes.musicplayer.data.db.dao.SoundProfileDao
+import dev.tomasflopes.musicplayer.data.db.dao.StyleDao
 import dev.tomasflopes.musicplayer.data.db.dao.SyncedFileDao
 import dev.tomasflopes.musicplayer.data.db.entity.AlbumCoverEntity
 import dev.tomasflopes.musicplayer.data.db.entity.AlbumEntity
@@ -43,11 +44,13 @@ import dev.tomasflopes.musicplayer.data.db.entity.PlaylistSongEntity
 import dev.tomasflopes.musicplayer.data.db.entity.SearchEventEntity
 import dev.tomasflopes.musicplayer.data.db.entity.SongEntity
 import dev.tomasflopes.musicplayer.data.db.entity.SongFeatureEntity
+import dev.tomasflopes.musicplayer.data.db.entity.SongStyleEntity
 import dev.tomasflopes.musicplayer.data.db.entity.SoundProfileEntity
+import dev.tomasflopes.musicplayer.data.db.entity.StyleEntity
 import dev.tomasflopes.musicplayer.data.db.entity.SyncedFileEntity
 
 @Database(
-    version = 11,
+    version = 12,
     exportSchema = true,
     entities = [
         SongEntity::class,
@@ -72,9 +75,12 @@ import dev.tomasflopes.musicplayer.data.db.entity.SyncedFileEntity
         AlbumCoverEntity::class,
         AlbumTrackEntity::class,
         AlbumTrackLookupEntity::class,
+        StyleEntity::class,
+        SongStyleEntity::class,
     ],
 )
 @TypeConverters(Converters::class)
+@Suppress("TooManyFunctions") // one accessor per DAO
 abstract class MusicDatabase : RoomDatabase() {
     abstract fun songDao(): SongDao
 
@@ -111,6 +117,8 @@ abstract class MusicDatabase : RoomDatabase() {
     abstract fun listeningStatsDao(): ListeningStatsDao
 
     abstract fun soundProfileDao(): SoundProfileDao
+
+    abstract fun styleDao(): StyleDao
 
     abstract fun syncedFileDao(): SyncedFileDao
 

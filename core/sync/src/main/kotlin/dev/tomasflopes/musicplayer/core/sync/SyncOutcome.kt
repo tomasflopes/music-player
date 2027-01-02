@@ -68,6 +68,7 @@ data class RunTally(
     val profiles: ProfilesResult = ProfilesResult.NotChanged,
     val scanned: Boolean = false,
     val datesApplied: Int = 0,
+    val stylesFailed: Boolean = false,
 )
 
 sealed interface StopReason {

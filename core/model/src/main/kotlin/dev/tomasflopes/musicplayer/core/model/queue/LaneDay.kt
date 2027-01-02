@@ -13,6 +13,7 @@ data class LaneDay(
 
     companion object {
         const val LANE_COUNT = 6
+        val STYLE_IDS = 11..30
 
         fun unpack(packed: Long): LaneDay? {
             val laneId = (packed and LANE_MASK).toInt()

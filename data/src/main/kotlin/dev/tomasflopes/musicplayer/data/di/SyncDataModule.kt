@@ -14,6 +14,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.tomasflopes.musicplayer.core.analysis.ProfilerVersions
 import dev.tomasflopes.musicplayer.core.model.ports.SettingsRepository
+import dev.tomasflopes.musicplayer.core.model.styles.StyleSource
 import dev.tomasflopes.musicplayer.core.sync.CurrentMusicRoot
 import dev.tomasflopes.musicplayer.core.sync.FreeSpace
 import dev.tomasflopes.musicplayer.core.sync.LibraryRefresh
@@ -30,6 +31,7 @@ import dev.tomasflopes.musicplayer.core.sync.RecentlyAddedDates
 import dev.tomasflopes.musicplayer.core.sync.ReviewStore
 import dev.tomasflopes.musicplayer.core.sync.SongDownloader
 import dev.tomasflopes.musicplayer.core.sync.SongDownloaderFactory
+import dev.tomasflopes.musicplayer.core.sync.StyleStaging
 import dev.tomasflopes.musicplayer.core.sync.SyncConfig
 import dev.tomasflopes.musicplayer.core.sync.SyncController
 import dev.tomasflopes.musicplayer.core.sync.SyncMetaStore
@@ -41,6 +43,8 @@ import dev.tomasflopes.musicplayer.core.sync.SyncedFileStore
 import dev.tomasflopes.musicplayer.data.analysis.ProfileImporter
 import dev.tomasflopes.musicplayer.data.db.MusicDatabase
 import dev.tomasflopes.musicplayer.data.scan.WorkManagerScanController
+import dev.tomasflopes.musicplayer.data.styles.RoomStyleSource
+import dev.tomasflopes.musicplayer.data.styles.StyleImporter
 import dev.tomasflopes.musicplayer.data.sync.AndroidMediaIndexer
 import dev.tomasflopes.musicplayer.data.sync.AndroidNetworkCheck
 import dev.tomasflopes.musicplayer.data.sync.DataStorePartialJournal
@@ -48,6 +52,7 @@ import dev.tomasflopes.musicplayer.data.sync.DataStoreSyncMetaStore
 import dev.tomasflopes.musicplayer.data.sync.DataStoreSyncSettingsStore
 import dev.tomasflopes.musicplayer.data.sync.DataStoreSyncStatusStore
 import dev.tomasflopes.musicplayer.data.sync.FileProfileStaging
+import dev.tomasflopes.musicplayer.data.sync.FileStyleStaging
 import dev.tomasflopes.musicplayer.data.sync.KeystoreSyncTokenStore
 import dev.tomasflopes.musicplayer.data.sync.MediaStoreFilesInventory
 import dev.tomasflopes.musicplayer.data.sync.RoomRecentlyAddedDates
@@ -182,6 +187,15 @@ object SyncDataModule {
     ): ProfileStaging = FileProfileStaging(context.filesDir, importer)
 
     @Provides
+    fun styleStaging(
+        @ApplicationContext context: Context,
+        importer: StyleImporter,
+    ): StyleStaging = FileStyleStaging(context.filesDir, importer)
+
+    @Provides
+    fun styleSource(db: MusicDatabase): StyleSource = RoomStyleSource(db)
+
+    @Provides
     fun syncConfig(): SyncConfig = SyncConfig()
 
     @Provides
@@ -196,6 +210,7 @@ object SyncDataModule {
         dates: RecentlyAddedDates,
         refresh: LibraryRefresh,
         staging: ProfileStaging,
+        styles: StyleStaging,
         meta: SyncMetaStore,
         freeSpace: FreeSpace,
         musicRoot: CurrentMusicRoot,
@@ -212,6 +227,7 @@ object SyncDataModule {
             dates,
             refresh,
             staging,
+            styles,
             meta,
             freeSpace,
             musicRoot,
