@@ -20,6 +20,13 @@ class ServerUrlTest {
     }
 
     @Test
+    fun `a page is https without a path`() {
+        assertEquals("https://example.com", ServerUrl.normalizePage("example.com/"))
+        assertNull(ServerUrl.normalizePage("http://localhost"))
+        assertNull(ServerUrl.normalizePage("https://example.com/add"))
+    }
+
+    @Test
     fun `everything else is refused`() {
         val bad =
             listOf(

@@ -91,6 +91,7 @@ fun LibrarySyncScreen(
                     }
                 }
             }
+            SettingsCard("Add music") { AddMusicSettings(ui.addMusicPage, viewModel::saveAddMusicPage) }
         }
     }
 }
@@ -163,7 +164,13 @@ private fun ServerSettings(
     var addressOpen by rememberSaveable { mutableStateOf(false) }
     SettingRow("Server address", ui.address ?: "Not set", { addressOpen = true }, enabled = !ui.running)
     if (addressOpen && !ui.running) {
-        AddressDialog(ui.address.orEmpty(), viewModel::saveAddress) { addressOpen = false }
+        AddressDialog(
+            "Server address",
+            "https://name.tailnet.ts.net:8443",
+            ADDRESS_ERROR,
+            ui.address.orEmpty(),
+            viewModel::saveAddress,
+        ) { addressOpen = false }
     }
     SettingsDivider()
     TokenSection(ui, replacing, onReplacing, viewModel::saveToken, viewModel::clearToken)
@@ -178,7 +185,10 @@ private fun ServerSettings(
 }
 
 @Composable
-private fun AddressDialog(
+internal fun AddressDialog(
+    title: String,
+    placeholder: String,
+    errorText: String,
     current: String,
     onSave: (String) -> Boolean,
     onDismiss: () -> Unit,
@@ -189,7 +199,7 @@ private fun AddressDialog(
         onDismiss = onDismiss,
         confirmLabel = "Save",
         onConfirm = { if (onSave(text)) onDismiss() else error = true },
-        title = "Server address",
+        title = title,
     ) {
         AppTextField(
             value = text,
@@ -197,8 +207,8 @@ private fun AddressDialog(
                 text = it
                 error = false
             },
-            placeholder = "https://name.tailnet.ts.net:8443",
-            error = ADDRESS_ERROR.takeIf { error },
+            placeholder = placeholder,
+            error = errorText.takeIf { error },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
         )
     }

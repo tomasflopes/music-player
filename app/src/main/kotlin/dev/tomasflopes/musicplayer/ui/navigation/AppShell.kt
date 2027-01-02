@@ -13,6 +13,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.IntState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +61,7 @@ import dev.tomasflopes.musicplayer.ui.settings.SettingsScreen
 import dev.tomasflopes.musicplayer.ui.settings.review.ReviewScreen
 import dev.tomasflopes.musicplayer.ui.settings.sync.LibrarySyncRoute
 import dev.tomasflopes.musicplayer.ui.settings.sync.LibrarySyncScreen
+import dev.tomasflopes.musicplayer.ui.settings.sync.LocalLibrarySyncRequest
 import dev.tomasflopes.musicplayer.ui.shell.ShellState
 import dev.tomasflopes.musicplayer.ui.shell.ShellViewModel
 import dev.tomasflopes.musicplayer.ui.story.StoryRoute
@@ -86,6 +88,10 @@ private const val TABS_ROUTE = "tabs"
 @Composable
 private fun TabsAndStory(onPickFolder: () -> Unit) {
     val root = rememberNavController()
+    val librarySync = LocalLibrarySyncRequest.current
+    LaunchedEffect(librarySync.open) {
+        if (librarySync.open) root.popBackStack(TABS_ROUTE, inclusive = false)
+    }
     NavHost(root, startDestination = TABS_ROUTE) {
         composable(TABS_ROUTE) {
             CompositionLocalProvider(LocalOpenStory provides { root.navigate(StoryRoute.create(it)) }) {
@@ -155,6 +161,7 @@ private fun Tabs(onPickFolder: () -> Unit) {
                 )
             CompositionLocalProvider(LocalMarksMove provides !nowPlayingOpen) {
                 Pages(navController, belowStatusBar, searchFocusRequest, statsResetRequest, onPickFolder)
+                OpenLibrarySyncWhenAsked(navController) { nowPlayingOpen = false }
             }
         }
     }

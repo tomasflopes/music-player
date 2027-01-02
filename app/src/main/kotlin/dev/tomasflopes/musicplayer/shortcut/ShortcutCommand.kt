@@ -5,20 +5,27 @@ import dev.tomasflopes.musicplayer.core.model.mixes.MixId
 import dev.tomasflopes.musicplayer.core.taste.helper.HelperChoice
 import dev.tomasflopes.musicplayer.core.taste.lists.DiscoverProvider
 
-sealed interface ShortcutCommand {
+sealed interface ShortcutCommand
+
+sealed interface PlayCommand : ShortcutCommand {
     data class StartMix(
         val id: MixId,
-    ) : ShortcutCommand
+    ) : PlayCommand
 
-    data object StartDiscover : ShortcutCommand
+    data object StartDiscover : PlayCommand
 
-    data object ShuffleAll : ShortcutCommand
+    data object ShuffleAll : PlayCommand
 }
+
+data class OpenLibrarySync(
+    val sync: Boolean,
+) : ShortcutCommand
 
 object ShortcutIntents {
     const val ACTION_MIX = "dev.tomasflopes.musicplayer.action.START_MIX"
     const val ACTION_DISCOVER = "dev.tomasflopes.musicplayer.action.START_DISCOVER"
     const val ACTION_SHUFFLE_ALL = "dev.tomasflopes.musicplayer.action.SHUFFLE_ALL"
+    const val ACTION_OPEN_LIBRARY_SYNC = "dev.tomasflopes.musicplayer.action.OPEN_LIBRARY_SYNC"
     const val EXTRA_MIX_ID = "mix_id"
 
     fun parse(
@@ -26,9 +33,10 @@ object ShortcutIntents {
         mixId: Long,
     ): ShortcutCommand? =
         when (action) {
-            ACTION_MIX -> mixId.takeIf { it > 0 }?.let { ShortcutCommand.StartMix(MixId(it)) }
-            ACTION_DISCOVER -> ShortcutCommand.StartDiscover
-            ACTION_SHUFFLE_ALL -> ShortcutCommand.ShuffleAll
+            ACTION_MIX -> mixId.takeIf { it > 0 }?.let { PlayCommand.StartMix(MixId(it)) }
+            ACTION_DISCOVER -> PlayCommand.StartDiscover
+            ACTION_SHUFFLE_ALL -> PlayCommand.ShuffleAll
+            ACTION_OPEN_LIBRARY_SYNC -> OpenLibrarySync(sync = false)
             else -> null
         }
 
@@ -43,9 +51,9 @@ object ShortcutIntents {
     }
 }
 
-internal fun ShortcutCommand.toChoice(): HelperChoice =
+internal fun PlayCommand.toChoice(): HelperChoice =
     when (this) {
-        is ShortcutCommand.StartMix -> HelperChoice.OfMix(id, "")
-        ShortcutCommand.StartDiscover -> HelperChoice.OfList(DiscoverProvider.ID, "")
-        ShortcutCommand.ShuffleAll -> HelperChoice.ShuffleAll
+        is PlayCommand.StartMix -> HelperChoice.OfMix(id, "")
+        PlayCommand.StartDiscover -> HelperChoice.OfList(DiscoverProvider.ID, "")
+        PlayCommand.ShuffleAll -> HelperChoice.ShuffleAll
     }

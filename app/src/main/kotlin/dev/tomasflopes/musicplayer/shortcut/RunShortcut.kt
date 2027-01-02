@@ -9,8 +9,8 @@ class RunShortcut(
     private val start: suspend (HelperChoice) -> Unit,
     private val messages: ShortMessages,
 ) {
-    suspend operator fun invoke(command: ShortcutCommand) {
-        if (command is ShortcutCommand.StartMix && mixes.mix(command.id) == null) {
+    suspend operator fun invoke(command: PlayCommand) {
+        if (command is PlayCommand.StartMix && mixes.mix(command.id) == null) {
             messages.show(MIX_GONE)
         } else {
             start(command.toChoice())

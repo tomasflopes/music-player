@@ -19,6 +19,8 @@ class FakeSyncSettingsStore(
     override suspend fun setBaseUrl(baseUrl: String?) = settings.update { it.copy(baseUrl = baseUrl) }
 
     override suspend fun setWifiOnly(wifiOnly: Boolean) = settings.update { it.copy(wifiOnly = wifiOnly) }
+
+    override suspend fun setAddMusicPage(page: String?) = settings.update { it.copy(addMusicPage = page) }
 }
 
 class FakeSyncTokenStore : SyncTokenStore {

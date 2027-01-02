@@ -6,6 +6,7 @@ data class SyncSettings(
     val enabled: Boolean = false,
     val baseUrl: String? = null,
     val wifiOnly: Boolean = true,
+    val addMusicPage: String? = null,
 )
 
 interface SyncSettingsStore {
@@ -16,6 +17,8 @@ interface SyncSettingsStore {
     suspend fun setBaseUrl(baseUrl: String?)
 
     suspend fun setWifiOnly(wifiOnly: Boolean)
+
+    suspend fun setAddMusicPage(page: String?)
 }
 
 interface SyncTokenStore {

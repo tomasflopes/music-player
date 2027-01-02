@@ -9,6 +9,8 @@ object ServerUrl {
 
     fun isLoopback(host: String): Boolean = host == "localhost" || host == "::1" || LOOPBACK_V4.matches(host)
 
+    fun normalizePage(input: String): String? = normalize(input)?.takeIf { it.startsWith("https://") }
+
     @Suppress("ReturnCount") // each refusal leaves early
     fun normalize(input: String): String? {
         val trimmed = input.trim()

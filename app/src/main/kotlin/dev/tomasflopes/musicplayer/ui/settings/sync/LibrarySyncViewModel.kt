@@ -75,6 +75,12 @@ class LibrarySyncViewModel
             return true
         }
 
+        fun saveAddMusicPage(input: String): Boolean {
+            val page = if (input.isBlank()) null else ServerUrl.normalizePage(input) ?: return false
+            change { settings.setAddMusicPage(page) }
+            return true
+        }
+
         fun saveToken(input: String): Boolean {
             val token = input.trim()
             if (!TOKEN.matches(token)) return false

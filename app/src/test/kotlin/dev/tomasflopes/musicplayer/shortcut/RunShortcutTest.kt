@@ -20,9 +20,9 @@ class RunShortcutTest {
     @Test
     fun `starts the mix, Discover and Shuffle all`() =
         runTest {
-            run(ShortcutCommand.StartMix(MixId(1)))
-            run(ShortcutCommand.StartDiscover)
-            run(ShortcutCommand.ShuffleAll)
+            run(PlayCommand.StartMix(MixId(1)))
+            run(PlayCommand.StartDiscover)
+            run(PlayCommand.ShuffleAll)
 
             assertEquals(
                 listOf(HelperChoice.OfMix(MixId(1), ""), HelperChoice.OfList("discover", ""), HelperChoice.ShuffleAll),
@@ -34,7 +34,7 @@ class RunShortcutTest {
     @Test
     fun `a deleted mix says so and starts nothing`() =
         runTest {
-            run(ShortcutCommand.StartMix(MixId(9)))
+            run(PlayCommand.StartMix(MixId(9)))
 
             assertEquals(emptyList<HelperChoice>(), started)
             assertEquals(listOf(RunShortcut.MIX_GONE), messages.shown)

@@ -31,6 +31,7 @@ import dev.tomasflopes.musicplayer.ui.art.LocalCoverArtLoader
 import dev.tomasflopes.musicplayer.ui.art.LocalCoverTints
 import dev.tomasflopes.musicplayer.ui.components.LocalPlayingSong
 import dev.tomasflopes.musicplayer.ui.navigation.AppShell
+import dev.tomasflopes.musicplayer.ui.settings.sync.LocalLibrarySyncRequest
 import dev.tomasflopes.musicplayer.ui.shell.ShellViewModel
 import dev.tomasflopes.musicplayer.ui.theme.MusicPlayerTheme
 import javax.inject.Inject
@@ -74,6 +75,7 @@ class MainActivity : ComponentActivity() {
                 val playing = shell.playingSong.collectAsStateWithLifecycle()
                 CompositionLocalProvider(
                     LocalPlayingSong provides playing,
+                    LocalLibrarySyncRequest provides shortcuts.librarySync,
                     LocalCoverArtLoader provides coverArtLoader,
                     LocalCoverTints provides coverTints,
                     LocalArtistImageHost provides artistImageHost,

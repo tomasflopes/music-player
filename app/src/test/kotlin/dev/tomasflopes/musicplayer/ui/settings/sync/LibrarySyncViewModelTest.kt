@@ -72,6 +72,17 @@ class LibrarySyncViewModelTest {
     private fun LibrarySyncViewModel.ui() = checkNotNull(state.value)
 
     @Test
+    fun `the Add music page is https only and can be emptied`() =
+        runTest {
+            val model = viewModel()
+            assertFalse(model.saveAddMusicPage("http://localhost"))
+            assertTrue(model.saveAddMusicPage("example.com/"))
+            assertEquals("https://example.com", model.ui().addMusicPage)
+            assertTrue(model.saveAddMusicPage(" "))
+            assertNull(model.ui().addMusicPage)
+        }
+
+    @Test
     fun `only a good address is saved, normalised`() =
         runTest {
             val model = viewModel()

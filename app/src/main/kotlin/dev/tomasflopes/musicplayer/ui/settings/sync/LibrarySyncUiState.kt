@@ -52,6 +52,7 @@ data class LibrarySyncUiState(
     val action: MessageAction?,
     val needsWriteGrant: Boolean,
     val notice: String?,
+    val addMusicPage: String?,
 ) {
     val canSync get() = !running && address != null && hasToken
 }
@@ -86,6 +87,7 @@ fun librarySyncUi(
         action = shown?.takeUnless { status.running }?.let(::actionFor),
         needsWriteGrant = !status.running && notes.access is WriteAccess.NeedsWriteGrant,
         notice = notes.notice,
+        addMusicPage = settings.addMusicPage,
     )
 }
 

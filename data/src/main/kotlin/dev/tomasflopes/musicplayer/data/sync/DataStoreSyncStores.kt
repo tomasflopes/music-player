@@ -30,6 +30,7 @@ annotation class SyncPreferences
 internal val SYNC_ENABLED = booleanPreferencesKey("sync_enabled")
 internal val SYNC_BASE_URL = stringPreferencesKey("sync_base_url")
 internal val SYNC_WIFI_ONLY = booleanPreferencesKey("sync_wifi_only")
+internal val SYNC_ADD_MUSIC_PAGE = stringPreferencesKey("sync_add_music_page")
 internal val PROFILES_ETAG = stringPreferencesKey("profiles_etag")
 internal val STYLES_ETAG = stringPreferencesKey("styles_etag")
 internal val LAST_RUN = stringPreferencesKey("last_run")
@@ -47,6 +48,7 @@ class DataStoreSyncSettingsStore(
                     enabled = it[SYNC_ENABLED] ?: false,
                     baseUrl = it[SYNC_BASE_URL],
                     wifiOnly = it[SYNC_WIFI_ONLY] ?: true,
+                    addMusicPage = it[SYNC_ADD_MUSIC_PAGE],
                 )
             }.distinctUntilChanged()
 
@@ -63,6 +65,13 @@ class DataStoreSyncSettingsStore(
 
     override suspend fun setWifiOnly(wifiOnly: Boolean) {
         store.edit { it[SYNC_WIFI_ONLY] = wifiOnly }
+    }
+
+    override suspend fun setAddMusicPage(page: String?) {
+        store.edit { prefs ->
+            val url = page?.trim()?.takeIf { it.isNotEmpty() }
+            if (url == null) prefs.remove(SYNC_ADD_MUSIC_PAGE) else prefs[SYNC_ADD_MUSIC_PAGE] = url
+        }
     }
 }
 

@@ -104,6 +104,10 @@ class SyncStoresTest {
             assertEquals(SyncSettings(true, "https://server", false), settings.settings.first())
             settings.setBaseUrl(null)
             assertNull(settings.settings.first().baseUrl)
+            settings.setAddMusicPage("https://page")
+            assertEquals("https://page", settings.settings.first().addMusicPage)
+            settings.setAddMusicPage(null)
+            assertNull(settings.settings.first().addMusicPage)
         }
 
     @Test
